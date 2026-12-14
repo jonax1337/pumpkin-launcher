@@ -43,11 +43,6 @@ impl Dirs {
         self.root.join("runtime").join(component)
     }
 
-    /// Hier legt der Launcher die Mod-JARs für die Einspeisung ab, je Mod-Version ein Unterordner (docs/bridge/README.md, "Support selection").
-    pub fn bridge_mod(&self) -> PathBuf {
-        self.root.join("runtime").join("bridge-mod")
-    }
-
     /// `versions/<id>/<id>.<ext>` (Versions-JSON und Client-JAR).
     pub fn version_file(&self, id: &str, ext: &str) -> PathBuf {
         self.root.join("versions").join(id).join(format!("{id}.{ext}"))
@@ -55,6 +50,18 @@ impl Dirs {
 
     pub fn instance(&self, instance_id: &str) -> PathBuf {
         self.instances_dir().join(instance_id)
+    }
+
+    /// Serverliste und Optionen, die sich Instanzen teilen (siehe `services::shared_settings`); bleibt beim Umzug
+    /// der Instanzen im Datenordner.
+    pub fn shared_settings(&self) -> PathBuf {
+        self.root.join("shared")
+    }
+
+    /// Was die Instanz beim letzten Start aus `shared_settings` bekam, bis ihr Spiel abgeglichen ist; bleibt liegen,
+    /// wenn der Launcher vor dem Spiel endete, und wird dann beim nächsten Start oder Umschalten abgeglichen.
+    pub fn shared_base(&self, instance_id: &str) -> PathBuf {
+        self.instance(instance_id).join("shared-base")
     }
 
     pub fn game_dir(&self, instance_id: &str) -> PathBuf {

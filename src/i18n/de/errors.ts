@@ -1,6 +1,5 @@
 import type { Dict } from "../types.ts";
 import { errorsApp } from "./errors.app.ts";
-import { errorsFriends } from "./errors.friends.ts";
 import { errorsGame } from "./errors.game.ts";
 import { errorsModrinth } from "./errors.modrinth.ts";
 import { errorsPacks } from "./errors.packs.ts";
@@ -44,6 +43,7 @@ const errorsCore = {
   "errors.operationRunning": "Eine Installation/Änderung läuft bereits",
   "errors.instance.stillRunning": "Instanz läuft noch",
   "errors.instance.alreadyRunning": "Instanz läuft bereits",
+  "errors.instance.modsNeedStoppedGame": "Mods kommen erst dazu, wenn Minecraft beendet ist. Ressourcenpakete und Shader gehen auch während des Spiels.",
   "errors.auth.cancelled": "Anmeldung abgebrochen.",
   "errors.auth.expired": "Die Anmeldung ist abgelaufen. Starte sie bitte neu.",
   "errors.auth.notApproved": "Microsoft hat diesen Launcher noch nicht für Minecraft freigeschaltet. Das liegt nicht an dir und nicht an deinem Konto: Für die Microsoft-App dieses Builds fehlt die Freigabe. Der offizielle Pumpkin Launcher ist freigegeben, hier handelt es sich meist um einen Fork oder eine selbst gebaute Kopie.",
@@ -57,7 +57,6 @@ const errorsCore = {
 export const errors = {
   ...errorsCore,
   ...errorsApp,
-  ...errorsFriends,
   ...errorsGame,
   ...errorsModrinth,
   ...errorsPacks,
