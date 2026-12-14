@@ -1,8 +1,47 @@
 # Changelog
 
-Last updated: 2026-10-09.
+Last updated: 2026-11-12.
 
 For installation and a first game, start with the [launcher guide](README.md#download-and-install).
+
+## 0.7.0 — 2026-11-12
+
+### Added
+
+- Add resource packs and shaders to an instance while its game is running; pick them in the game under Options. Mods still wait until the game is closed.
+- Share the server list and the game options with key bindings between instances, switchable per instance under Settings → Share with other instances. Resource pack selection stays per instance. Changes made while several instances run at the same time are merged instead of overwritten. Instances up to 1.12 share a separate copy of the options because they store key bindings differently.
+
+### Security
+
+- Update the bundled SQLite to 3.54.1 (rusqlite 0.41) to address RUSTSEC-2026-0459, used when importing instances from the Modrinth App.
+
+## 0.6.0 — 2026-11-02
+
+### Removed
+
+- Friends: friend codes and requests, online status, sharing and joining worlds, find-by-name directory and relays.
+- Pumpkin Bridge in-game mod, with its build and release pipeline. Releases no longer build a mod matrix.
+
+### Branding
+
+- Replace Buddy and seasonal variants with the carved Pumpkin Block identity on a clean 16×16 pixel grid.
+- Keep the original wordmark in the title bar without a separate logo; retain the existing interface layout and UI style.
+- Remove the seasonal branding selector and migrate saved settings without changing other preferences.
+- Refresh app, window, installer and website icons. Track native icon changes during builds and explicitly set the current window icon.
+
+### Security
+
+- Update ZIP extraction and updater dependencies, TLS and certificate validation, trust roots, Tokio and constant-time utilities to address current RustSec advisories.
+
+### Fixed
+
+- Release builds failed because the updater npm package and Rust crate had different minor versions. 0.5.1 was therefore never published; its changes ship in 0.6.0.
+
+### Maintenance
+
+- Remove obsolete concepts, mascot animations, duplicate branding data and unused media exports.
+- Simplify the branding generator and preserve the original wordmark assets.
+- Include dependency and CI maintenance merged since 0.5.0.
 
 ## 0.5.0 — 2026-10-09
 

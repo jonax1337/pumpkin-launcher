@@ -28,12 +28,9 @@ dist-ssr
 *.tsbuildinfo
 .env
 .env.*
+__pycache__/
+*.py[cod]
 .playwright-mcp/
-
-# Fabric-Mod (mod/): heruntergeladenes JDK und Gradle-Ausgaben
-mod/.jdk/
-mod/build/
-mod/.gradle/
 
 # Worktrees der Agenten und lokale Claude-Daten
 .claude/worktrees/
