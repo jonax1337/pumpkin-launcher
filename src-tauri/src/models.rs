@@ -225,14 +225,6 @@ pub enum QuickPlay {
     Server { address: String },
 }
 
-/// Beitritt zu einer Freundeswelt: die Adresse (Loopback) des Tunnels, den das Backend dafür geöffnet hat.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct FriendJoin {
-    pub join_id: String,
-    pub address: String,
-}
-
 /// Was das Frontend zum Start mitgibt; die Startoptionen der Instanz selbst liest das Backend aus ihr.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -262,9 +254,6 @@ pub struct LaunchOptions {
     pub discord_presence: Option<bool>,
     /// Direkt in eine Welt oder auf einen Server.
     pub quick_play: Option<QuickPlay>,
-    /// Beitritt zu einer Freundeswelt; ersetzt `quick_play` und bleibt unter „zuletzt gespielt“ unerwähnt.
-    #[serde(default)]
-    pub friend_join: Option<FriendJoin>,
 }
 
 /// Namen, die das Frontend zeichnen kann; sie müssen mit ihm übereinstimmen, sonst stürzt die Ansicht ab bzw. ein gültiges
@@ -316,6 +305,16 @@ impl InstanceScene {
     pub fn validated(self) -> AppResult<Self> {
         if BIOMES.contains(&self.biome.as_str()) { Ok(self) } else { Err(AppError::invalid(coded!("errors.app.sceneInvalid"))) }
     }
+}
+
+/// Was eine Instanz mit den anderen teilenden Instanzen gemeinsam hat (siehe `services::shared_settings`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Sharing {
+    /// Die Serverliste (`servers.dat`).
+    pub servers: bool,
+    /// Die Spieloptionen samt Tastenbelegung (`options.txt`), ohne die Auswahl der Ressourcenpakete.
+    pub options: bool,
 }
 
 /// Benanntes Profil: welche Inhalte einer Instanz an waren, als es gespeichert wurde (siehe `services::mod_profiles`).
@@ -377,6 +376,9 @@ pub struct Instance {
     /// Welten vor dem Start sichern: die Wahl dieser Instanz; ohne gilt die Einstellung des Launchers.
     #[serde(default)]
     pub backup_worlds: Option<bool>,
+    /// Was die Instanz mit anderen teilt; nur `instance_set_sharing` ändert es.
+    #[serde(default)]
+    pub sharing: Sharing,
     pub mods: Vec<Mod>,
     pub created_at: u64,
     pub last_played_at: Option<u64>,
@@ -426,6 +428,7 @@ impl Instance {
             icon: None,
             scene: None,
             backup_worlds: None,
+            sharing: Sharing::default(),
             mods: Vec::new(),
             created_at: now_ms(),
             last_played_at: None,
@@ -691,18 +694,5 @@ mod tests {
         assert_eq!((m.kind, m.required_by.len(), m.sha1.is_none()), (ModKind::Mod, 0, true));
         let v = serde_json::to_value(Mod { kind: ModKind::ResourcePack, required_by: vec!["p".into()], ..m }).unwrap();
         assert_eq!((&v["kind"], &v["requiredBy"]), (&serde_json::json!("resourcepack"), &serde_json::json!(["p"])));
-    }
-
-    #[test]
-    fn friend_join_round_trips_and_launch_options_without_it_still_load() {
-        let join: FriendJoin = serde_json::from_str(r#"{"joinId":"j1","address":"127.1.2.3:25565"}"#).unwrap();
-        assert_eq!(join, FriendJoin { join_id: "j1".into(), address: "127.1.2.3:25565".into() });
-        assert_eq!(serde_json::to_value(&join).unwrap(), serde_json::json!({"joinId": "j1", "address": "127.1.2.3:25565"}));
-
-        let without: LaunchOptions = serde_json::from_str(r#"{"username":"Alex"}"#).unwrap();
-        assert_eq!(without.friend_join, None);
-        let with: LaunchOptions =
-            serde_json::from_str(r#"{"username":"Alex","friendJoin":{"joinId":"j1","address":"127.1.2.3:1"}}"#).unwrap();
-        assert_eq!(with.friend_join, Some(FriendJoin { join_id: "j1".into(), address: "127.1.2.3:1".into() }));
     }
 }
