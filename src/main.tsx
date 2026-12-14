@@ -5,7 +5,6 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
 import { TipProvider, Toaster } from "@/ui";
 import { LanguageProvider } from "@/i18n";
 import { Layout } from "@/app/Layout";
-import { BrandProvider } from "@/branding/Brand";
 import { trackLayoutShift } from "@/dev/layoutShift";
 import { queryClient } from "@/lib/queryClient";
 import { discoverUrl } from "@/lib/routes";
@@ -15,7 +14,6 @@ import { InstanceDetailPage } from "@/pages/InstanceDetail";
 import { DiscoverPage } from "@/pages/Discover";
 import { SettingsPage } from "@/pages/Settings";
 import { SkinsPage } from "@/pages/Skins";
-import { FriendsPage } from "@/pages/Friends";
 import { AnnouncementsPage } from "@/pages/Announcements";
 import { NotFoundPage } from "@/pages/NotFound";
 import "./index.css";
@@ -33,7 +31,6 @@ const router = createBrowserRouter([
       { path: "discover", element: <DiscoverPage /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "skins", element: <SkinsPage /> },
-      { path: "friends", element: <FriendsPage /> },
       { path: "announcements", element: <AnnouncementsPage /> },
       // Alte Adressen aus früheren Versionen
       { path: "mods", element: <Navigate to={discoverUrl({ tab: "mod" })} replace /> },
@@ -53,10 +50,8 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
     <QueryClientProvider client={queryClient}>
       <LanguageProvider>
         <TipProvider delayDuration={450}>
-          <BrandProvider>
-            <RouterProvider router={router} />
-            <Toaster />
-          </BrandProvider>
+          <RouterProvider router={router} />
+          <Toaster />
         </TipProvider>
       </LanguageProvider>
     </QueryClientProvider>
