@@ -4,7 +4,6 @@ mod analysis;
 pub(crate) mod fs_safety;
 mod install;
 mod jar_meta;
-mod mod_ids;
 mod pack;
 mod update;
 mod version_range;
@@ -21,7 +20,6 @@ pub(crate) use adopt::{
 pub use fs_safety::safe_path;
 pub(crate) use fs_safety::{regular_parents, rollback, write_new, StagedInstall};
 pub use install::install_mod;
-pub use mod_ids::ModIdScanner;
 pub(crate) use install::budget;
 pub use pack::{import, import_file, inspect, install_modrinth_pack, local_pack, PackInfo, PUMPKIN_FILE};
 pub(crate) use pack::{
@@ -41,6 +39,16 @@ use crate::{
 /// Speichert `mods` als neue Inhaltsliste der Instanz und liefert die gespeicherte Instanz.
 pub(crate) fn commit_mods(state: &AppState, id: &str, mods: Vec<Mod>) -> AppResult<Instance> {
     state.instances.modify(id, |current| current.mods = mods)
+}
+
+/// Ressourcenpakete und Shader liest das Spiel neu ein, sobald man ihr Auswahlmenü öffnet: sie dürfen auch zu einer
+/// laufenden Instanz. Mods lädt es nur beim Start, also nicht. Der Aufrufer hält die Vorgangssperre der Instanz, damit
+/// das Spiel zwischen Prüfung und Ablage nicht startet.
+pub(crate) fn require_addable(state: &AppState, id: &str, kinds: impl IntoIterator<Item = ModKind>) -> AppResult<()> {
+    if state.is_running(id) && kinds.into_iter().any(|kind| kind == ModKind::Mod) {
+        return Err(AppError::invalid(coded!("errors.instance.modsNeedStoppedGame")));
+    }
+    Ok(())
 }
 
 /// Jede der `mod_ids` muss ein Eintrag der Instanz sein.
@@ -183,6 +191,18 @@ pub(crate) mod fixtures {
 mod tests {
     use super::{fixtures::modrinth_mod, *};
     use crate::services::mods;
+
+    #[test]
+    fn a_running_game_takes_packs_and_shaders_but_no_mods() {
+        let root = std::env::temp_dir().join(crate::models::new_id());
+        let state = AppState::load(&root).unwrap();
+        assert!(require_addable(&state, "i", [ModKind::Mod]).is_ok());
+        state.pretend_running("i");
+        assert!(require_addable(&state, "i", [ModKind::ResourcePack, ModKind::Shader]).is_ok());
+        let refused = require_addable(&state, "i", [ModKind::Shader, ModKind::Mod]).unwrap_err();
+        assert_eq!(refused.key(), Some("errors.instance.modsNeedStoppedGame"));
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn sync_places_content_kinds_in_their_folders() {
