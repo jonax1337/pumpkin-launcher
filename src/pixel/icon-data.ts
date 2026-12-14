@@ -1,5 +1,5 @@
 /**
- * Pixel-Icons des Kits: ein 8×8-Raster je Icon (Entwurf: docs/design/concepts/launcher/icons/set-a.mjs + set-b.mjs).
+ * Pixel-Icons des Kits: ein 8×8-Raster je Icon.
  * Zeichen: `X` = voll, `o` = zweiter Ton (50 % Deckkraft), `.` = leer.
  * Regel: 1 Icon-Pixel = 1 Zelle; die Zellgröße legt der Größen-Slot fest (ui/Icon, unit.ts), nie gebrochen skaliert.
  */
@@ -13,7 +13,6 @@ const ICON_SET = {
   library: [".XXXXXX.", "XXXXXXXX", "XXXXXXXX", "........", "XXXXXXXX", "XXXooXXX", "XXXooXXX", "XXXXXXXX"],
   discover: [".XXXX...", "XXooXX..", "XooooX..", "XooooX..", "XXooXX..", ".XXXXXX.", "....XXXX", ".....XXX"],
   skins: [".XX..XX.", "XXXooXXX", "XXXXXXXX", "XXXXXXXX", "ooXXXXoo", "..XXXX..", "..XXXX..", "..oooo.."],
-  friends: ["...ooooo", "...ooooo", "...o.o.o", "XXXXXooo", "XXXXXooo", "X.X.X...", "XXXXX...", "XXXXX..."],
   news: ["XX......", "oXXXX...", "oXXXXXXX", "oXXXXXXX", "oXXXXXXX", "oXXXXX..", "oXX.XXX.", "....XX.."],
   tasks: ["..XXXX..", "XXXXXXXX", "XoXXXXoX", "X......X", "XoXXXXoX", "X......X", "XoXXXXoX", "XXXXXXXX"],
   settings: [".X.XX.X.", "XXXXXXXX", ".XXXXXX.", "XXX..XXX", "XXX..XXX", ".XXXXXX.", "XXXXXXXX", ".X.XX.X."],

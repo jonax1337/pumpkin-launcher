@@ -1,10 +1,7 @@
 // Backend-Vertrag (serde camelCase). Zeiten = Unix-Millisekunden.
 import { t } from "../i18n/core.ts";
-import type { FriendJoin } from "./friends-types.ts";
 import type { GlyphName, GlyphPalette } from "../pixel/icons.tsx";
 import type { Biome } from "../pixel/sceneConfig.ts";
-
-export * from "./friends-types.ts";
 
 export type ModLoader = "vanilla" | "fabric" | "quilt" | "forge" | "neoforge";
 export type ModSource =
@@ -174,8 +171,6 @@ export interface LaunchOptions {
   discordPresence: boolean;
   /** Direkt in eine Welt oder auf einen Server. */
   quickPlay: QuickPlay | null;
-  /** Beitritt zur geteilten Welt eines Freundes (Adresse des lokalen Tunnels); geht vor `quickPlay`. */
-  friendJoin?: FriendJoin;
 }
 
 /** Spielfenster beim Start; `default` = wie Minecraft es selbst öffnet. */
@@ -252,6 +247,8 @@ export interface Instance {
   scene: InstanceScene | null;
   /** Welten vor dem Start sichern: die Wahl dieser Instanz; null = Einstellung des Launchers. */
   backupWorlds: boolean | null;
+  /** Was die Instanz mit den anderen teilenden Instanzen gemeinsam hat; nur `setInstanceSharing` ändert es. */
+  sharing: Sharing;
   mods: Mod[];
   createdAt: number;
   lastPlayedAt: number | null;
@@ -263,6 +260,12 @@ export interface Instance {
   modProfiles: ModProfile[];
   /** `ModProfile.id` des zuletzt gespeicherten oder angewendeten Profils; null = keins. */
   activeModProfile: string | null;
+}
+
+/** Geteilte Serverliste (`servers.dat`) und Spieloptionen samt Tasten (`options.txt`, ohne Ressourcenpakete). */
+export interface Sharing {
+  servers: boolean;
+  options: boolean;
 }
 
 /** Vorlage: gespeicherter Schnappschuss einer Instanz (lokales .mrpack, ohne Welten). */
