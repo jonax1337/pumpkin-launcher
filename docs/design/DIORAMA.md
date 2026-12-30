@@ -1,0 +1,87 @@
+# Diorama design reference
+
+Last updated: 2026-12-30.
+
+Diorama is Pumpkin Launcher's interface. Every instance is a small block model standing in a room of one color. The model is the picture, the navigation inside an instance and the loading indicator at once; everything around it stays flat and quiet. This document explains the look and its reasons. The components and their API are described in [`src/ui/README.md`](../../src/ui/README.md), and the current styles are authoritative.
+
+To see it, follow the [development setup](../../CONTRIBUTING.md#development-setup), run `pnpm dev` and open <http://localhost:1420>. The browser shows the real interface with mock data.
+
+## Source map
+
+| Concern | Source, relative to repository root |
+| --- | --- |
+| Colors, type steps, controls, sheet, dialogs, menus | `src/ui/ui.css` |
+| Title bar, view, instance name and Play block | `src/app/shell.css` |
+| Page styles, next to their page | `src/pages/**/*.css`, `src/components/**/*.css` |
+| Room colors for the current page | `src/app/room.ts`, table in `src/stage/rooms.ts` |
+| Day and night | `src/app/theme.ts` |
+| Text size, reduced motion | `src/app/useAppearance.ts` |
+| 3D stage: renderer, models, player figure | `src/stage/` |
+| Which landscape an instance has | `src/store/look.ts` |
+| Preview images of the landscapes | `public/landscapes/`, made by `scripts/bake-landscapes.mjs` |
+| Icons (24 px path data) | `src/ui/icons.ts` |
+| Logo and wordmark | `src/branding/`, sources in [`branding/`](../../branding/pumpkin-launcher/README.md) |
+
+## Room and sheet
+
+- **One room.** The whole window has one flat color. It comes from the landscape of the instance on screen, so a glance at the color tells where you are. Pages without an instance keep the room of the current one.
+- **At most one sheet.** Lists, settings and text stand on a single sheet attached to the right window edge, between the title bar and the bottom. The model keeps the space to its left. Library, Discover and the announcements use a wider sheet with a narrow column beside it.
+- **Rows, not cards.** Content on the sheet is rows with a hairline. There is no surface on a surface.
+- **The same corner.** The instance name and Play stand at the bottom left, on Start and inside an instance. Going from one to the other moves the model, not the button.
+
+## Color
+
+A landscape defines two values for day and two for night: the room and the ink. Everything else derives from them in `ui.css`.
+
+| Token | Meaning |
+| --- | --- |
+| `--room` | Window color |
+| `--ink` | Text, icons, focus ring and the one strong button |
+| `--sheet` | Sheet: the room mixed with white, 22 % by day and 90 % by night |
+| `--quiet` | Secondary text |
+| `--line`, `--tint`, `--tint2` | Hairline, resting and hovered surface of a control |
+| `--warn`, `--bad` | Warning and error |
+| `--play`, `--play-hover`, `--play-side`, `--play-ink` | The orange of the Play block |
+
+- Orange belongs to Play alone. Nothing else on the screen may use it.
+- A state is always a word with an icon, never only a color.
+- Ink on room reaches at least 7 : 1 in every landscape. `src/stage/landscapes.check.mjs` tests this together with the landscapes themselves.
+
+## Type
+
+One family, Pumpkin Sans (a subset of Mona Sans by GitHub), bundled as a variable font. Weight and width carry the character: names and headings are heavy and slightly wide, text is regular.
+
+- Steps: `--t-s` 13, `--t-m` 15, `--t-l` 18, `--t-xl` 24 px. They grow with the text size setting through `--tz`.
+- The instance name has its own three steps (76, 54, 38 px). The longest one that fits into two lines is used.
+- Sentence case everywhere, no letter-spaced capitals, no labels above headings.
+- Logs, paths and commands use the system's monospace font.
+
+## Shape and motion
+
+- Corners are 3 px. There are no gradients, glass effects, glows or soft shadows; only Play has a visible side, because it is a block that can be pressed.
+- Controls are 40 px high, 32 px inside rows.
+- Motion shows what changed: the model comes apart when an instance opens, a sheet slides in, Play goes down when pressed. Nothing moves on its own.
+- With reduced motion (launcher setting or system), models and sheets jump to their place.
+
+## The model
+
+- **Twelve landscapes:** village, factory, islands, jungle, canyon, snow, coast, nether, end, cave, desert and mushroom. A new instance gets one from its loader and name; players can change it. Names from older versions are mapped by `landscapeOf`.
+- **Four layers, four meanings.** From top to bottom: looks (resource packs and shaders), mods, loader, Minecraft. Inside an instance the model comes apart, and each layer opens its part of the setup. The labels beside the layers are the accessible controls; clicking the model is a shortcut.
+- **Light shows time.** The model is lit for day or night like the interface. A selected world lights it with the world's own time of day.
+- **State is visible.** While an instance is installed its model is built up block by block; after a crash it stands broken.
+- **Lists use images.** Only the main model is rendered live. Lists show the prepared previews from `public/landscapes/`. Run `node scripts/bake-landscapes.mjs` after changing a landscape.
+- **It must never cost frames.** The stage draws only when something changes and stops while a game runs and the launcher is in the background. Without WebGL the preview image takes its place.
+
+## Words
+
+- Every fact stands once. No chains of facts separated by dots, no sentences that explain what is visible.
+- Buttons say what they do: "Back up", not "OK". A dialog that destroys something names it and the consequence.
+- Whatever can be undone happens at once and offers **Undo** (also `Ctrl+Z`). Only what cannot be undone asks first.
+
+## Checklist for a new screen
+
+1. Name the one thing people come here to do; it gets the only strong button.
+2. Build it from `@/ui`, with Tailwind for layout only.
+3. Design empty, loading, failed, one entry and hundreds of entries, and a very long name.
+4. Try it at 980 × 620 (the smallest window) and 1920 × 1080, by day and by night, with the largest text size.
+5. Use it with the keyboard alone: visible focus, Escape goes one step back.

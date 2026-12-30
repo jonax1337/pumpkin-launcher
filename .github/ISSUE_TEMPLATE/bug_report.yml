@@ -6,8 +6,8 @@ body:
     attributes:
       value: |
         Thanks for reporting! Two buttons in the launcher collect most of what we need:
-        - **Debug-Info kopieren** (Einstellungen › Support, or the instance's *Protokoll* tab) copies launcher version, Windows version and your instances — without names, accounts or paths.
-        - **Log teilen** (the instance's *Protokoll* tab, or next to *Minecraft ist abgestürzt*) uploads the game log or crash report to mclo.gs and copies the link. Access tokens, your Windows user name and e-mail addresses are removed first.
+        - **Copy** next to *Diagnostics* (Settings › About) copies launcher version, Windows version and your instances — without names, accounts or paths.
+        - **Share** (the instance's *Log* tab) uploads the game log or crash report to mclo.gs and shows the link. Access tokens, your user name in file paths and e-mail addresses are removed first.
   - type: textarea
     id: what-happened
     attributes:
@@ -33,19 +33,19 @@ body:
     id: version
     attributes:
       label: Launcher version
-      description: Einstellungen › Über Pumpkin Launcher. Not needed if you paste the debug info below, which starts with the version.
+      description: Settings › About. Not needed if you paste the debug info below, which starts with the version.
       placeholder: "0.3.0"
   - type: textarea
     id: debug-info
     attributes:
       label: Debug info
-      description: Click **Debug-Info kopieren** in Einstellungen › Support and paste it here.
+      description: In Settings › About, click **Copy** next to *Diagnostics* and paste it here.
       render: text
   - type: input
     id: log
     attributes:
       label: Log link (mclo.gs)
-      description: For crashes and failed starts, click **Log teilen** in the instance's *Protokoll* tab and paste the copied link.
+      description: For crashes and failed starts, click **Share** in the instance's *Log* tab and paste the link.
       placeholder: https://mclo.gs/…
   - type: textarea
     id: screenshots

@@ -1,6 +1,6 @@
 # Architecture
 
-Last updated: 2026-10-06.
+Last updated: 2026-12-30.
 
 Pumpkin Launcher is a Tauri 2 desktop application. React owns presentation; Rust owns accounts, files, downloads, game processes and Discord Rich Presence. This guide maps the implementation and its important boundaries, rather than duplicating every command signature.
 
@@ -23,13 +23,13 @@ Paths below are relative to the repository root.
 | --- | --- | --- |
 | Desktop startup | `src-tauri/src/lib.rs` | Plugins, capabilities, AppState, command registration, and startup recovery |
 | Backend state | `src-tauri/src/state.rs`, `src-tauri/src/services/operation_locks.rs` | Persistent stores, running games, per-instance operation locks and cancellation |
-| Main models | `src-tauri/src/models.rs`, `src-tauri/src/services/shared_types.rs` | Instances, accounts, loaders and content; TypeScript counterpart in `src/lib/types.ts` |
+| Main models | `src-tauri/src/models.rs` | Instances, accounts, loaders and content; TypeScript counterpart in `src/lib/types.ts` |
 | Frontend startup | `src/main.tsx`, `src/app/` | Router, providers, window shell, shortcuts, command palette (`src/app/palette/`) and appearance |
 | Backend gateway | `src/lib/api.ts`, `src/lib/backend.ts`, `src/lib/backend-tauri.ts` | One typed access point; Tauri commands in the app, in-memory demonstration backend only in browser development |
 | Data hooks | `src/hooks/` | TanStack Query reads, mutations, invalidation and backend event subscriptions |
 | Links and shortcuts | `src-tauri/src/deep_link.rs`, `src-tauri/src/shortcut_commands.rs`, `src-tauri/src/services/shortcuts.rs`, `src-tauri/src/services/shortcut_key.rs`, `src/hooks/useDeepLinkRequests.ts` | `pumpkin://` links, opt-in `modrinth://`/`curseforge://` links and desktop shortcuts (below) |
 | UI state | `src/store/` | Appearance and launcher preferences, running tasks, queued content work and transient dialog/game state |
-| Presentation | `src/pages/`, `src/components/`, `src/ui/`, `src/pixel/` | Pages, shared controls and pixel scenes |
+| Presentation | `src/pages/`, `src/components/`, `src/ui/`, `src/stage/` | Pages, shared controls and the 3D stage with the instance models |
 | Localisation | `src/i18n/` | German source dictionary and matching English keys; backend coded errors use the same dictionaries |
 
 Commands are thin adapters to domain services. Their exact arguments and return types are defined by `src/lib/backend.ts` and the Rust command modules, and registered in `src-tauri/src/lib.rs`. Domain command files cover instances, accounts, content, packs, worlds, storage, support, skins and screenshots. New IPC behavior must update both sides together.
@@ -113,7 +113,7 @@ The trust token is `HMAC-SHA256(secret, instance id)` in hex, where the secret i
 
 `instance_create_shortcut` writes a file that contains only the token link (plus the instance's icon, or the launcher's where the system cannot use it) to the Desktop: `.url` on Windows, `.desktop` (`Exec=xdg-open "<link>"`, mode 0755, plus a copy in `~/.local/share/applications`) on Linux and `.webloc` on macOS. An existing file is never overwritten; the new one gets ` (2)`, ` (3)` and so on.
 
-The icon is painted by the UI (`src/lib/shortcutIcon.ts`, the same choice as `InstanceIcon`: own image, modpack icon, pixel icon) into a 256 px PNG and passed to the command. `services/shortcut_icon.rs` checks it (PNG signature, square, 16–256 px, at most 1 MiB) and stores it as `shortcut-icons/<instance id>.ico` (a PNG inside an ICO container) or `.png`; the shortcut points there. The UI cannot read foreign images itself (CSP allows display only), so `instance_pack_icon` has the backend fetch the modpack icon (Modrinth, CurseForge, FTB, Technic) through `services/remote_icon.rs` (`providers::net::download_public`: HTTPS, public hosts, 1 MiB, 15 s) and return it as a `data:` URL. An icon that is missing or unusable never stops the shortcut: it falls back to the launcher's icon. The CurseForge App import uses the same fetcher for the address in `installedModpack.thumbnailUrl`, restricted to `forgecdn.net` because the address comes from a foreign file.
+The icon is painted by the UI (`src/lib/shortcutIcon.ts`, from the preview image of the instance's landscape) into a 256 px PNG and passed to the command. `services/shortcut_icon.rs` checks it (PNG signature, square, 16–256 px, at most 1 MiB) and stores it as `shortcut-icons/<instance id>.ico` (a PNG inside an ICO container) or `.png`; the shortcut points there. The UI cannot read foreign images itself (CSP allows display only), so `instance_pack_icon` has the backend fetch the modpack icon (Modrinth, CurseForge, FTB, Technic) through `services/remote_icon.rs` (`providers::net::download_public`: HTTPS, public hosts, 1 MiB, 15 s) and return it as a `data:` URL. An icon that is missing or unusable never stops the shortcut: it falls back to the launcher's icon. The CurseForge App import uses the same fetcher for the address in `installedModpack.thumbnailUrl`, restricted to `forgecdn.net` because the address comes from a foreign file.
 
 `modrinth://` and `curseforge://` belong to other programs, so the launcher never registers them on its own. `deep_link_set_foreign` registers or releases them at runtime through the deep-link plugin (Windows and Linux; macOS fixes schemes in the bundle, so the switch is hidden through `Capabilities.foreignSchemes`). `deep_link_foreign_enabled` asks the system instead of a stored setting, and releasing only removes registrations that point at this launcher.
 
@@ -141,7 +141,7 @@ The renderer sanitizes catalog Markdown with DOMPurify. Description links use HT
 
 Pages call the typed backend through query hooks, not ad hoc network or filesystem APIs. Mutations invalidate affected query keys; event subscriptions update running-game/task state. Browser mocks are demonstrations, not evidence that desktop operations succeeded.
 
-The interface kit lives in `src/ui/` and is imported as `@/ui`; its rules, components and pitfalls are described only in [`src/ui/README.md`](../src/ui/README.md), the design language in [Pixelkino](design/PIXELKINO.md). Global tokens and the app shell are in `src/styles/`, page styles sit next to their pages, and stylesheets are collected by `src/index.css` (or imported by their page) rather than by each component. Scene rendering is in `src/pixel/`; branding supplies the fixed Pumpkin Block mark and wordmark without changing UI tokens.
+The interface kit lives in `src/ui/` and is imported as `@/ui`; its rules, components and pitfalls are described only in [`src/ui/README.md`](../src/ui/README.md), the design language in [Diorama](design/DIORAMA.md). Tokens and components are styled in `src/ui/ui.css`, the window frame in `src/app/shell.css`, and page styles sit next to their pages. The 3D stage in `src/stage/` is one canvas behind the interface: `StageProvider` owns it, and a page says with `useStage` which model stands where. It never leaves the page during navigation, so models move instead of reloading.
 
 German dictionary keys are the source shape; English must define the same keys. User content such as instance names is not translated. Backend error-key extraction requires literal dictionary strings.
 
