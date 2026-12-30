@@ -27,7 +27,7 @@ static READ_JARS: LazyLock<Mutex<HashMap<String, JarInfo>>> = LazyLock::new(Mute
 const MAX_READ_JARS: usize = 4096;
 
 /// IDs, die der Loader selbst mitbringt und die keine Mod liefern muss.
-const BUILT_IN: [&str; 12] = [
+const BUILT_IN: [&str; 13] = [
     "minecraft",
     "java",
     "fabricloader",
@@ -40,6 +40,8 @@ const BUILT_IN: [&str; 12] = [
     "javafml",
     "lowcodefml",
     "mclanguage",
+    // Steckt seit Fabric Loader 0.15 in dessen JAR.
+    "mixinextras",
 ];
 
 /// Größe und Änderungsdatum der Datei eines Eintrags.
@@ -242,6 +244,7 @@ mod tests {
         let instance = instance(ModLoader::Fabric, "1.21.1", mods);
         let needs = vec![
             dep("fabricloader", true, ">=0.15"),
+            dep("mixinextras", true, "*"),
             dep("cloth-config", true, "*"),
             dep("fabric-api-base", true, "*"),
             dep("optional-thing", false, "*"),
