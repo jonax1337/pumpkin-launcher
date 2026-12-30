@@ -1,6 +1,6 @@
 # Pumpkin Launcher website
 
-Standalone English-language static marketing site built with HTML, CSS, GSAP and ScrollTrigger, independently of Tauri. It uses the launcher's original fonts, pixel icons, fixed Pumpkin Block identity and landscape artwork.
+Standalone English-language static marketing site: HTML, CSS and a few small scripts, no framework, independent of Tauri. It follows the launcher's Diorama design: a setup is a small block model in a room of one flat color, and scrolling moves the page closer to it.
 
 ## Development and deployment
 
@@ -10,27 +10,38 @@ From the repository root, after installing the root dependencies:
 pnpm dev:website       # http://127.0.0.1:1430
 pnpm build:website     # website/dist
 pnpm preview:website   # http://127.0.0.1:1431
+pnpm check:website     # links, assets and download names in website/dist
 ```
 
-`website/dist/` is the deployment output. Relative paths (`base: "./"`) support subdirectory hosting. `.github/workflows/website.yml` deploys GitHub Pages; the desktop launcher build stays separate. `pnpm check:website` is the local asset/link reference tool.
+`website/dist/` is the deployment output. Relative paths (`base: "./"`) support subdirectory hosting. `.github/workflows/website.yml` deploys GitHub Pages; the desktop launcher build stays separate.
 
-Fonts, images and animation scripts are served locally. The site has no trackers or release-metadata requests. GitHub and official installation-support pages are contacted only when visitors follow their links.
+Fonts, images and scripts are served locally. The site has no trackers or release-metadata requests. GitHub and official installation-support pages are contacted only when visitors follow their links.
 
-## Files and behavior
+## The page
 
-- `index.html`: English landing page, features, FAQ and platform download links. Main sections use a viewport-height minimum and grow with content on smaller screens. The beta is not tied to a displayed version. No app screenshots, trailer, download-verification disclosure or seasonal-logo strip.
-- `main.js`: initialization of navigation, downloads, icons and motion.
-- `motion.js`: a one-time page-load entrance with masked headline reveals, landscape zoom and staggered content; focus, pointer activation or wheel input completes it immediately. Desktop scenes add scroll-driven card entrances, deeper parallax and pointer-responsive card tilt, followed by a staged outro. Effects use transforms and opacity, without scroll snapping or pinning. Reduced motion disables these effects; touch/mobile layouts use lighter entrances without parallax or tilt.
-  Scroll reveals prepare offscreen start states before entering the viewport. Visible/restored content skips entrance setup, and entered containers remain recorded across breakpoint and reduced-motion changes so completed text does not disappear and replay.
-- `disclosures.js`: reversible height transitions for native FAQ disclosures. Reduced motion opens/closes instantly; resize or a preference change finishes an active transition. Completed transitions clear fixed heights and refresh scroll positions. The FAQ heading stays top-aligned.
-- `icons.js`: renders the shared launcher pixel icons, including the icon-only back-to-top control on all pages.
-- `navigation.js`: normal same-page link activation scrolls smoothly and moves keyboard focus without adding a URL fragment or history entry. Reduced motion uses instant scrolling. The marketing header overlays the hero, then gains a background after scrolling; legal headers remain opaque and sticky. Back-to-top uses the existing button styles and returns to document top. Modified clicks retain native behavior; without JavaScript, anchor links and native disclosures remain available and the header stays opaque.
-- `download.js`: local platform detection, download-card ordering and button labels, without network requests. Unknown/mobile systems retain neutral labels.
-- `install-guides.js`: OS-specific installation and first-launch instructions in a shared native dialog. Info buttons reuse launcher icons and button styles; keyboard focus stays in the guide and returns to its opener. Escape, the close button and a backdrop click dismiss it. The document stays still while the guide scrolls. Without JavaScript, a README link supplies installation instructions.
-- `privacy/index.html`, `legal-notice/index.html`: English privacy and operator information at `/privacy/` and `/legal-notice/`, with no `.html` in navigation URLs. Directory-index output works on static hosting, including GitHub Pages subdirectories. Both share `style.css`, fonts, icons and navigation through `legal.js`.
-- `style.css`: global square, beveled pixel scrollbars adapted from the launcher's scrollbar styles (`src/styles/base.css`) for Chromium/WebKit, with standard scrollbar colors for other engines and system colors in forced-color mode. Scrolling stays browser-managed. Download dividers span the full page width; hero type and spacing respond to viewport height rather than fixed desktop minimums.
-  Header navigation and footer copy use equal-width side columns to stay centered independently of adjacent content. World-card frames render in a foreground layer above the transformed art. Button hover feedback changes colors and shadows without moving icons; the hero has a single download action.
-- `vite.config.mjs`: build inputs and staging of approved branding SVGs.
+1. The model stands in its room, with the name, one sentence and the download.
+2. It opens into its four layers (Looks, Mods, Loader, Minecraft), and the sheet beside it explains each one.
+3. It closes again, comes closer and goes from day to evening to night for worlds and backups.
+4. Library with all seven landscapes; choosing one colors the page. Then skins, FAQ and downloads.
+
+There are two versions of steps 1 to 3 in the same markup:
+
+- **Journey:** windows from 1000 × 620 px with scripts and motion allowed. One sticky model (`.stage`) follows the scroll position. Scrolling is never captured, snapped or slowed down.
+- **Calm version:** phones, small windows, reduced motion and no scripts. Each step has its own still picture (`.still`) next to or above its text.
+
+The media query near the end of `style.css` decides between them; both are complete, so change them together.
+
+## Files
+
+- `index.html`: content of the landing page. The beta is not tied to a displayed version.
+- `style.css`: rooms (colors per landscape), type scale, buttons and layout. Orange is reserved for the download block. `--l`, `--t`, `--w` and `--h` place each model picture relative to the center of its landscape, as a share of the model size `--s`; they belong to the picture files and change with them.
+- `journey.js`: turns the scroll position into `--aside`, `--open` and `--near` for the model and `--frame` for the turning figure. CSS does the rest.
+- `room.js`: sets `data-room` and `data-layer` on the document for the section in the middle of the window, and handles the landscape choice.
+- `navigation.js`: same-page links move keyboard focus without adding a URL fragment. Neighboring sections scroll smoothly, distant ones are reached at once.
+- `download.js`: local platform detection, order of the platforms and button label, without network requests. Unknown and mobile systems keep neutral labels.
+- `install-guides.js`: installation and first-launch instructions per system in one native dialog. Focus stays in the guide and returns to its opener; Escape, the close button and a backdrop click dismiss it. Without JavaScript, a README link supplies the instructions.
+- `privacy/index.html`, `legal-notice/index.html`: privacy and operator information at `/privacy/` and `/legal-notice/`. They share `style.css` and need no scripts.
+- `vite.config.mjs`: build inputs, staging of the approved branding files and the font license. It leaves out the screenshot section (`<!-- screens -->`) until `launcher-home.webp`, `launcher-setup.webp` and `launcher-discover.webp` (2880 × 1800, English interface) all exist in `website/public/`.
 
 Download links use `/releases/latest/download/<name>` with stable names created by the release workflow: `Pumpkin.Launcher_x64-setup.exe`, `Pumpkin.Launcher_universal.dmg`, `Pumpkin.Launcher_amd64.AppImage` and `Pumpkin.Launcher_amd64.deb`. Changing names requires corresponding updates in the workflow, `index.html` and `check.mjs` (`STABLE_ASSETS`). These links require a published release containing the named assets. Checksums and attestations remain available through GitHub releases; the website no longer has a separate verification disclosure. See [release packaging](../CONTRIBUTING.md#release-packaging).
 
@@ -38,16 +49,13 @@ Download links use `/releases/latest/download/<name>` with stable names created 
 
 | Asset | Source |
 |---|---|
-| `assets/brand/` | Staged by Vite from `branding/pumpkin-launcher/assets/mark.svg` and `web/favicon.svg`; not versioned |
-| Pixel icons | `src/pixel/icon-data.ts` |
-| `assets/world-*.png` | `SceneHost` / `src/pixel/scene.ts`: seed 27, flat mode, standard sun anchor, forest/nether/snow/sea biomes |
-| `assets/platform-windows.svg` | Pixel treatment of the square symbol from the [Windows 11 logo source](https://upload.wikimedia.org/wikipedia/commons/e/e6/Windows_11_logo.svg), with original blue scenery |
-| `assets/platform-macos.svg` | Pixel treatment of the [Apple vector from Simple Icons](https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/apple.svg), with original purple scenery |
-| `assets/platform-linux.svg` | Original pixel penguin and teal scenery; the penguin appears only on Linux |
-| Fonts | Latin Hanken Grotesk variable, Big Shoulders Display 800 and Jersey 10; unused weights/subsets are excluded |
+| `assets/brand/` | Mark, favicon and Pumpkin Sans (a subset of Mona Sans by GitHub, shipped with its Open Font License), staged by Vite from `branding/pumpkin-launcher/`; not versioned |
+| `assets/models/model-*.webp` | The Village landscape, photographed from the launcher's own 3D stage: closed, each layer on its own, shadows, evening and night |
+| `assets/models/landscape-*.webp` | The seven landscapes from the same stage |
+| `assets/models/skin-*.webp` | Figures on their plinth; `skin-turn.webp` holds 16 views, eight per row |
+| `assets/models/pumpkin.webp` | The brand mark as a model |
+| `assets/launcher-home.png` | Used by the repository README, not by the site |
 
-Landscape images below the hero load lazily. The primary brand mark and favicon always use the same static Pumpkin Block as the app. See [branding](../branding/pumpkin-launcher/README.md).
+## Checking changes
 
-The repository README uses `assets/launcher-home.png`. Obsolete screenshots and trailer exports have been removed.
-
-For browser verification, use Playwright against `pnpm preview:website`: check desktop/mobile layouts, sticky navigation, icon-only back-to-top, keyboard focus, FAQ disclosures, OS guide selection/focus cycling/closing, legal routes and download targets. Ensure opening a guide does not move the page or download cards, and mobile guides scroll without hiding the close control. Exercise rapid section jumps, resize and reduced-motion changes with GSAP enabled. Preview with `--base /pumpkin-launcher/` to verify subdirectory links. Compare initial resource transfer sizes in fresh browser contexts at the same viewport; local measurements do not establish production load times.
+Use Playwright against `pnpm preview:website`: 1440, 1920 and 390 px wide, reduced motion, sticky header, keyboard focus, layer labels, landscape choice, FAQ, guide opening and closing, legal pages and download targets. Preview with `--base /pumpkin-launcher/` to verify subdirectory links.

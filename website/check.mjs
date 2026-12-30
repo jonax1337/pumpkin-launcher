@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { isIconName } from "../src/pixel/icon-data.ts";
 import { detectDesktopOs } from "./download.js";
 
 // Resources stay local; external navigation is limited to the repository and official installation help.
@@ -24,7 +23,6 @@ const copiedNames = [...releaseWorkflow.matchAll(/copy_as '[^']+' ([A-Za-z0-9._-
 assert.deepEqual([...STABLE_ASSETS].sort(), copiedNames.sort(), "Website download names must equal the stable-names job in release.yml");
 const isRepoLink = (url) => url === REPO_URL || url.startsWith(`${REPO_URL}/`);
 const root = new URL("./", import.meta.url);
-const source = readFileSync(new URL("index.html", root), "utf8");
 const output = new URL("dist/", root);
 const pageUrls = new Set(["./", ...LEGAL_ROUTES].map((route) => new URL(route, output).href));
 const assetRoot = new URL("assets/", output).href;
@@ -36,8 +34,7 @@ const legalHtml = Object.fromEntries(LEGAL_PAGES.map((page) => {
 }));
 const files = readdirSync(new URL("assets/", output));
 
-// Catch broken build paths, invented icons and missing original branding assets.
-for (const [, name] of source.matchAll(/data-icon="([^"]+)"/g)) assert.ok(isIconName(name), `Unknown launcher icon: ${name}`);
+// Catch broken build paths and missing original branding assets.
 for (const [name, page] of Object.entries({ "index.html": html, ...legalHtml })) {
   const pageUrl = new URL(name, output);
   assert.match(page, /<html\b[^>]*\blang="en"/, "Pages must declare English as their language");
@@ -59,13 +56,13 @@ for (const [name, page] of Object.entries({ "index.html": html, ...legalHtml }))
     }
   }
 }
-const originalMark = readFileSync(new URL("../branding/pumpkin-launcher/assets/mark.svg", root));
-assert.deepEqual(readFileSync(new URL("assets/brand/mark.svg", root)), originalMark, "Website must use the canonical Pumpkin Block");
-assert.deepEqual(readFileSync(new URL("assets/brand/favicon.svg", root)), originalMark, "Favicon must use Pumpkin Block");
-assert.deepEqual(readFileSync(new URL("assets/brand/wordmark.svg", root)), readFileSync(new URL("../branding/pumpkin-launcher/wordmark/light.svg", root)), "Website must preserve the concept lettering");
+const branding = new URL("../branding/pumpkin-launcher/", root);
+for (const [staged, original] of [["mark.svg", "assets/mark.svg"], ["favicon.svg", "web/favicon.svg"], ["pumpkin-sans.woff2", "source/fonts/pumpkin-sans.woff2"]]) {
+  assert.deepEqual(readFileSync(new URL(`assets/brand/${staged}`, root)), readFileSync(new URL(original, branding)), `Website must use the approved ${original}`);
+}
+assert.ok(files.includes("pumpkin-sans-license.txt"), "The font license must ship with the font");
 assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
-assert.equal(files.filter((name) => name.startsWith("world-")).length, 4);
-assert.ok(!/url\(["']?(?:https?:)?\/\//.test(readBuiltStyles()), "No external fonts or images in CSS");
+assert.equal(files.filter((name) => name.startsWith("landscape-")).length, 7);assert.ok(!/url\(["']?(?:https?:)?\/\//.test(readBuiltStyles()), "No external fonts or images in CSS");
 checkDownloadSection(html);
 checkOsDetection();
 for (const route of LEGAL_ROUTES) {
@@ -78,7 +75,7 @@ for (const route of LEGAL_ROUTES) {
 }
 const openPlaceholders = [...new Set(Object.values(legalHtml).flatMap((page) => page.match(/\[(?:NAME|ANSCHRIFT|E-MAIL)\]/g) ?? []))];
 if (openPlaceholders.length) console.warn(`Legal pages still contain placeholders ${openPlaceholders.join(" ")}; fill them before publishing.`);
-console.log(`Website OK: English page language, local links, the fixed Pumpkin Block identity, 4 app landscapes, icons, download links and legal pages verified in ${fileURLToPath(output)}`);
+console.log(`Website OK: English page language, local links, approved branding, 7 landscapes, download links and legal pages verified in ${fileURLToPath(output)}`);
 
 function checkDownloadSection(page) {
   const section = page.match(/<section\b[^>]*\bid="download"[^>]*>[\s\S]*?<\/section>/)?.[0];

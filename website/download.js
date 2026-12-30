@@ -1,9 +1,5 @@
 // Progressive enhancement for the download section. Local only: reads the browser's own OS hints, makes no request.
 const MOBILE_PATTERN = /Android|iPhone|iPad|iPod|Mobi|Windows Phone|CrOS/i;
-const CTA_LABELS = {
-  full: (name) => `Download for ${name}`,
-  short: (name) => `For ${name}`,
-};
 
 // Returns "windows", "macos" or "linux"; null for phones, tablets, ChromeOS and anything unknown.
 export function detectDesktopOs({ platform = "", userAgent = "", mobile = false, maxTouchPoints = 0 }) {
@@ -25,20 +21,15 @@ function readBrowserHints() {
   };
 }
 
-function personalizeCallsToAction(osName) {
-  document.querySelectorAll("[data-download-cta]").forEach((label) => {
-    label.textContent = CTA_LABELS[label.dataset.downloadCta](osName);
-  });
-}
-
 export function enhanceDownloadSection() {
-  const grid = document.querySelector("[data-platform-grid]");
+  const list = document.querySelector("[data-platform-list]");
   const os = detectDesktopOs(readBrowserHints());
-  const card = os && grid.querySelector(`[data-platform="${os}"]`);
-  document.querySelector("[data-desktop-note]").toggleAttribute("data-visible", !card);
-  if (!card) return;
+  const platform = os && list.querySelector(`[data-platform="${os}"]`);
+  document.querySelector("[data-desktop-note]").toggleAttribute("data-visible", !platform);
+  if (!platform) return;
   // Moving the node keeps the visual order and the keyboard order identical.
-  card.toggleAttribute("data-recommended", true);
-  grid.prepend(card);
-  personalizeCallsToAction(card.dataset.osName);
+  platform.toggleAttribute("data-recommended", true);
+  platform.querySelector(".platform-main").classList.add("block");
+  list.prepend(platform);
+  document.querySelector("[data-download-cta]").textContent = `Download for ${platform.dataset.osName}`;
 }

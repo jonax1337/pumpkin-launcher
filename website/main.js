@@ -1,20 +1,13 @@
-import "@fontsource/big-shoulders-display/latin-800";
-import "@fontsource/jersey-10/latin-400.css";
-import { renderIcons } from "./icons.js";
 import { enhanceDownloadSection } from "./download.js";
-import { enhanceNavigation } from "./navigation.js";
-import { enhanceMotion } from "./motion.js";
 import { enhanceInstallGuides } from "./install-guides.js";
+import { enhanceJourney } from "./journey.js";
+import { enhanceNavigation } from "./navigation.js";
+import { enhanceRoom } from "./room.js";
 
 enhanceDownloadSection();
 enhanceNavigation();
-
-renderIcons();
+enhanceRoom();
+enhanceJourney();
 const disposeInstallGuides = enhanceInstallGuides();
 
-const disposeMotion = enhanceMotion();
-
-if (import.meta.hot) import.meta.hot.dispose(() => {
-  disposeMotion();
-  disposeInstallGuides();
-});
+if (import.meta.hot) import.meta.hot.dispose(disposeInstallGuides);
