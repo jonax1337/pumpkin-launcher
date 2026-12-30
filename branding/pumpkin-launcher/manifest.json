@@ -1,102 +1,246 @@
 {
   "brand": "Pumpkin Launcher",
-  "identity": "Pumpkin Block",
-  "sourceFormat": "SVG paths",
-  "canvas": [
-    16,
-    16
-  ],
-  "grid": 16,
-  "reference": {
-    "construction": "approved 16x16 pumpkin grid and original GitHub wordmark",
-    "markGrid": [
-      16,
-      16
-    ],
-    "wordmarkViewBox": [
-      357,
-      40
-    ],
-    "gridSha256": "11c0022f0122e979b821f868b3fdd7261bcb94318c01a355aec6fc4af958d021",
-    "wordmarkOrigin": {
-      "repository": "jonax1337/pumpkin-launcher",
-      "ref": "8e638867e0c51e11e63e30ac0ab2f9b51d3ee63e",
-      "light": {
-        "path": "branding/pumpkin-launcher/wordmark/light.svg",
-        "gitBlobSha": "04dc28bfd8a21393c72f3078526c145911a26b84"
-      },
-      "dark": {
-        "path": "branding/pumpkin-launcher/wordmark/dark.svg",
-        "gitBlobSha": "1117f044ee8ab3171bbb87f7974c9ab0d86a7334"
-      }
-    },
-    "replacementFonts": false
-  },
+  "identity": "Block Pumpkin",
   "mark": "assets/mark.svg",
-  "wordmark": "wordmark/light.svg",
+  "lockup": "assets/lockup.svg",
+  "wordmark": {
+    "text": "Pumpkin",
+    "font": "Pumpkin Sans",
+    "weight": 800,
+    "width": 112,
+    "letterSpacing": -0.01
+  },
   "palette": {
-    "ink": "#191A16",
-    "primary": "#C77829",
-    "highlight": "#E8AE4C",
-    "leaf": "#68763C",
-    "paper": "#E9DFC7"
+    "materials": {
+      "a": "#FF9326",
+      "b": "#F47F15",
+      "s": "#4FA35A",
+      "c": "#FFC56E"
+    },
+    "play": {
+      "face": "#FF8220",
+      "edge": "#B94D02",
+      "ink": "#2A1200"
+    },
+    "landscapes": {
+      "village": {
+        "day": [
+          "#B9DDF0",
+          "#143A26"
+        ],
+        "night": [
+          "#13222F",
+          "#DCEBE2"
+        ]
+      },
+      "factory": {
+        "day": [
+          "#D3DCC8",
+          "#3A2413"
+        ],
+        "night": [
+          "#231C14",
+          "#F1E6D2"
+        ]
+      },
+      "islands": {
+        "day": [
+          "#EBCBEA",
+          "#43195A"
+        ],
+        "night": [
+          "#271530",
+          "#F2DFF5"
+        ]
+      },
+      "jungle": {
+        "day": [
+          "#A6D6C2",
+          "#07382C"
+        ],
+        "night": [
+          "#0B2620",
+          "#D3EEE3"
+        ]
+      },
+      "canyon": {
+        "day": [
+          "#CFCDF0",
+          "#3B1538"
+        ],
+        "night": [
+          "#241630",
+          "#F0E0F2"
+        ]
+      },
+      "snow": {
+        "day": [
+          "#CBDDF3",
+          "#16305A"
+        ],
+        "night": [
+          "#141E36",
+          "#DCE7FA"
+        ]
+      },
+      "coast": {
+        "day": [
+          "#A8E2E3",
+          "#06414D"
+        ],
+        "night": [
+          "#0A2830",
+          "#D0F0F2"
+        ]
+      },
+      "nether": {
+        "day": [
+          "#F6C2B9",
+          "#4A1217"
+        ],
+        "night": [
+          "#2C1110",
+          "#F5E1DE"
+        ]
+      },
+      "end": {
+        "day": [
+          "#DCE1AA",
+          "#301F52"
+        ],
+        "night": [
+          "#1B1C08",
+          "#E9EAD3"
+        ]
+      },
+      "cave": {
+        "day": [
+          "#CBCED2",
+          "#232A42"
+        ],
+        "night": [
+          "#1A1C20",
+          "#E1E5EA"
+        ]
+      },
+      "desert": {
+        "day": [
+          "#F4DCB5",
+          "#492515"
+        ],
+        "night": [
+          "#2D1B06",
+          "#F2E6D2"
+        ]
+      },
+      "mushroom": {
+        "day": [
+          "#F3C2D1",
+          "#461834"
+        ],
+        "night": [
+          "#2A101B",
+          "#F3DEE5"
+        ]
+      }
+    }
   },
   "files": {
     "assets/128x128.png": {
-      "bytes": 911,
-      "sha256": "5d8f003a08d9f3aae85768748d208a6dc835166e98aa0198b26fd79fa80eacee"
+      "bytes": 4604,
+      "sha256": "32998ffd7aaad939414b70894d1c7ec2b159281489cb5c2155e07938a08c34d1"
     },
     "assets/128x128@2x.png": {
-      "bytes": 1449,
-      "sha256": "280e4f2e6f5723a3d278bccfed5374f255daaf26d7ecc0c2a30a3daf6249aabe"
+      "bytes": 9348,
+      "sha256": "bea40b5f4bfb41ee52f927cc1f46775a6eef8c5bc90a9878cf1278b2e5ede5bb"
     },
     "assets/16x16.png": {
-      "bytes": 412,
-      "sha256": "215e708bda8599699c2c33a38230a33bec9a2ff0028244cd8b48d07d27611207"
+      "bytes": 419,
+      "sha256": "2698e67d3829d12d82256d92b18be598f9bbaefb6ef6af7a7da326cea064a304"
+    },
+    "assets/24x24.png": {
+      "bytes": 623,
+      "sha256": "d973a2610242d0f02dcf731144f91e41d6ab5688ed1d8a6b887c6d960a68856e"
     },
     "assets/32x32.png": {
-      "bytes": 519,
-      "sha256": "2bc8ca7e9f587a5cf7555979f5267c572f976593d90255a0a51b7f32abd0dd72"
+      "bytes": 643,
+      "sha256": "8794e10b2215d5c8da61568a40f480340e9da11c0af221d8b0eb993f75d058ab"
+    },
+    "assets/512x512.png": {
+      "bytes": 19290,
+      "sha256": "dd3cec2b5dd19d670e8d9352ee9c858e02caed32df44f6fd699a48475c628830"
     },
     "assets/icon.icns": {
-      "bytes": 17873,
-      "sha256": "304bef9aee922afb8d7d82e8f1c87b66a2c0dc471abd8b020897f387b6a2a37c"
+      "bytes": 92181,
+      "sha256": "d987313a40a13c9cff42ff76ef59cb33f561e53052ea6c2edf5f842eae3d4244"
     },
     "assets/icon.ico": {
-      "bytes": 5160,
-      "sha256": "14946717f92a745fd18d882ab49d9c304c23cdb4720244f9f079b5bd3d7d4358"
+      "bytes": 19982,
+      "sha256": "7825004800d6f93be550a84f738b02c6a1894b76a9c86f65d885d6963fe88377"
+    },
+    "assets/lockup-light.svg": {
+      "bytes": 4862,
+      "sha256": "c1bf139375d05fd59957b1457bbf7f364f09bda0507a6a20c67114a476da8e2a"
+    },
+    "assets/lockup-mono.svg": {
+      "bytes": 3647,
+      "sha256": "12d75bfb8556758fe24c485ce5ae4068de41e69fc089ad1da5d1b5200fa4d844"
     },
     "assets/lockup.svg": {
-      "bytes": 9962,
-      "sha256": "a0ece0a62ab2bb8829d4c03c479f2b59b4f892910b5b3c692ce94703fd8356c4"
+      "bytes": 4862,
+      "sha256": "9b3e69c5ccc0ce6ca3d346064962d37d4b5c25beeca48c849fe2d830a0b93dd3"
+    },
+    "assets/mark-mono.svg": {
+      "bytes": 843,
+      "sha256": "8b9864d89b4c225e5cd85df541b5e0469217c80cbff53255bacf107e86c357af"
+    },
+    "assets/mark-small.svg": {
+      "bytes": 950,
+      "sha256": "86cd7705b1f58c824b69dd71e72a60f0b8ecfe32b49b5facc1724c55e1800248"
     },
     "assets/mark.svg": {
-      "bytes": 7943,
-      "sha256": "b91916c3fc9e2dab7ddb142dea2ef7774aa690cc883ea42b8eb674d9b6341e01"
+      "bytes": 2043,
+      "sha256": "29c6d2cfdb5fd5e8eb4a105950bbba03aa2f406596c611996163a52e9012d5ac"
+    },
+    "illustration/mac-icon.png": {
+      "bytes": 16866,
+      "sha256": "cf584f27744abc13a203e998bac51e235dff5f30b126da833c086de1bb7914be"
+    },
+    "illustration/pumpkin-layers.svg": {
+      "bytes": 5435,
+      "sha256": "086f6daff58d3913af9c857e9181c12cfef8a0feb27f52453eb63cbdec91f782"
+    },
+    "illustration/pumpkin-open.svg": {
+      "bytes": 4627,
+      "sha256": "c88f9059d932e0554705e66c0016c30e2b81a9dc8e8bc06e68db2274b2309dcd"
+    },
+    "illustration/pumpkin.svg": {
+      "bytes": 3613,
+      "sha256": "28afa591951fb1ac9510a790e090d5e6dc8b6a94044a02e952947073311175c2"
     },
     "installer/header.bmp": {
       "bytes": 102654,
-      "sha256": "31bafb1df47317014e45158774a3eb10ef725726df53a9e148b4bae7c3178089"
+      "sha256": "fd356f11c20dace170d0e72f75d41be50c8e41077bcf33146f799c07e5158b20"
     },
     "installer/sidebar.bmp": {
       "bytes": 618006,
-      "sha256": "b75ad8e8d9a862a38322e2bae996fdeb0193cda06796e6872e1dd3ab285794d4"
+      "sha256": "024047d7e6ade5fd9300adb326f9ee663a0218a08f4ff9de02186d4652d88d2b"
     },
     "web/favicon.ico": {
-      "bytes": 1576,
-      "sha256": "64ecd066de124f634905f23f472f309c2aa5eec134fe0361fd4d8cfffc78df65"
+      "bytes": 2928,
+      "sha256": "f1740512d6eef27da86ca7f6c775d7c90c79246265898111e6f9857c7b3a190b"
     },
     "web/favicon.svg": {
-      "bytes": 7943,
-      "sha256": "b91916c3fc9e2dab7ddb142dea2ef7774aa690cc883ea42b8eb674d9b6341e01"
+      "bytes": 950,
+      "sha256": "86cd7705b1f58c824b69dd71e72a60f0b8ecfe32b49b5facc1724c55e1800248"
     },
     "wordmark/dark.svg": {
-      "bytes": 1998,
-      "sha256": "aec81ebe6c66456da8e9670a2e84ea3e79d07bcd139bcacc313f40dc4e3fe424"
+      "bytes": 2824,
+      "sha256": "07821dc864f1eb4702fba18be41aa0db714002e0bcac681f8380df81e8f878c9"
     },
     "wordmark/light.svg": {
-      "bytes": 1998,
-      "sha256": "ba84eb9b0bc3ad117fe206b5db6aea5b6582248901e839885a896451f5cf8ef4"
+      "bytes": 2824,
+      "sha256": "98e55c6508662a8db62522c1dd1d3be0fc1eacc4b0e5f67d079f0f875c8b424b"
     }
   }
 }

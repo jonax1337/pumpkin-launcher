@@ -1,32 +1,85 @@
 # Pumpkin Launcher branding
 
-The approved identity is Pumpkin Block: a shaded 16×16 carved pumpkin with twelve solid colors. The original pre-branding wordmark is unchanged.
+![Brand board](brandkit.png)
 
-## Sources
+## Idea
 
-- source/pumpkin-block.json: editable pixels and palette.
-- source/pixel_art.py: SVG generation from whole pixel cells.
-- wordmark/light.svg and dark.svg: approved original SVGs.
-- source/wordmark-origin.json: original GitHub commit and blob hashes.
-- source/FONT-LICENSE.txt: original wordmark font license.
+In the launcher every instance is a small block model on a table. The mark is one of those models: a pumpkin of 75 blocks in six layers. Its corners are left out, so a stack of cubes reads as something round. Light falls from the top left, two oranges alternate and draw the ribs, and nothing has an outline.
 
-## Exports
+The product is called **Pumpkin Launcher**. The wordmark only says **Pumpkin**.
 
-assets/ contains the canonical SVG mark, lockup and PNG/ICO/ICNS exports. web/ contains favicons. installer/ contains committed Windows artwork. manifest.json records source and export hashes.
+## Files
 
-The title bar displays only the original wordmark. The pumpkin is used for app/window icons and other brand slots. There are no seasonal variants or mascot animations.
+| File | Use |
+|---|---|
+| `assets/mark.svg` | The mark, from 48 px. The app also shows it at 32 px in its title bar. |
+| `assets/mark-small.svg` | Three blocks per side instead of five, for 16, 24 and 32 px |
+| `assets/mark-mono.svg` | One color, takes `currentColor` |
+| `assets/lockup.svg`, `lockup-light.svg`, `lockup-mono.svg` | Mark and wordmark, with dark letters, light letters, or in one color |
+| `wordmark/dark.svg`, `light.svg` | Wordmark alone, dark letters for light grounds and the reverse |
+| `assets/*.png`, `icon.ico`, `icon.icns` | App icons. Windows and Linux show the mark without a tile, macOS on the day room in Apple's icon shape. |
+| `web/` | Favicons, both from the small version |
+| `illustration/` | The pumpkin with its shadow, opened (for failures), pulled apart into layers, and the macOS icon as PNG |
+| `installer/*.bmp` | Images of the Windows installer |
+| `brandkit.html`, `brandkit.png` | The brand board |
 
-## Regeneration
+## Color
 
-Normal builds use committed exports. Regeneration requires requirements.txt, Node.js and Sharp (local, PUMPKIN_SHARP_PATH, or the existing Codex runtime cache).
+| | Value |
+|---|---|
+| Pumpkin blocks | `#FF9326` and `#F47F15` |
+| Stem | `#4FA35A` |
+| Play button | Face `#FF8220`, lower edge `#B94D02`, text `#2A1200` |
+| Day room and ink (Village) | `#B9DDF0`, `#143A26` |
+| Night room and ink (Village) | `#13222F`, `#DCEBE2` |
 
-    python branding/pumpkin-launcher/build.py
-    node scripts/sync-branding.mjs
-    python branding/pumpkin-launcher/build.py --check
-    pnpm check:branding
+Block faces are shaded from these values: top 112%, left 90%, right 66%. The rooms of all twelve landscapes are in `source/colors.json`; they follow `src/stage/rooms.ts`, and `pnpm check:branding` compares the two. Outside the mark, pumpkin orange belongs to the button that starts the game.
 
-The generator preserves the approved wordmarks and verifies their GitHub blob hashes. It checks pixel-grid integrity, native formats and manifest hashes.
+## Type
 
-Windows icons are explicit Cargo build dependencies. Each native window also receives the current PNG icon when created, including during development.
+Pumpkin Sans, a subset of [Mona Sans](https://github.com/github/mona-sans) by GitHub, SIL Open Font License 1.1, in `source/fonts/` with its license. The wordmark is set in weight 800 at 112% width with -1% letter spacing and stored as outlines.
 
-The native installer theme and UI fonts are unchanged. See [theme rebuild instructions](../../CONTRIBUTING.md#windows-installer-template).
+The license reserves the name of the original for the original, so the subset and the static cuts for the Windows installer carry their own name.
+
+## Space and size
+
+- Keep a third of the mark's height free on every side.
+- Lockup: at least 24 px high on screen, 8 mm in print.
+- One-color mark: at least 48 px. Its gaps close below that.
+- Below 32 px always use the small version.
+
+## Do
+
+- Put the mark on a flat room color, on white or on black.
+- Use the light letters on dark grounds.
+- Keep edges square. Corners of surfaces around the mark have a radius of at most 3 px; only the macOS icon follows Apple's shape.
+
+## Don't
+
+- Rotate, outline, recolor or redraw the mark, or give it a face.
+- Add gradients, glows or a tile behind it.
+- Set the wordmark in capitals or in another font.
+- Use `pumpkin-open.svg` as a logo.
+
+## Regenerate
+
+Edit the sources, not the exports:
+
+- `source/pumpkin.json`: block layers from top to bottom, rows from back to front
+- `source/colors.json`: play button and landscapes
+- `source/voxels.py`, `source/wordmark.py`: projection and lettering
+
+```sh
+pip install -r branding/pumpkin-launcher/requirements.txt
+python branding/pumpkin-launcher/build.py
+node scripts/sync-branding.mjs
+pnpm check:branding
+```
+
+`build.py --check` compares the committed files with their sources. PNG bytes can differ between Pillow versions. `brandkit.html` is edited by hand; after a change, take `brandkit.png` as a full-page screenshot at 1600 px width.
+
+Normal app builds use the committed exports and need no Python.
+
+### Windows installer artwork
+
+`build.py` also writes `installer/sidebar.bmp` (328×628) and `installer/header.bmp` (300×114). `installer/build-fonts.py` cuts the installer fonts. After changing fonts or theme colors, rebuild the DLL as described in [CONTRIBUTING.md](../../CONTRIBUTING.md#windows-installer-template).

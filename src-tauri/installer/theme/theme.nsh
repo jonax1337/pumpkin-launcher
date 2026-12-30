@@ -2,7 +2,7 @@
 !define PUMPKIN_THEME_INCLUDED
 
 !addplugindir /x86-unicode "${__FILEDIR__}"
-SetFont "Hanken Grotesk" 10
+SetFont "Pumpkin Sans" 10
 !define PUMPKIN_INSTALLER_DIR "${__FILEDIR__}\.."
 
 !macro PumpkinInitTheme HEADER
