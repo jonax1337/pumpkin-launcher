@@ -1,0 +1,30 @@
+/* Die Suche: der Dialog des Kits, oben angesetzt und ohne Kopf und Rand. */
+@layer components {
+  .dialog.finder { top: 112px; transform: translateX(-50%); max-height: calc(100vh - 160px); }
+  .dialog.finder > header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dialog.finder > .body { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
+  .finder-ask { display: flex; align-items: center; gap: 14px; height: 72px; padding: 0 24px; flex: none; border-bottom: 1px solid var(--line); }
+  .finder-ask input { flex: 1; min-width: 0; height: 100%; font-size: var(--t-xl); font-weight: 650; letter-spacing: -.01em; }
+  .finder-ask input:focus-visible { outline: 0; }
+  .finder-ask input::placeholder { font-weight: 500; }
+  .finder-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 10px 12px; }
+  .finder-group { font-size: var(--t-s); font-weight: 600; color: var(--quiet); padding: 14px 14px 4px; }
+  .finder-row { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 0 14px; border-radius: var(--r); cursor: pointer; }
+  .finder-row[aria-selected="true"] { background: var(--tint); }
+  .finder-row[aria-disabled] { cursor: default; }
+  .finder-row[aria-disabled] > :is(img, i) { opacity: .6; }
+  .finder-row[aria-disabled] b { font-weight: 500; color: var(--quiet); }
+  .finder-row > :is(img, i) { width: 44px; height: 40px; object-fit: contain; flex: none; }
+  .finder-row > i { display: grid; place-items: center; }
+  .finder-name { flex: 1; min-width: 0; }
+  .finder-name :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .finder-name b { font-weight: 650; }
+  .finder-name small { font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
+  .finder-does { display: flex; gap: 4px; flex: none; }
+  .finder-does button { height: 36px; padding: 0 10px; border-radius: 2px; font-weight: 650; font-size: var(--t-s); }
+  .finder-does button:hover { background: var(--tint2); }
+  .finder-does kbd { font: inherit; font-weight: 500; color: var(--quiet); margin-left: 8px; }
+  @media (forced-colors: active) {
+    .finder-row[aria-selected="true"] { outline: 2px solid Highlight; }
+  }
+}

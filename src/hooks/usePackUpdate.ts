@@ -7,7 +7,8 @@ import { api } from "@/lib/api";
 import { catalogApi } from "@/lib/catalogApi";
 import type { ContentVersion, Source } from "@/lib/content-types";
 import type { Instance, ModpackOrigin, PackTarget, PackUpdateOutcome } from "@/lib/types";
-import { useBackgroundTask } from "./useBackgroundTask";
+import { startBackgroundTask } from "./startBackgroundTask";
+import { useContentPending } from "./useContent";
 import { packProject } from "./usePackIconUrl";
 import { lifecycleKeys } from "./queryKeys";
 import { CATALOG_STALE_MS } from "./staleTimes";
@@ -92,13 +93,17 @@ export function changesLine({ changes, worldBackups }: PackUpdateOutcome): strin
   return parts.join(" · ") || translate("detail.pack.summary.nothing");
 }
 
+/** Ziel eines Pack-Updates im Content-Zustand. */
+export const packUpdateKey = (instanceId: string) => `pack:${instanceId}`;
+
 /** Pack-Update im Hintergrund: Fortschritt und „Abbrechen“ im Aufgaben-Menü, danach die Zusammenfassung als Toast. */
 export function usePackUpdate(instance: Instance) {
   const { t } = useI18n();
-  const { run, isPending } = useBackgroundTask();
+  const key = packUpdateKey(instance.id);
+  const isPending = useContentPending(key);
   const start = (target: PackTarget) =>
-    run({
-      key: `pack:${instance.id}`,
+    startBackgroundTask({
+      key,
       instanceId: instance.id,
       label: t("detail.pack.updateTask", { name: instance.name }),
       doneLabel: t("detail.pack.updateTaskDone", { name: instance.name }),

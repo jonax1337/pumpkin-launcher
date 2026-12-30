@@ -10,8 +10,7 @@ const AREAS: Omit<MainTab, "shortcut">[] = [
   { to: "/instances", key: "ui.nav.library", icon: "library", match: (p) => p.startsWith("/instances") },
   { to: "/discover", key: "ui.nav.discover", icon: "discover", match: (p) => p.startsWith("/discover") },
   { to: "/skins", key: "ui.nav.skins", icon: "skins", match: (p) => p.startsWith("/skins") },
-  { to: "/announcements", key: "ui.nav.announcements", icon: "news", match: (p) => p.startsWith("/announcements") },
 ];
 
-/** Die Reihenfolge ist die der Seitenleiste und bestimmt das Kürzel: der n-te Bereich ist Strg+n. */
+/** Die Reihenfolge ist die der Titelleiste und bestimmt das Kürzel: der n-te Bereich ist Strg+n. */
 export const TABS: MainTab[] = AREAS.map((area, index) => ({ ...area, shortcut: withMod(String(index + 1)) }));

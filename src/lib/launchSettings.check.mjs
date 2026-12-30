@@ -1,6 +1,6 @@
 // Run: node src/lib/launchSettings.check.mjs (Node with TypeScript stripping).
 import assert from 'node:assert/strict';
-import { envNameProblem, isPresetOn, presetsFor, sameLaunch, settleLaunch, togglePreset } from './launchSettings.ts';
+import { envNameProblem, envRowProblem, isPresetOn, presetsFor, sameLaunch, settleLaunch, togglePreset } from './launchSettings.ts';
 
 const empty = { env: [], wrapper: '', preLaunch: '', postExit: '' };
 
@@ -32,6 +32,11 @@ assert.equal(envNameProblem(''), null);
 for (const name of ['1A', 'A-B', 'A B', 'A=B', 'Ä']) assert.equal(envNameProblem(name), 'invalid', name);
 for (const name of ['PUMPKIN_IPC_TOKEN', 'pumpkin_x']) assert.equal(envNameProblem(name), 'reserved', name);
 assert.equal(envNameProblem('PUMPKINS'), null);
+
+// Zeilen: ein Wert ohne Namen und ein zweiter gleicher Name fallen auf, die erste Nennung bleibt unbeanstandet.
+const rows = [{ name: 'Path', value: '1' }, { name: ' PATH ', value: '2' }, { name: '', value: 'x' }, { name: '', value: '' }, { name: '1A', value: '' }];
+assert.deepEqual(rows.map((_, at) => envRowProblem(rows, at, 'windows')), [null, 'duplicate', 'unnamed', null, 'invalid']);
+assert.equal(envRowProblem(rows, 1, 'linux'), null);
 
 // Gespeichert wird getrimmt; Zeilen ohne Namen sind noch nicht fertig und bleiben draußen.
 const settled = settleLaunch({ env: [{ name: ' A ', value: 'x ' }, { name: '', value: 'y' }], wrapper: ' mangohud ', preLaunch: ' ', postExit: 'a b' });

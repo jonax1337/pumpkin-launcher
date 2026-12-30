@@ -1,17 +1,15 @@
-/* ---------- Start ---------- */
-.home { position: relative; min-height: 100%; display: grid; grid-template-rows: minmax(250px, 1fr) auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; }
-/* Hero: Titel, Metazeile, Aktionen im Abstand 8 / 16 (Rhythmus-Tokens); der Rest der Szene gehört der Zeile darüber */
-.hero { position: relative; z-index: 2; align-self: end; padding: var(--pg-gap-l) var(--gut); display: flex; flex-direction: column; gap: var(--pg-gap-m); min-width: 0; }
-.hero-k { display: flex; flex-direction: column; gap: var(--pg-gap-s); }
-/* Instanzleiste und Hero teilen die Seitenränder; Sammlungsaktionen stehen direkt über den Karten. */
-.cont { position: relative; z-index: 2; width: 100%; min-width: 0; padding: 0 var(--gut) var(--pg-bottom); }
-/* Mindestfenster (800×600) und niedrige Fenster: Hero und Leiste rücken zusammen, damit die Startseite ohne Scrollen passt */
-@media (max-height: 700px) {
-  .hero { padding-block: var(--pg-gap-s); }
-  .cont { padding-bottom: var(--pg-gap-s); }
-}
-
-/* Kontrastmodus: die Szene ist Dekor hinter Text und nähme ihm den Kontrast: weg, der Grund bleibt Canvas */
-@media (forced-colors: active) {
-  .home > .scene { display: none; }
+@layer components {
+  /* Zuletzt gespielte Instanzen unten rechts */
+  .recent { position: absolute; right: 32px; bottom: 51px; width: 284px; }
+  .mini { position: relative; border-radius: var(--r); }
+  .mini:is(:hover, :focus-within) { background: var(--tint); }
+  .mini > :first-child { width: 100%; height: 60px; padding: 0 8px; display: flex; align-items: center; gap: 12px; }
+  .mini :is(img, i) { width: 60px; height: 52px; display: grid; place-items: center; flex: none; }
+  .mini span { min-width: 0; }
+  .mini b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini small { font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
+  .mini .go { position: absolute; right: 8px; top: 10px; opacity: 0; }
+  .mini:is(:hover, :focus-within) .go { opacity: 1; }
+  .mini:is(:hover, :focus-within) img + span { padding-right: 44px; }
+  .mini .go:hover { background: var(--ink); color: var(--room); }
 }

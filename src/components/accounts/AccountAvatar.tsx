@@ -1,13 +1,27 @@
+import { useEffect, useRef } from "react";
 import { useSkinProfile } from "@/hooks/useSkins";
+import { useSkinPixels } from "@/pages/skins/useSkinPixels";
 import { accountName, type ActiveAccount } from "@/store/settings";
-import { Avatar, type AvatarBox } from "@/ui";
+import { HEAD_EDGE, headPixels } from "./accountModel";
+import "./accounts.css";
 
 /**
- * Kopf eines Kontos: bei einem Microsoft-Konto der echte Skin, den Minecraft für es meldet; sonst, und solange er lädt
- * oder sich nicht holen lässt, das Pixelgesicht aus dem Namen. Offline-Namen haben keinen Skin.
- * `box`: Kantenlänge (28, 32, 48); `className` platziert den Kopf in der Umgebung.
+ * Gesicht eines Kontos: bei einem Microsoft-Konto der Kopf des Skins, den Minecraft für es meldet. Offline-Namen haben keinen
+ * Skin; für sie, und solange er lädt oder sich nicht holen lässt, steht der Anfangsbuchstabe da.
  */
-export function AccountAvatar({ account, box, className }: { account: ActiveAccount; box?: AvatarBox; className?: string }) {
-  const profile = useSkinProfile(account.kind === "microsoft" ? account.id : null);
-  return <Avatar name={accountName(account)} skin={profile.data?.skin?.url} box={box} className={className} />;
+export function AccountAvatar({ account, size = 24 }: { account: ActiveAccount; size?: number }) {
+  const src = useSkinProfile(account.kind === "microsoft" ? account.id : null).data?.skin?.url;
+  const skin = useSkinPixels(src);
+  const style = { width: size, height: size };
+  // Nach einem Kontowechsel liegen kurz noch die Pixel des vorigen Skins vor.
+  if (skin && skin.src === src) return <Head pixels={skin.pixels} style={style} />;
+  return <span className="face accounts-letter" style={style} aria-hidden>{accountName(account).charAt(0).toUpperCase()}</span>;
+}
+
+function Head({ pixels, style }: { pixels: ImageData; style: { width: number; height: number } }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    ref.current?.getContext("2d")?.putImageData(new ImageData(headPixels(pixels), HEAD_EDGE, HEAD_EDGE), 0, 0);
+  }, [pixels]);
+  return <canvas ref={ref} className="face" width={HEAD_EDGE} height={HEAD_EDGE} style={style} aria-hidden />;
 }

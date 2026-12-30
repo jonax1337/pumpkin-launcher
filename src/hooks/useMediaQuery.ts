@@ -15,8 +15,5 @@ export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(subscribe, () => matchMedia(query).matches);
 }
 
-/** Wünscht das System weniger Bewegung? Einmalige Abfrage für Code außerhalb von React; in Komponenten `useReducedMotion`. */
-export const prefersReducedMotion = () => matchMedia(REDUCED_MOTION).matches;
-
 /** Wünscht das System weniger Bewegung? Folgt der Systemeinstellung live. */
 export const useReducedMotion = () => useMediaQuery(REDUCED_MOTION);

@@ -11,11 +11,8 @@ export const isGameLive = (phase: Phase) => phase === "starting" || phase === "r
 /** Es ist etwas im Gang (Installation, Start oder laufendes Spiel): Löschen, Reparieren und Kopieren sind gesperrt. */
 export const isBusy = (phase: Phase) => phase === "preparing" || isGameLive(phase);
 
-/** Zustände, die auffallen sollen; „Bereit“ und „Nicht installiert“ sind der ruhige Normalfall. */
-export const LOUD_PHASES: Phase[] = ["preparing", "starting", "running", "crashed"];
-
 /** Was über eine Instanz bekannt ist; `derivePhase` macht daraus die eine Phase, die Spielen-Knopf und Palette zeigen. */
-export interface PhaseSignals {
+interface PhaseSignals {
   preparing: boolean;
   launching: boolean;
   crashed: boolean;

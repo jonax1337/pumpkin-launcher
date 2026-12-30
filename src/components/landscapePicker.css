@@ -1,0 +1,12 @@
+/* Landschaften als Bilder, drei nebeneinander; die gewählte ist unterstrichen. */
+@layer components {
+  .landscapes { margin: 0 -8px; padding-top: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .landscape { scroll-margin-block: 16px; position: relative; min-width: 0; padding: 4px 0 12px; border-radius: var(--r); font-weight: 600; text-align: center; color: var(--quiet); }
+  .landscape:hover { background: var(--tint); }
+  .landscape:focus-visible { outline-offset: -3px; }
+  .landscape img { display: block; width: 100%; aspect-ratio: 600 / 520; }
+  .landscape b { font-weight: inherit; }
+  .landscape[aria-checked="true"] { font-weight: 700; color: var(--ink); }
+  .landscape[aria-checked="true"]::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: 4px; height: 3px; background: var(--ink); }
+  @media (max-height: 760px) { .landscape img { height: 128px; } }
+}

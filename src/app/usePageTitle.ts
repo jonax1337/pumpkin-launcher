@@ -6,8 +6,9 @@ import { api } from "@/lib/api";
 
 const APP = "Pumpkin Launcher";
 
-/** Bereiche nach Adressanfang; die Startseite ist nur `/` selbst, alles Unbekannte ist „nicht gefunden“. */
+/** Bereiche nach Adressanfang, der erste Treffer gilt; die Startseite ist nur `/` selbst, alles Unbekannte ist „nicht gefunden“. */
 const AREA_TITLES: [prefix: string, key: TKey][] = [
+  ["/instances/new", "components.newInstance.title"],
   ["/instances", "ui.nav.library"],
   ["/discover", "ui.nav.discover"],
   ["/settings", "common.settings"],

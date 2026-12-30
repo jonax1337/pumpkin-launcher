@@ -1,27 +1,37 @@
 import type { IconName } from "@/ui";
+import type { Landscape } from "@/stage/landscapes";
 
-/** Gruppen in fester Reihenfolge: ein Eintrag wandert beim Tippen nie in eine andere Gruppe. */
-export const GROUP_ORDER = ["instances", "navigation", "actions", "search"] as const;
-export type PaletteGroup = (typeof GROUP_ORDER)[number];
+/** Gruppen der Treffer in fester Reihenfolge: erst, was man spielt, dann, was man einrichtet. */
+const GROUP_ORDER = ["instances", "worlds", "actions", "areas", "settings"] as const;
+/** „search“ ist die Weiterleitung zu Entdecken; sie steht immer am Ende und wird nicht gefiltert. */
+type PaletteGroup = (typeof GROUP_ORDER)[number] | "search";
 
-export interface PaletteItem {
-  /** Stabil über Starts hinweg, denn danach merkt sich die Palette die zuletzt ausgeführten Befehle. */
-  id: string;
-  group: PaletteGroup;
-  title: string;
-  subtitle?: string;
-  icon: IconName;
-  /** Tastenkürzel des Befehls in der Schreibweise von `aria-keyshortcuts` (siehe shortcuts.ts); die Palette zeigt es rechts an. */
-  shortcut?: string;
-  /** Suchbegriffe, die nicht im Titel stehen (Synonyme, Name der Seite). */
-  keywords: string[];
-  /** Warum der Eintrag gerade nichts tut; er bleibt sichtbar, aber gedimmt. */
-  disabledReason?: string;
+/** Was Enter (`first`) oder Strg+Enter (`second`) mit einem Treffer tut. */
+export interface PaletteAction {
+  verb: string;
   run: () => void;
 }
 
-/** „recent“ ist kein Befehlstyp, sondern der Abschnitt der zuletzt ausgeführten Befehle bei leerem Suchfeld. */
-export type PaletteSectionId = PaletteGroup | "recent";
+export interface PaletteItem {
+  /** Stabil über Starts hinweg, denn danach merkt sich die Suche das zuletzt Benutzte. */
+  id: string;
+  group: PaletteGroup;
+  name: string;
+  /** Zweite Zeile; fehlt `first`, steht hier der Grund. */
+  detail?: string;
+  /** Suchbegriffe, die nicht zu lesen sind. */
+  keywords?: string[];
+  art: { landscape: Landscape } | { icon: IconName };
+  first?: PaletteAction;
+  second?: PaletteAction;
+  /** Schon einmal gespielte Instanz: steht bei leerem Feld da. */
+  played?: boolean;
+  /** Serverzeile: statt `detail` steht der abgefragte Status da. */
+  server?: { instanceId: string; address: string; place?: string };
+}
+
+/** „recent“ und „played“ gibt es nur bei leerem Suchfeld. */
+type PaletteSectionId = PaletteGroup | "recent" | "played";
 export interface PaletteSection {
   id: PaletteSectionId;
   items: PaletteItem[];
@@ -29,125 +39,92 @@ export interface PaletteSection {
 
 export type ActiveMove = "down" | "up" | "home" | "end";
 
-// Die Stufen liegen weiter auseinander als alle Zuschläge, deshalb bestimmt allein die Art des Treffers die Stufe.
-const TIER_PREFIX = 3000;
-const TIER_WORD_PREFIX = 2000;
-const TIER_SUBSEQUENCE = 1000;
-// Innerhalb einer Stufe: Titel vor Suchbegriff vor Untertitel.
-const KEYWORD_PENALTY = 100;
-const SUBTITLE_PENALTY = 200;
-// Kürzere Felder zuerst (ein genauer Treffer vor einem langen Titel), gedeckelt unter dem Abstand der Stufen.
-const MAX_LENGTH_PENALTY = 99;
+/** So viele Treffer zeigt eine Gruppe, und so viele Instanzen stehen bei leerem Feld da. */
+const PER_GROUP = 5;
 
-interface SearchField {
-  text: string;
-  penalty: number;
-}
+// Güte eines Treffers, kleiner ist besser.
+const NAME_START = 0;
+const WORD_START = 1;
+const IN_NAME = 2;
+const ELSEWHERE = 3;
+const ABBREVIATION = 4;
+/** Kürzere Eingaben gelten nur für den Namen; sonst träfen zwei Buchstaben fast alles. */
+const MIN_WIDE_QUERY = 3;
 
 /** Ohne Groß-/Kleinschreibung und Akzente („Über“ → „uber“, „Café“ → „cafe“, „Straße“ → „strasse“). */
 export const normalizeText = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ß/g, "ss");
 
-const tokensOf = (query: string) => normalizeText(query).split(/\s+/).filter(Boolean);
+const wordsOf = (query: string) => normalizeText(query).split(/\s+/).filter(Boolean);
 
-function subsequenceEnd(token: string, text: string, start: number): number | null {
-  let at = start;
-  for (let i = 1; i < token.length; i++) {
-    at = text.indexOf(token[i], at + 1);
-    if (at === -1) return null;
-  }
-  return at;
+/** Kommen die Buchstaben von `word` in dieser Reihenfolge in `text` vor? */
+function isSubsequence(word: string, text: string) {
+  let at = -1;
+  return [...word].every((letter) => (at = text.indexOf(letter, at + 1)) >= 0);
 }
 
-/** Die kürzeste Spanne von `text`, in der `token` als Teilfolge vorkommt; null, wenn es nirgends vorkommt. */
-function shortestSubsequenceSpan(token: string, text: string): number | null {
-  let shortest: number | null = null;
-  for (let start = text.indexOf(token[0]); start !== -1; start = text.indexOf(token[0], start + 1)) {
-    const end = subsequenceEnd(token, text, start);
-    // Reicht der Rest ab hier nicht, reicht er ab einem späteren Anfang erst recht nicht.
-    if (end === null) break;
-    shortest = Math.min(shortest ?? Infinity, end - start + 1);
-  }
-  return shortest;
-}
-
-/** Präfix vor Wortanfang vor Teilfolge; null, wenn der Begriff nicht vorkommt. */
-function fieldScore(token: string, text: string): number | null {
-  const lengthPenalty = Math.min(text.length, MAX_LENGTH_PENALTY);
-  const startsWord = [...text.matchAll(/[\p{L}\p{N}]+/gu)].some((word) => text.startsWith(token, word.index));
-  if (text.startsWith(token)) return TIER_PREFIX - lengthPenalty;
-  if (startsWord) return TIER_WORD_PREFIX - lengthPenalty;
-  const span = shortestSubsequenceSpan(token, text);
-  return span === null ? null : TIER_SUBSEQUENCE - Math.min(span, MAX_LENGTH_PENALTY);
-}
-
-function searchFields({ title, keywords, subtitle }: PaletteItem): SearchField[] {
-  return [
-    { text: normalizeText(title), penalty: 0 },
-    ...keywords.map((keyword) => ({ text: normalizeText(keyword), penalty: KEYWORD_PENALTY })),
-    ...(subtitle ? [{ text: normalizeText(subtitle), penalty: SUBTITLE_PENALTY }] : []),
-  ];
-}
-
-function bestScore(token: string, fields: SearchField[]): number | null {
-  const scores = fields.flatMap(({ text, penalty }) => {
-    const score = fieldScore(token, text);
-    return score === null ? [] : [score - penalty];
-  });
-  return scores.length > 0 ? Math.max(...scores) : null;
-}
+/** „pfb“ für „Play Fabric“: nur im Namen und mit dessen erstem Buchstaben, sonst passt zu vieles. */
+const abbreviates = (words: string[], name: string) => words[0].startsWith(name.charAt(0)) && words.every((word) => isSubsequence(word, name));
 
 /**
- * Wie gut `item` zur Eingabe passt (höher = besser); null, wenn es nicht passt. Jedes durch Leerzeichen getrennte Wort
- * muss irgendwo vorkommen, die Reihenfolge der Wörter spielt keine Rolle. Eine leere Eingabe passt zu allem.
+ * Wie gut `item` zur Eingabe passt; null, wenn gar nicht. Jedes getippte Wort muss vorkommen, die Reihenfolge ist egal.
+ * Zuletzt zählt die Abkürzung.
  */
-export function matchScore(query: string, item: PaletteItem): number | null {
-  const fields = searchFields(item);
-  let total = 0;
-  for (const token of tokensOf(query)) {
-    const score = bestScore(token, fields);
-    if (score === null) return null;
-    total += score;
+export function matchRank(query: string, item: PaletteItem): number | null {
+  const words = wordsOf(query);
+  if (words.length === 0) return NAME_START;
+  const name = normalizeText(item.name);
+  const wide = words.join("").length >= MIN_WIDE_QUERY;
+  const all = wide ? `${name} ${normalizeText([item.detail, ...(item.keywords ?? [])].join(" "))}` : name;
+  if (!words.every((word) => all.includes(word))) {
+    return wide && abbreviates(words, name) ? ABBREVIATION : null;
   }
-  return total;
+  if (name.startsWith(words[0])) return NAME_START;
+  if (name.split(/[\s-]+/).some((part) => part.startsWith(words[0]))) return WORD_START;
+  return name.includes(words[0]) ? IN_NAME : ELSEWHERE;
 }
 
-const bySectionOrder = (items: PaletteItem[]): PaletteSection[] =>
-  GROUP_ORDER.map((id) => ({ id, items: items.filter((item) => item.group === id) })).filter((section) => section.items.length > 0);
+const nonEmpty = (sections: PaletteSection[]) => sections.filter((section) => section.items.length > 0);
 
-/** Leeres Suchfeld: zuerst die zuletzt ausgeführten Befehle (neueste zuerst), danach alles in Gruppen. */
+/** Leeres Suchfeld: zuletzt Benutztes, dann zuletzt Gespieltes; ohne beides die ersten Instanzen. */
 function arrangeIdle(items: PaletteItem[], recentIds: readonly string[]): PaletteSection[] {
   const recent = recentIds.flatMap((id) => items.filter((item) => item.id === id));
-  const rest = items.filter((item) => !recent.includes(item));
-  return [...(recent.length > 0 ? [{ id: "recent" as const, items: recent }] : []), ...bySectionOrder(rest)];
+  const instances = items.filter((item) => item.group === "instances" && !recent.includes(item));
+  const known = nonEmpty([
+    { id: "recent", items: recent },
+    { id: "played", items: instances.filter((item) => item.played).slice(0, PER_GROUP) },
+  ]);
+  return known.length > 0 ? known : nonEmpty([{ id: "instances", items: instances.slice(0, PER_GROUP) }]);
 }
 
-/** Mit Eingabe: nur Treffer, je Gruppe nach Güte; bei gleicher Güte gewinnt der zuletzt benutzte, dann die Reihenfolge der Quelle. */
+/** Mit Eingabe: je Gruppe die besten Treffer; bei gleicher Güte gewinnt der zuletzt benutzte, dann die Reihenfolge der Quelle. */
 function arrangeSearch(items: PaletteItem[], query: string, recentIds: readonly string[]): PaletteSection[] {
-  // Unbekannte Befehle hinter allen bekannten.
+  // Unbenutzte hinter allen benutzten.
   const recency = (item: PaletteItem) => {
     const at = recentIds.indexOf(item.id);
     return at === -1 ? recentIds.length : at;
   };
   const hits = items.flatMap((item) => {
-    const score = matchScore(query, item);
-    return score === null ? [] : [{ item, score }];
+    const rank = matchRank(query, item);
+    return rank === null ? [] : [{ item, rank }];
   });
-  hits.sort((a, b) => b.score - a.score || recency(a.item) - recency(b.item));
-  return bySectionOrder(hits.map(({ item }) => item));
+  const direct = hits.filter((hit) => hit.rank < ABBREVIATION);
+  const best = (direct.length > 0 ? direct : hits)
+    .sort((a, b) => a.rank - b.rank || recency(a.item) - recency(b.item))
+    .map((hit) => hit.item);
+  return nonEmpty(GROUP_ORDER.map((id) => ({ id, items: best.filter((item) => item.group === id).slice(0, PER_GROUP) })));
 }
 
-/** Die Abschnitte der Palette für die Eingabe; `recentIds` sind die zuletzt ausgeführten Befehle, neueste zuerst. */
+/** Die Abschnitte für die Eingabe; `recentIds` sind die zuletzt benutzten Einträge, neueste zuerst. */
 export function arrangeItems(items: PaletteItem[], query: string, recentIds: readonly string[]): PaletteSection[] {
-  return tokensOf(query).length === 0 ? arrangeIdle(items, recentIds) : arrangeSearch(items, query, recentIds);
+  return wordsOf(query).length === 0 ? arrangeIdle(items, recentIds) : arrangeSearch(items, query, recentIds);
 }
 
 export const flattenSections = (sections: PaletteSection[]): PaletteItem[] => sections.flatMap(({ items }) => items);
 
 /** Der erste Eintrag, den Enter ausführen kann; ohne einen den ersten überhaupt (0 bei leerer Liste). */
 export function firstRunnableIndex(items: PaletteItem[]): number {
-  const runnable = items.findIndex((item) => !item.disabledReason);
-  return Math.max(runnable, 0);
+  return Math.max(items.findIndex((item) => item.first), 0);
 }
 
 /** Pfeil- und Pos1/Ende-Tasten: Auf und Ab laufen im Kreis, Pos1 und Ende springen an die Enden. */

@@ -1,78 +1,104 @@
+import { useEffect, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
 import type { Update } from "@tauri-apps/plugin-updater";
 import { Description } from "@/components/Description";
 import { installAppUpdate, useAppUpdate, waitForIdle } from "@/hooks/useAppUpdate";
-import { useUpdateRun } from "@/store/updateRun";
-import { Actions, Button, Chip, Count, Hint, Icon, JobProgress, Panel, Surface } from "@/ui";
-import { ErrorBox } from "@/components/ErrorBox";
+import { useOnline } from "@/hooks/useOnline";
 import { useI18n } from "@/i18n";
+import { Button, Dialog, DialogClose, Flag, Option, Progress } from "@/ui";
+import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { formatClock } from "@/lib/format";
+import { useUpdateRun } from "@/store/updateRun";
+import pkg from "../../package.json";
 
-/** Stand der Suche als Chip in der Versionskarte: „Aktuell“ nach einer Suche ohne Fund, sonst die gefundene Version. */
-export function UpdateChip() {
-  const { t } = useI18n();
-  const { data: update, error, isFetching, isFetched } = useAppUpdate();
-  if (update) return <Chip tone="acc">{t("components.update.newChip", { version: update.version })}</Chip>;
-  if (error || !isFetched || isFetching) return null;
-  return <Chip tone="run">{t("components.update.currentChip")}</Chip>;
+/** Version der laufenden App; im Browser die aus der package.json. */
+function useAppVersion() {
+  const [version, setVersion] = useState<string>(pkg.version);
+  useEffect(() => {
+    // Ohne die Auskunft der App bleibt die Version aus der package.json; mehr als eine Zahl geht dabei nicht verloren.
+    if (api.capabilities.appVersion) void getVersion().then(setVersion).catch(() => undefined);
+  }, []);
+  return version;
 }
 
-/** „Nach Updates suchen“; solange ein Update geladen oder installiert wird, gibt es ihn nicht. */
-export function UpdateCheckButton() {
+/** Wo die Suche oder das Installieren gerade steht, in einem Satz. */
+function useUpdateState() {
   const { t } = useI18n();
-  const { isFetching, refetch } = useAppUpdate();
-  const busy = useUpdateRun((s) => s.phase !== "idle");
-  if (busy) return null;
+  const online = useOnline();
+  const { data: update, error, isFetching, isFetched, dataUpdatedAt } = useAppUpdate();
+  const phase = useUpdateRun((s) => s.phase);
+  if (phase === "wait") return waitForIdle();
+  if (phase === "install") return t("components.update.installing");
+  if (update) {
+    const found = { version: update.version };
+    if (phase === "download") return t("settings.update.loading", found);
+    return t(phase === "ready" ? "settings.update.ready" : "settings.update.available", found);
+  }
+  if (isFetching) return t("settings.update.asking");
+  if (!online) return t("settings.update.offline");
+  if (error) return <Flag tone="bad" icon="error">{t("components.update.searchFailed")}: {errorMessage(error)}</Flag>;
+  return isFetched ? t("settings.update.current", { time: formatClock(dataUpdatedAt) }) : t("settings.update.never");
+}
+
+/** Gefundene Version: nachlesen, was neu ist, und installieren. */
+function UpdateOffer({ update }: { update: Update }) {
+  const { t } = useI18n();
+  const [reading, setReading] = useState(false);
   return (
-    <Button size="s" icon="refresh" disabled={isFetching} onClick={() => void refetch()}>
-      {isFetching ? t("components.update.searching") : t("components.update.checkNow")}
+    <>
+      {update.body && <Button onClick={() => setReading(true)}>{t("settings.update.whatsNew")}</Button>}
+      <Button look="strong" onClick={() => void installAppUpdate(update)}>{t("settings.update.install")}</Button>
+      {reading && update.body && (
+        <Dialog
+          open
+          width={640}
+          onOpenChange={setReading}
+          title={t("settings.update.notesTitle", { version: update.version })}
+          footer={<DialogClose>{t("common.close")}</DialogClose>}
+        >
+          <Description body={update.body} className="prose" />
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+/** Was man gerade tun kann: suchen, installieren, neu starten; beim Laden der Fortschritt. */
+function UpdateControl() {
+  const { t } = useI18n();
+  const online = useOnline();
+  const { data: update, isFetching, refetch } = useAppUpdate();
+  const { phase, p } = useUpdateRun();
+  if (phase === "download") {
+    const percent = p == null ? undefined : Math.round(p * 100);
+    return (
+      <>
+        <Progress className="settings-progress" label={t("components.update.downloading")} value={percent} />
+        {percent !== undefined && <b className="settings-percent">{percent} %</b>}
+      </>
+    );
+  }
+  if (phase === "install") return <Progress className="settings-progress" label={t("components.update.installing")} />;
+  if (phase === "wait") return null;
+  if (update && phase === "ready") {
+    return <Button look="strong" onClick={() => void installAppUpdate(update)}>{t("components.update.restartNow")}</Button>;
+  }
+  if (update) return <UpdateOffer update={update} />;
+  return (
+    <Button disabled={isFetching || !online} onClick={() => void refetch()}>
+      {t(isFetching ? "components.update.searching" : "components.update.checkNow")}
     </Button>
   );
 }
 
-/** Ergebnis der Suche unter der Versionskarte: die gefundene Version oder der Fehler; „aktuell“ sagt schon der Chip. */
-export function UpdateDetails() {
-  const { t } = useI18n();
-  const { data: update, error } = useAppUpdate();
-  if (update) return <UpdateOffer update={update} />;
-  if (error) return <ErrorBox className="mt-4" title={t("components.update.searchFailed")} error={error} />;
-  return null;
-}
-
-/** Gefundene Version mit Versionshinweisen und dem Ablauf Laden → (Spiel und Aufgaben abwarten, erneut bestätigen) → Installieren. */
-function UpdateOffer({ update }: { update: Update }) {
-  const { t, tAround } = useI18n();
-  const { phase, p } = useUpdateRun();
-  const [availableBefore, availableAfter] = tAround("components.update.available", "version");
+/** Einstellungen › Über: Version des Launchers, Suche nach Updates und deren Installation. */
+export function AppUpdateRow({ label }: { label: string }) {
+  const version = useAppVersion();
+  const state = useUpdateState();
   return (
-    <Panel level="sunk" className="mt-4 grid gap-3.5 p-4">
-      <div className="flex items-center gap-3.5">
-        <Surface kind="slot" as="span" className="grid size-12 flex-none place-items-center text-[color:var(--acc-hi,var(--acc))]"><Icon name="update" size="l" /></Surface>
-        <div className="grid gap-1">
-          <b>
-            {availableBefore}
-            <Count value={update.version} />
-            {availableAfter}
-          </b>
-          <span className="text-ctl-s text-(--fg-2)">{t("components.update.current", { version: update.currentVersion })}</span>
-        </div>
-      </div>
-      {update.body && <Description body={update.body} />}
-      {phase === "idle" && (
-        <Actions>
-          <Button variant="primary" icon="download" onClick={() => void installAppUpdate(update)}>
-            {t("components.update.installAndRestart")}
-          </Button>
-        </Actions>
-      )}
-      {phase === "download" && <JobProgress label={t("components.update.downloading")} p={p} />}
-      {phase === "wait" && <Hint icon="info">{waitForIdle()}</Hint>}
-      {phase === "ready" && (
-        <Actions>
-          <Button variant="primary" icon="refresh" onClick={() => void installAppUpdate(update)}>
-            {t("components.update.restartNow")}
-          </Button>
-        </Actions>
-      )}
-      {phase === "install" && <JobProgress label={t("components.update.installing")} p={null} />}
-    </Panel>
+    <Option label={<>{label}<output className="settings-value">{version}</output></>} hint={state}>
+      <UpdateControl />
+    </Option>
   );
 }

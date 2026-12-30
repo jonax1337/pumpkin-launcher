@@ -26,7 +26,7 @@ const UNUSED_CACHE_FILES = 14;
 
 const sessionText = (instanceId: string, sessionId: string) =>
   Array.from({ length: 6 }, (_, n) =>
-    `[${new Date(Number(sessionId) + n * 1000).toLocaleTimeString()}] [Render thread/${n === 4 ? "WARN" : "INFO"}]: ${instanceId} · ${n + 1}`,
+    `[${new Date(Number(sessionId) + n * 1000).toTimeString().slice(0, 8)}] [Render thread/${n === 4 ? "WARN" : "INFO"}]: ${instanceId} · ${n + 1}`,
   ).join("\n");
 
 /** Speicher, Java-Suche, gesicherte Protokolle und Fenstersteuerung für den Browser. */

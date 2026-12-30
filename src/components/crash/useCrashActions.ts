@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { t } from "@/i18n";
 import { useUpdateInstance, useUpdateMods } from "@/hooks/useInstances";
@@ -5,14 +6,15 @@ import { useInstall } from "@/hooks/usePlay";
 import type { CrashFixAction } from "@/lib/crash-types";
 import { formatMemory } from "@/lib/format";
 import { openPage } from "@/lib/links";
+import { discoverUrl } from "@/lib/routes";
 import type { Instance } from "@/lib/types";
 
 /**
  * Führt die Handgriffe des Absturzassistenten über die Hooks aus, die auch Einstellungen, Inhalte und „Reparieren“ benutzen.
- * Fehler meldet der zentrale Mutations-Toast bzw. `useInstall`; Erfolg ein Toast hier. `onAddContent` öffnet den Dialog zum
- * Hinzufügen von Inhalten mit der Suche vorbelegt.
+ * Fehler meldet der zentrale Mutations-Toast bzw. `useInstall`; Erfolg ein Toast hier. Eine fehlende Mod sucht „Entdecken“.
  */
-export function useCrashActions(instance: Instance, onAddContent: (query: string) => void) {
+export function useCrashActions(instance: Instance) {
+  const navigate = useNavigate();
   const update = useUpdateInstance();
   const updateMods = useUpdateMods(instance.id);
   const install = useInstall();
@@ -35,7 +37,7 @@ export function useCrashActions(instance: Instance, onAddContent: (query: string
       case "disableMod":
         return disableMod(action.modId);
       case "installDependency":
-        return onAddContent(action.projectQuery);
+        return navigate(discoverUrl({ tab: "mod", instance: instance.id, query: action.projectQuery }));
       case "openUrl":
         return openPage(action.url);
       case "reinstallGameFiles":

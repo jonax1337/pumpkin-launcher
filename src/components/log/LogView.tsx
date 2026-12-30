@@ -1,72 +1,101 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "@/i18n";
-import { EmptyState } from "@/components/EmptyState";
-import { Button, Surface } from "@/ui";
-import { cn } from "@/lib/utils";
-import type { LogLine } from "@/store/game";
+import { Button, SheetScroll } from "@/ui";
+import type { LogEntry } from "./logModel";
 import { LogRow } from "./LogRow";
 
 /** So nah am unteren Rand (px) gilt die Ansicht als „unten“ und läuft mit neuen Zeilen mit. */
 const FOLLOW_TOLERANCE_PX = 24;
 
-/** Der Körper der Konsole füllt den Rahmen und scrollt; die Zeilen stehen unumbrochen (lange Zeilen scrollen waagerecht). */
-const BODY = "absolute inset-0 overflow-auto px-3.5 py-3 text-ctl-s leading-[1.65] font-mono whitespace-pre select-text [scrollbar-gutter:stable] forced-colors:[border:1px_solid_CanvasText] forced-colors:[clip-path:none]";
-/** Fokusring um den Rahmen: der Körper ist gekerbt und schnitte einen eigenen Ring ab, deshalb zeichnet ihn der Rahmen. */
-const RING = [
-  "has-[>[role=log]:focus-visible]:after:absolute has-[>[role=log]:focus-visible]:after:inset-[calc(var(--u2)*-1)] has-[>[role=log]:focus-visible]:after:z-5",
-  "has-[>[role=log]:focus-visible]:after:pointer-events-none has-[>[role=log]:focus-visible]:after:bg-(--focus) has-[>[role=log]:focus-visible]:after:[clip-path:var(--ring)]",
-  "forced-colors:has-[>[role=log]:focus-visible]:after:bg-[Highlight]",
-].join(" ");
-/** Der Knopf „Nach unten“ blendet sich ein, sobald die Ansicht nicht mehr unten ist. */
-const HIDDEN = "invisible opacity-0 [transition:opacity_.15s_var(--ease),visibility_0s_linear_.15s]";
-const SHOWN = "visible opacity-100 [transition:opacity_.15s_var(--ease),visibility_0s]";
+/** Nummer des aktuellen Treffers, wenn man über die Enden hinaus blättert. */
+export const hitIndex = (hit: number, count: number) => (count ? ((hit % count) + count) % count : 0);
 
-/** Die Ausgabe selbst: scrollt mit, solange man unten ist; `lines` sind alle, `shown` die gefilterten Zeilen. */
-export function LogView({ lines, shown, highlight }: { lines: LogLine[] | undefined; shown: LogLine[]; highlight: RegExp | null }) {
+/** Nur Zeilen mit Treffer bekommen das Muster: sonst rendert jeder Tastendruck tausende Zeilen neu. */
+const hasHit = (entry: LogEntry, highlight: RegExp) => [entry.text, ...entry.trace].some((text) => text.search(highlight) >= 0);
+
+type LogViewProps = {
+  label: string;
+  entries: LogEntry[];
+  highlight: RegExp | null;
+  /** Gewählter Treffer der Suche; er zählt über die Enden weiter. */
+  hit: number;
+  /** Zählt jedes Blättern: dann rückt der Treffer in die Mitte. */
+  jump: number;
+  onHits: (count: number) => void;
+  /** Eintrag, zu dem gesprungen wurde; ein neues Objekt springt erneut. */
+  found: { id: number } | null;
+  /** Steht anstelle der Zeilen, solange es keine gibt. */
+  empty: ReactNode;
+};
+
+/** Die Ausgabe selbst: läuft mit, solange man unten ist. */
+export function LogView({ label, entries, highlight, hit, jump, onHits, found, empty }: LogViewProps) {
   const { t } = useI18n();
-  const body = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const [follow, setFollow] = useState(true);
+  const following = useRef(follow);
+  following.current = follow;
+  const toEnd = () => void (box.current!.scrollTop = box.current!.scrollHeight);
 
   useLayoutEffect(() => {
-    const el = body.current;
-    if (el && follow) el.scrollTop = el.scrollHeight;
-  }, [shown, follow]);
+    if (follow) toEnd();
+  }, [entries, follow]);
+  // Auch wenn darüber etwas erscheint (Befunde eines Absturzes) oder Zeilen erst im Bild ihre wahre Höhe bekommen, bleibt das Ende im Bild.
+  const filled = entries.length > 0;
+  useEffect(() => {
+    const observer = new ResizeObserver(() => following.current && toEnd());
+    observer.observe(box.current!);
+    if (filled) observer.observe(box.current!.firstElementChild!);
+    return () => observer.disconnect();
+  }, [filled]);
+
+  // Die Treffer zählt und hebt das Gerenderte hervor; die Zeilen selbst rendern dafür nicht neu.
+  useLayoutEffect(() => {
+    const marks = box.current!.querySelectorAll("mark");
+    marks.forEach((mark, i) => mark.classList.toggle("now", i === hitIndex(hit, marks.length)));
+    onHits(marks.length);
+  }, [entries, highlight, hit]);
+  // Nach dem Mitlaufen, damit der Sprung gewinnt.
+  useLayoutEffect(() => {
+    if (jump) box.current!.querySelector("mark.now")?.scrollIntoView({ block: "center" });
+  }, [jump]);
+  useLayoutEffect(() => {
+    if (found) box.current!.querySelector(`[data-id="${found.id}"]`)?.scrollIntoView();
+  }, [found]);
 
   return (
-    <div className={cn("console relative min-h-[260px] flex-1", RING)}>
-      <Surface
-        kind="pit"
-        deep
-        ref={body}
-        className={BODY}
+    <div className="log-view">
+      <SheetScroll
+        ref={box}
+        className="log-lines"
         tabIndex={0}
         role="log"
         aria-live="off"
-        aria-label={t("components.log.ariaLabel")}
+        aria-label={label}
         onScroll={(e) => {
           const el = e.currentTarget;
           setFollow(el.scrollHeight - el.scrollTop - el.clientHeight < FOLLOW_TOLERANCE_PX);
         }}
       >
-        {shown.map((line) => <LogRow key={line.id} line={line} highlight={highlight} />)}
-      </Surface>
-      {shown.length === 0 && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          {lines?.length ? (
-            <EmptyState size="pane" title={t("components.log.noMatches")}>{t("components.log.noLinesForFilter")}</EmptyState>
-          ) : (
-            <EmptyState size="pane" title={t("components.log.noOutputYet")}>{t("components.log.startInstanceHint")}</EmptyState>
-          )}
-        </div>
+        {entries.length ? (
+          <ol>{entries.map((entry) => (
+            <LogRow key={entry.id} entry={entry} highlight={highlight && hasHit(entry, highlight) ? highlight : null} found={entry.id === found?.id} />
+          ))}</ol>
+        ) : empty}
+      </SheetScroll>
+      {!follow && (
+        <Button
+          look="strong"
+          icon="down"
+          className="log-to-end"
+          onClick={() => {
+            setFollow(true);
+            box.current!.focus({ preventScroll: true });
+          }}
+        >
+          {t("components.log.scrollDown")}
+        </Button>
       )}
-      <Button
-        size="s"
-        icon="arrow-down"
-        className={cn("absolute right-[22px] bottom-3.5", follow ? HIDDEN : SHOWN)}
-        onClick={() => setFollow(true)}
-      >
-        {t("components.log.scrollDown")}
-      </Button>
     </div>
   );
 }

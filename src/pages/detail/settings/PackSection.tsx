@@ -1,104 +1,104 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Actions, Disclosure, FormRow, FormSection, Hint, Skel } from "@/ui";
-import { SourceTag } from "@/components/catalog/SourceTag";
+import { useState } from "react";
+import { useContentPending } from "@/hooks/useContent";
+import { changesLine, packUpdateKey, usePackReports, usePackStatus, usePackUpdate, type PackStatus } from "@/hooks/usePackUpdate";
 import { useI18n } from "@/i18n";
-import { changesLine, usePackReports, usePackStatus, usePackUpdate, type PackStatus } from "@/hooks/usePackUpdate";
+import { Button, Dialog, DialogClose, Option, Part, Row, RowText, Skel, TextButton } from "@/ui";
 import { api } from "@/lib/api";
+import { SOURCES } from "@/lib/content-types";
+import { formatDate } from "@/lib/format";
+import { openPage, projectUrl } from "@/lib/links";
 import { toastError } from "@/lib/toast";
-import { retryPerFrame, revealAndFocus, UPDATE_FOCUS_RETRY_FRAMES } from "../content/focus";
-import type { Instance, PackChanges, PackUpdateOutcome } from "@/lib/types";
-import { GuardedButton, useBusyReason } from "../guards";
+import { LOADER_LABELS, type Instance, type ModLoader, type PackChanges, type PackUpdateOutcome } from "@/lib/types";
 import { PackUpdateDialog } from "./PackUpdateDialog";
 
-/** Breite des Platzhalters, solange Name und Version des Packs laden. */
-const NAME_SKELETON = "h-10 w-55";
-
-/**
- * Modpack der Instanz: Name, Version und Quelle, verfügbare Updates und das letzte Ergebnis. Ohne Modpack nichts.
- * `requested`: der Kopf „Pack-Update“ wurde angeklickt; der Abschnitt kommt in den Blick, der Knopf bekommt den Fokus,
- * danach meldet `onShown` die Anfrage als erledigt (sonst käme sie beim nächsten Öffnen der Einstellungen wieder).
- */
-export function PackSection({ instance, requested = false, onShown }: { instance: Instance; requested?: boolean; onShown?: () => void }) {
+/** Modpack der Instanz: Name, Version, Quelle, Updates und das letzte Ergebnis. Ohne Modpack nichts. */
+export function PackSection({ instance, locked }: { instance: Instance; locked: boolean }) {
   const { t } = useI18n();
   const status = usePackStatus(instance);
-  const report = usePackReports((reports) => reports[instance.id]);
-  const section = useRef<HTMLElement>(null);
-  const present = !!status;
-  const reportShown = useEffectEvent(() => onShown?.());
-  useEffect(() => {
-    if (!requested || !present) return;
-    section.current?.scrollIntoView({ block: "start" });
-    return retryPerFrame(() => {
-      const shown = revealAndFocus(section.current?.querySelector<HTMLElement>("button:not(:disabled)") ?? null);
-      if (shown) reportShown();
-      return shown;
-    }, UPDATE_FOCUS_RETRY_FRAMES);
-  }, [requested, present]);
   if (!status) return null;
   return (
-    <FormSection plate title={t("detail.pack.section")} ref={section}>
-      <FormRow label={t("detail.pack.label")} aside={t("detail.pack.aside")}>
-        <PackIdentity status={status} />
-      </FormRow>
-      <FormRow label={t("detail.pack.updatesLabel")}>
-        {status.source ? <VersionUpdates instance={instance} status={status} /> : <FileUpdate instance={instance} />}
-      </FormRow>
-      {report && (
-        <FormRow label={t("detail.pack.lastUpdate")}>
-          <PackReport outcome={report} />
-        </FormRow>
-      )}
-    </FormSection>
-  );
-}
-
-/** „Fabulously Optimized · 8.0.3“ mit dem Anbieter; aus einer Datei mit diesem Hinweis. */
-function PackIdentity({ status }: { status: PackStatus }) {
-  const { t } = useI18n();
-  if (status.loading) return <Skel className={NAME_SKELETON} />;
-  return (
-    <Actions wrap className="st-inline">
-      <span>{[status.name, status.version].filter(Boolean).join(" · ") || t("detail.pack.unknownVersion")}</span>
-      {status.source ? <SourceTag source={status.source} /> : <span className="st-muted">{t("detail.pack.fromFile")}</span>}
-    </Actions>
-  );
-}
-
-/** Update auf die neueste Version oder eine andere wählen; die Wahl samt Änderungsprotokoll im Dialog. */
-function VersionUpdates({ instance, status }: { instance: Instance; status: PackStatus }) {
-  const { t } = useI18n();
-  const busy = useBusyReason(instance.id);
-  const [choosing, setChoosing] = useState(false);
-  const { latest } = status;
-  const note = status.error
-    ? t("detail.pack.unreachable")
-    : latest
-      ? t("detail.pack.updateAvailable", { version: latest.version_number })
-      : t("detail.pack.upToDate");
-  return (
     <>
-      <Actions>
-        <GuardedButton
-          size="s"
-          blocked={busy}
-          variant={latest ? "primary" : "secondary"}
-          icon={latest ? "update" : "swap"}
-          disabled={status.loading || !status.versions.length}
-          onClick={() => setChoosing(true)}
-        >
-          {latest ? t("detail.pack.updateTo", { version: latest.version_number }) : t("detail.pack.chooseVersion")}
-        </GuardedButton>
-      </Actions>
-      {!status.loading && <Hint tone={status.error ? "warn" : latest ? "ok" : "neutral"}>{note}</Hint>}
-      {choosing && <PackUpdateDialog instance={instance} status={status} onClose={() => setChoosing(false)} />}
+      <Part title={t("detail.pack.section")} />
+      {status.loading ? <Skel className="my-3 h-10" /> : <PackRows instance={instance} status={status} locked={locked} />}
     </>
   );
 }
 
-/** Instanz aus einer `.mrpack`-Datei: Update aus einer neueren Datei desselben Packs (nur in der App, der Browser kennt keine Pfade). */
-function FileUpdate({ instance }: { instance: Instance }) {
+function PackRows({ instance, status, locked }: { instance: Instance; status: PackStatus; locked: boolean }) {
   const { t } = useI18n();
-  const busy = useBusyReason(instance.id);
+  const report = usePackReports((reports) => reports[instance.id]);
+  const pending = useContentPending(packUpdateKey(instance.id));
+  const [choosing, setChoosing] = useState(false);
+  const [updateTo, setUpdateTo] = useState<string | null>(null);
+  const { latest, source } = status;
+  const page = instance.modpack?.type === "modrinth" ? projectUrl(instance.modpack) : null;
+  const version = status.version ? t("instanceSettings.pack.version", { version: status.version }) : t("detail.pack.unknownVersion");
+  return (
+    <>
+      <Option label={status.name ?? t("detail.pack.section")} hint={status.error ? t("detail.pack.unreachable") : version}>
+        {source && (
+          <Button disabled={locked || pending || !status.versions.length} onClick={() => setChoosing(true)}>{t("instanceSettings.pack.chooseVersion")}</Button>
+        )}
+        {latest && <Button disabled={locked || pending} onClick={() => setUpdateTo(latest.id)}>{t("detail.pack.updateTo", { version: latest.version_number })}</Button>}
+      </Option>
+      <Option label={t("instanceSettings.pack.source")}>
+        {page ? (
+          <TextButton onClick={() => openPage(page)}>{t("instanceSettings.pack.openOn", { source: SOURCES.modrinth.label })}</TextButton>
+        ) : (
+          <span className="sub">{source ? SOURCES[source].label : t("detail.pack.fromFile")}</span>
+        )}
+      </Option>
+      {!source && <FileUpdate instance={instance} locked={locked} />}
+      {report && <LastUpdate outcome={report} />}
+      {choosing && (
+        <PackVersionsDialog
+          status={status}
+          instance={instance}
+          onPick={(versionId) => {
+            setChoosing(false);
+            setUpdateTo(versionId);
+          }}
+          onClose={() => setChoosing(false)}
+        />
+      )}
+      {updateTo && <PackUpdateDialog instance={instance} status={status} versionId={updateTo} onClose={() => setUpdateTo(null)} />}
+    </>
+  );
+}
+
+/** Alle Versionen des Packs, neueste zuerst; die Wahl führt zur Rückfrage mit den Änderungen. */
+function PackVersionsDialog({ instance, status, onPick, onClose }: {
+  instance: Instance; status: PackStatus; onPick: (versionId: string) => void; onClose: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <Dialog open width={560} onOpenChange={(open) => !open && onClose()} title={t("instanceSettings.pack.chooseVersion")} footer={<DialogClose>{t("common.cancel")}</DialogClose>}>
+      <p className="mb-2">{t("instanceSettings.pack.keeps")}</p>
+      {status.versions.map((v) => {
+        const facts = [
+          v.game_versions[0] && `Minecraft ${v.game_versions[0]}`,
+          v.loaders[0] !== instance.loader && LOADER_LABELS[v.loaders[0] as ModLoader],
+          v.version_type !== "release" && t("components.version.prerelease"),
+          v.date_published && formatDate(Date.parse(v.date_published)),
+        ].filter(Boolean);
+        return (
+          <Row key={v.id}>
+            <RowText title={v.version_number} sub={facts.map((fact) => <span key={String(fact)} className="mr-3">{fact}</span>)} />
+            {v.version_number === status.version ? (
+              <span className="sub">{t("instanceSettings.pack.installed")}</span>
+            ) : (
+              <Button aria-label={t("instanceSettings.pack.switchToVersion", { version: v.version_number })} onClick={() => onPick(v.id)}>{t("detail.pack.switch")}</Button>
+            )}
+          </Row>
+        );
+      })}
+    </Dialog>
+  );
+}
+
+/** Instanz aus einer `.mrpack`-Datei: Update aus einer neueren Datei desselben Packs (nur in der App, der Browser kennt keine Pfade). */
+function FileUpdate({ instance, locked }: { instance: Instance; locked: boolean }) {
+  const { t } = useI18n();
   const update = usePackUpdate(instance);
   const pickable = api.capabilities.pickPaths;
   async function pick() {
@@ -106,32 +106,32 @@ function FileUpdate({ instance }: { instance: Instance }) {
     if (path) update.start({ type: "file", path });
   }
   return (
-    <>
-      <Actions>
-        <GuardedButton size="s" blocked={busy} icon="file" disabled={!pickable || update.isPending} onClick={() => void pick().catch(toastError)}>
-          {t("detail.pack.fromNewerFile")}
-        </GuardedButton>
-      </Actions>
-      <Hint>{pickable ? t("detail.pack.fileHint") : t("components.export.appOnly")}</Hint>
-    </>
+    <Option label={t("instanceSettings.pack.fromFile")} hint={pickable ? t("detail.pack.fileHint") : t("components.export.appOnly")}>
+      <Button disabled={locked || !pickable || update.isPending} onClick={() => void pick().catch(toastError)}>{t("instanceSettings.pack.pickFile")}</Button>
+    </Option>
   );
 }
 
 const CHANGE_KINDS: (keyof PackChanges)[] = ["added", "updated", "removed", "kept"];
 
-/** Zusammenfassung des letzten Updates; je Art die Dateien zum Aufklappen. */
-function PackReport({ outcome }: { outcome: PackUpdateOutcome }) {
+/** Zusammenfassung des letzten Updates; die Dateien zeigt ein Dialog. */
+function LastUpdate({ outcome }: { outcome: PackUpdateOutcome }) {
   const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const kinds = CHANGE_KINDS.filter((kind) => outcome.changes[kind].length);
   return (
-    <>
-      <span className="st-report">{changesLine(outcome)}</span>
-      {CHANGE_KINDS.filter((kind) => outcome.changes[kind].length).map((kind) => (
-        <Disclosure key={kind} summary={`${t(`detail.pack.list.${kind}`)} (${outcome.changes[kind].length})`}>
-          <ul className="st-list">
-            {outcome.changes[kind].map((path) => <li key={path}>{path}</li>)}
-          </ul>
-        </Disclosure>
-      ))}
-    </>
+    <Option label={t("detail.pack.lastUpdate")} hint={changesLine(outcome)}>
+      {kinds.length > 0 && <Button onClick={() => setOpen(true)}>{t("instanceSettings.pack.show")}</Button>}
+      {open && (
+        <Dialog open width={640} onOpenChange={setOpen} title={t("detail.pack.lastUpdate")} footer={<DialogClose>{t("common.close")}</DialogClose>}>
+          {kinds.map((kind) => (
+            <div key={kind} className="setup-changes">
+              <h3>{t(`detail.pack.list.${kind}`)}</h3>
+              <ul>{outcome.changes[kind].map((path) => <li key={path}>{path}</li>)}</ul>
+            </div>
+          ))}
+        </Dialog>
+      )}
+    </Option>
   );
 }

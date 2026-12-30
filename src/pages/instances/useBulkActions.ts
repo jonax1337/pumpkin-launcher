@@ -26,11 +26,17 @@ async function forEachInOrder(ids: string[], action: (id: string) => Promise<unk
   if (firstError) throw firstError;
 }
 
-/** Mehreren Instanzen auf einmal eine Gruppe geben (`null` = aus der Gruppe nehmen). */
+/** Eine Instanz und die Gruppe, die sie bekommen soll (`null` = keine). */
+type GroupAssignment = { id: string; group: string | null };
+
+/** Mehreren Instanzen auf einmal ihre Gruppe geben; je Instanz eine eigene, damit sich eine Änderung zurücknehmen lässt. */
 export function useAssignGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ ids, group }: { ids: string[]; group: string | null }) => forEachInOrder(ids, (id) => api.setInstanceGroup(id, group)),
+    mutationFn: (assignments: GroupAssignment[]) => {
+      const groups = new Map(assignments.map(({ id, group }) => [id, group]));
+      return forEachInOrder([...groups.keys()], (id) => api.setInstanceGroup(id, groups.get(id) ?? null));
+    },
     onSettled: () => qc.invalidateQueries({ queryKey: instanceKeys.all }),
   });
 }

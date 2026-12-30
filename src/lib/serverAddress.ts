@@ -20,6 +20,11 @@ export function isValidServerAddress(address: string): boolean {
   return parts != null && isValidPort(parts.port);
 }
 
+/** Nimmt an, was man einfügt: Leerzeichen am Rand, ein vorangestelltes Schema und Schrägstriche am Ende. */
+export function cleanServerAddress(text: string): string {
+  return text.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/\/+$/, "");
+}
+
 /** Vorschlag für den Namen eines Servers: der Host seiner Adresse, auch während die Adresse noch getippt wird. */
 export function serverNameFromAddress(address: string): string {
   return address.trim().replace(/:\d*$/, "");

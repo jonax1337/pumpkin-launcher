@@ -13,6 +13,21 @@ import { pages } from "./de/pages.ts";
 import { palette } from "./de/palette.ts";
 import { settings } from "./de/settings.ts";
 import { ui } from "./de/ui.ts";
+import { shell } from "./de/shell.ts";
+import { home } from "./de/home.ts";
+import { library } from "./de/library.ts";
+import { create } from "./de/create.ts";
+import { build } from "./de/build.ts";
+import { worlds } from "./de/worlds.ts";
+import { shots } from "./de/shots.ts";
+import { log } from "./de/log.ts";
+import { instanceSettings } from "./de/instanceSettings.ts";
+import { discover } from "./de/discover.ts";
+import { skins } from "./de/skins.ts";
+import { accounts } from "./de/accounts.ts";
+import { news } from "./de/news.ts";
+import { welcome } from "./de/welcome.ts";
+import { tasks } from "./de/tasks.ts";
 
 /**
  * Deutsches Wörterbuch – Quelle der Wahrheit. Neue Namensräume hier anmelden.
@@ -22,4 +37,6 @@ export const de = {
   ...common, ...components, ...deepLinks, ...detail, ...errors, ...format,
   ...crashAssistant,
   ...hooks, ...launchSettings, ...modProfiles, ...pages, ...palette, ...settings, ...ui,
+  ...shell, ...home, ...library, ...create, ...build, ...worlds, ...shots, ...log,
+  ...instanceSettings, ...discover, ...skins, ...accounts, ...news, ...welcome, ...tasks,
 } satisfies Dict;

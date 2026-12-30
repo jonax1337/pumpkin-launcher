@@ -2,6 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { parseAnnouncements } from "@/lib/announcements";
 import { MINUTE } from "@/lib/time";
+import { useAnnouncementReadStore } from "@/store/announcementRead";
 import { announcementKeys } from "./queryKeys";
 
 export function useAnnouncements(refetchInterval?: number) {
@@ -13,4 +14,11 @@ export function useAnnouncements(refetchInterval?: number) {
     staleTime: 5 * MINUTE,
     refetchInterval,
   });
+}
+
+/** Wie viele Neuigkeiten ungelesen sind; fragt regelmäßig nach. */
+export function useUnreadCount() {
+  const announcements = useAnnouncements(5 * MINUTE).data;
+  const read = new Set(useAnnouncementReadStore((s) => s.readIds));
+  return new Set(announcements?.pages.flat().filter((entry) => !read.has(entry.id)).map((entry) => entry.id)).size;
 }

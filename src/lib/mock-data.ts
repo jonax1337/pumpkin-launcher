@@ -2,7 +2,7 @@
 import { t } from "@/i18n";
 import { DAY, HOUR } from "./time";
 import { EMPTY_LAUNCH } from "./launchSettings";
-import type { ForeignInstance, Instance, Mod, ModKind, VersionEntry } from "./types";
+import type { ForeignInstance, Instance, InstanceScene, Mod, ModKind, VersionEntry } from "./types";
 
 const now = Date.now();
 
@@ -94,6 +94,8 @@ export const blankInstanceFields = (): Omit<Instance, DerivedInstanceFields> => 
   activeModProfile: null,
 });
 
+const scene = (biome: InstanceScene["biome"]): InstanceScene => ({ biome, seed: 0 });
+
 export function initialInstances(): Instance[] {
   return [
     {
@@ -108,6 +110,7 @@ export function initialInstances(): Instance[] {
       window: { type: "size", width: 1600, height: 900 },
       playtimeSecs: 37 * 3600 + 25 * 60,
       group: "Mit Freunden",
+      scene: scene("village"),
       // Echte, ältere Versionen der Packs: so zeigt der Browser verfügbare Pack-Updates.
       modpack: { type: "modrinth", projectId: "1KVo5zza", versionId: "ycMG7i3Q" },
       mods: ["lithium", "iris", "modmenu", "fabric-api", "appleskin", "fresh-animations", "faithful", "complementary"].map(byId).map(fromPack),
@@ -124,6 +127,7 @@ export function initialInstances(): Instance[] {
       memoryMb: 8192,
       playtimeSecs: 4 * 3600 + 30 * 60,
       group: "Modpacks",
+      scene: scene("factory"),
       modpack: { type: "modrinth", projectId: "shFhR8Vx", versionId: "Ur9uoHH5" },
       mods: ["create", "jei", "xaeros-minimap", "ferritecore"].map(byId).map(fromPack),
       createdAt: now - 90 * DAY,
@@ -136,22 +140,23 @@ export function initialInstances(): Instance[] {
       minecraftVersion: "1.21.5",
       loader: "vanilla",
       loaderVersion: null,
+      scene: scene("coast"),
       mods: [],
       createdAt: now - 5 * DAY,
     },
     ...(
       [
-        ["inst-quilt", "Quilt Kreativ", "1.21.1", "quilt", ["sodium", "modmenu"], 12, null],
+        ["inst-quilt", "Quilt Kreativ", "1.21.1", "quilt", ["sodium", "modmenu"], 12, null, "islands"],
         [
           "inst-neo", "NeoForge Abenteuer mit sehr langem Namen für den Test", "1.21.1", "neoforge",
-          ["jei", "xaeros-minimap", "ferritecore"], 20, "Modpacks",
+          ["jei", "xaeros-minimap", "ferritecore"], 20, "Modpacks", "jungle",
         ],
-        ["inst-pvp", "PvP Training", "1.21.4", "fabric", ["sodium", "lithium", "fabric-api", "custom-hud"], 30, "Mit Freunden"],
-        ["inst-retro", "Retro 1.16", "1.16.5", "vanilla", [], 60, null],
+        ["inst-pvp", "PvP Training", "1.21.4", "fabric", ["sodium", "lithium", "fabric-api", "custom-hud"], 30, "Mit Freunden", "canyon"],
+        ["inst-retro", "Retro 1.16", "1.16.5", "vanilla", [], 60, null, "snow"],
       ] as const
-    ).map(([id, name, minecraftVersion, loader, mods, days, group]): Instance => ({
+    ).map(([id, name, minecraftVersion, loader, mods, days, group, landscape]): Instance => ({
       ...blankInstanceFields(),
-      id, name, minecraftVersion, loader, loaderVersion: null, group, playtimeSecs: days * 1800,
+      id, name, minecraftVersion, loader, loaderVersion: null, group, scene: scene(landscape), playtimeSecs: days * 1800,
       mods: mods.map(byId), createdAt: now - (days + 10) * DAY, lastPlayedAt: now - days * DAY,
     })),
   ];

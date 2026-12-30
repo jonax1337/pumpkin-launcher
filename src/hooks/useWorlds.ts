@@ -9,8 +9,11 @@ import type { Datapack, Instance, Server, World, WorldBackup } from "@/lib/types
 import { trackContent, withTarget } from "./useContent";
 import { serverStatusKeys, worldKeys } from "./queryKeys";
 
+// Die Antwort kommt vom Backend auf diesem Rechner: Ohne Netz pausierte TanStack Query die Abfrage sonst für immer.
+const LOCAL = { networkMode: "always" } as const;
+
 /** Welten einer Instanz; auch für die Auswahl der Welt beim Hinzufügen eines Datenpakets aus Entdecken. */
-export const worldsQuery = (instanceId: string) => ({ queryKey: worldKeys.list(instanceId), queryFn: () => api.worldList(instanceId) });
+export const worldsQuery = (instanceId: string) => ({ ...LOCAL, queryKey: worldKeys.list(instanceId), queryFn: () => api.worldList(instanceId) });
 
 export function useWorlds(instanceId: string) {
   return useQuery(worldsQuery(instanceId));
@@ -19,6 +22,7 @@ export function useWorlds(instanceId: string) {
 /** Sicherungen der Welt `world` (Ordnername) oder, mit null, aller Welten der Instanz. */
 export function useWorldBackups(instanceId: string, world: string | null) {
   return useQuery({
+    ...LOCAL,
     queryKey: worldKeys.backups(instanceId),
     queryFn: () => api.worldBackups(instanceId),
     select: (list) => (world == null ? list : list.filter((b) => b.world === world)),
@@ -26,16 +30,18 @@ export function useWorldBackups(instanceId: string, world: string | null) {
 }
 
 export function useDatapacks(instanceId: string, worldId: string) {
-  return useQuery({ queryKey: worldKeys.datapacks(instanceId, worldId), queryFn: () => api.datapackList(instanceId, worldId) });
+  return useQuery({ ...LOCAL, queryKey: worldKeys.datapacks(instanceId, worldId), queryFn: () => api.datapackList(instanceId, worldId) });
 }
 
 export function useServers(instanceId: string) {
-  return useQuery({ queryKey: worldKeys.servers(instanceId), queryFn: () => api.serverList(instanceId) });
+  return useQuery({ ...LOCAL, queryKey: worldKeys.servers(instanceId), queryFn: () => api.serverList(instanceId) });
 }
 
 /** Status eines Servers der Liste; jedes Öffnen der Liste fragt neu an, ein Fehler heißt „nicht erreichbar“. */
 export function useServerStatus(instanceId: string, address: string) {
   return useQuery({
+    // Ohne Netz scheitert der Ping und sagt das; ein Server im eigenen Netz antwortet trotzdem.
+    ...LOCAL,
     queryKey: serverStatusKeys.one(instanceId, address),
     queryFn: () => api.serverPing(instanceId, address),
     staleTime: 0,

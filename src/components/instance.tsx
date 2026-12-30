@@ -2,12 +2,12 @@ import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { useI18n } from "@/i18n";
-import { ConfirmDialog, IconButton, Menu, type MenuEntry } from "@/ui";
+import { ConfirmDialog, type MenuEntry } from "@/ui";
 import { isBusy, usePhase } from "@/components/play/phase";
 import { DeleteInstanceText } from "@/components/DeleteInstanceText";
 import { ExportDialog } from "@/components/ExportDialog";
 import { NameDialog } from "@/components/NameDialog";
-import { useBackgroundTask } from "@/hooks/useBackgroundTask";
+import { startBackgroundTask } from "@/hooks/startBackgroundTask";
 import { confirmTargetProps } from "@/hooks/useConfirmTarget";
 import { useContentState } from "@/store/contentState";
 import { useDeleteInstance, useGroups, useRenameInstance, useSetGroup } from "@/hooks/useInstances";
@@ -50,10 +50,9 @@ function openInstanceFolder(instance: Instance) {
 /** Instanz duplizieren: Fortschritt und „Abbrechen“ im Aufgaben-Menü, danach ein Toast mit Sprung zur Kopie. */
 function useDuplicate() {
   const { t } = useI18n();
-  const { run } = useBackgroundTask();
   const navigate = useNavigate();
   return (instance: Instance) =>
-    run({
+    startBackgroundTask({
       key: `duplicate:${instance.id}`,
       instanceId: instance.id,
       label: t("components.instance.duplicateTask", { name: instance.name }),
@@ -67,15 +66,11 @@ function useDuplicate() {
     });
 }
 
-/**
- * Export als `.mrpack` wie Duplizieren im Aufgaben-Menü; der Erfolgs-Toast führt zur Datei im Dateimanager.
- * Gehört in InstanceDialogs, nicht in den Dialog: der schließt sofort, und mit ihm fiele der Erfolgs-Toast weg.
- */
+/** Export als `.mrpack` wie Duplizieren im Aufgaben-Menü; der Erfolgs-Toast führt zur Datei im Dateimanager. */
 function useExport() {
   const { t } = useI18n();
-  const { run } = useBackgroundTask();
   return (instance: Instance, request: ExportRequest, path: string) =>
-    run({
+    startBackgroundTask({
       key: `export:${instance.id}`,
       instanceId: instance.id,
       label: t("components.instance.exportTask", { name: instance.name }),
@@ -96,10 +91,11 @@ function useExport() {
  * Gruppe einer Instanz wählen: vorhandene Gruppen, „Neue Gruppe…“, „Aus Gruppe entfernen“.
  * Instanz-Menü (als Untermenü) und Einstellungen teilen sich die Einträge.
  */
-export function useGroupMenu(instance: Instance): MenuEntry[] {
+export function useGroupMenu(instance: Instance | undefined): MenuEntry[] {
   const { t } = useI18n();
   const groups = useGroups();
-  const setGroup = useSetGroup(instance.id);
+  const setGroup = useSetGroup(instance?.id ?? "");
+  if (!instance) return [];
   const assign = (group: string | null) => setGroup.mutate(group);
   return [
     ...groups.map((group) => ({ id: `group:${group}`, text: group, checked: group === instance.group, onSelect: () => assign(group) })),
@@ -113,11 +109,11 @@ export function useGroupMenu(instance: Instance): MenuEntry[] {
 
 /**
  * Einträge für das Menü einer Instanz: Knopf „…“ und Rechtsklick teilen sie sich.
- * `showOpen = false` lässt „Instanz öffnen“ weg, wo die Instanz schon offen ist oder die Karte selbst sie öffnet.
+ * Ohne Instanz leer. `showOpen = false` lässt „Verwalten“ weg, wo man schon in der Instanz ist.
  */
-export function useInstanceMenu(instance: Instance, { showOpen = true }: { showOpen?: boolean } = {}): MenuEntry[] {
+export function useInstanceMenu(instance: Instance | undefined, { showOpen = true }: { showOpen?: boolean } = {}): MenuEntry[] {
   const { t } = useI18n();
-  const phase = usePhase(instance.id);
+  const phase = usePhase(instance?.id ?? "");
   const play = usePlay();
   const duplicate = useDuplicate();
   const createShortcut = useCreateShortcut();
@@ -126,6 +122,7 @@ export function useInstanceMenu(instance: Instance, { showOpen = true }: { showO
   const groupItems = useGroupMenu(instance);
   const running = phase === "running";
   const locked = isBusy(phase);
+  if (!instance) return [];
   return [
     running
       ? { id: "stop", text: t("components.game.quitEllipsis"), icon: "stop", onSelect: () => askStop(instance) }
@@ -134,18 +131,18 @@ export function useInstanceMenu(instance: Instance, { showOpen = true }: { showO
       ? [
           {
             id: "open",
-            text: t("components.instance.openInstance"),
-            icon: "chev-right" as const,
+            text: t("home.manage"),
+            icon: "layers" as const,
             onSelect: () => navigate(instanceUrl(instance.id)),
           },
         ]
       : []),
-    { id: "settings", text: t("common.settings"), icon: "settings", onSelect: () => navigate(instanceUrl(instance.id, "settings")) },
-    { id: "log", text: t("components.log.ariaLabel"), icon: "terminal", onSelect: () => navigate(instanceUrl(instance.id, "console")) },
+    { id: "log", text: t("components.log.ariaLabel"), icon: "log", onSelect: () => navigate(instanceUrl(instance.id, "console")) },
+    { id: "instance-settings", text: t("common.settings"), icon: "settings", onSelect: () => navigate(instanceUrl(instance.id, "settings")) },
     { id: "dir", text: t("components.instance.openFolder"), icon: "folder", onSelect: () => openInstanceFolder(instance) },
     "-",
     { id: "rename", text: t("common.rename"), icon: "edit", disabled: locked, onSelect: () => askRename(instance) },
-    { id: "group", text: t("components.instance.group"), icon: "tag", disabled: locked, items: groupItems },
+    { id: "group", text: t("components.instance.group"), icon: "folder", disabled: locked, items: groupItems },
     {
       id: "dup",
       text: t("components.instance.duplicate"),
@@ -160,47 +157,13 @@ export function useInstanceMenu(instance: Instance, { showOpen = true }: { showO
       disabled: locked || contentBusy,
       onSelect: () => askExport(instance),
     },
-    { id: "tpl", text: t("components.instance.saveAsTemplate"), icon: "save", onSelect: () => askSaveTemplate(instance) },
+    { id: "tpl", text: t("components.instance.saveAsTemplate"), icon: "copy", onSelect: () => askSaveTemplate(instance) },
     ...(api.capabilities.shortcuts
       ? [{ id: "shortcut", text: t("deepLinks.shortcut.menu"), icon: "link" as const, onSelect: () => createShortcut.mutate(instance) }]
       : []),
     "-",
     { id: "del", text: t("common.delete"), icon: "trash", bad: true, disabled: locked, onSelect: () => askDelete(instance) },
   ];
-}
-
-type MenuButtonProps = {
-  instance: Instance;
-  /** 32 (`s`), 40 (`m`) oder 56 px (`l`, neben dem großen Spielen-Knopf). */
-  size?: "s" | "m" | "l";
-  variant?: "secondary" | "ghost";
-  /** Über einer Szene (Grundplatte, harter Schatten). */
-  onScene?: boolean;
-  showOpen?: boolean;
-  /** Platzierung des Knopfes in der Umgebung (Tailwind, z. B. Spalte und Zeile im Raster). */
-  className?: string;
-};
-
-/** Symbolknopf „Weitere Aktionen“ mit dem Instanz-Menü. */
-export function InstanceMenuButton({ instance, size = "m", variant = "secondary", onScene, showOpen, className }: MenuButtonProps) {
-  const { t } = useI18n();
-  const items = useInstanceMenu(instance, { showOpen });
-  return (
-    <Menu
-      items={items}
-      trigger={
-        <IconButton
-          variant={variant}
-          size={size}
-          onScene={onScene}
-          icon="more"
-          className={className}
-          label={t("components.instance.moreActionsFor", { name: instance.name })}
-          tip={t("components.instance.moreActions")}
-        />
-      }
-    />
-  );
 }
 
 function RenameDialog({ instance, onClose }: { instance: Instance; onClose: () => void }) {
@@ -282,13 +245,15 @@ export function InstanceDialogs() {
       {newGroup && <NewGroupDialog key={newGroup.id} instance={newGroup} onClose={close} />}
       {renaming && <RenameDialog key={renaming.id} instance={renaming} onClose={close} />}
       <ConfirmDialog
+        cancelLabel={t("library.delete.keep")}
         {...confirmTargetProps(remove, close, {
           title: (instance) => t("components.instance.deleteQuotedTitle", { name: instance.name }),
-          text: (instance) => <DeleteInstanceText instance={instance} />,
+          text: (instance) => <DeleteInstanceText instances={[instance]} />,
           pending: del.isPending,
           onConfirm: (instance, closeDialog) =>
             del.mutate(instance.id, {
               onSuccess: () => {
+                toast.success(t("library.delete.done", { what: instance.name }));
                 if (pathname.startsWith(instanceUrl(instance.id))) navigate("/instances");
                 closeDialog();
               },

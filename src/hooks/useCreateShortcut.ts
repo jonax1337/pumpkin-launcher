@@ -8,7 +8,7 @@ import { ACTION_TOAST_MS } from "@/lib/toast";
 import type { Instance } from "@/lib/types";
 
 /**
- * Legt eine Desktop-Verknüpfung zur Instanz an, mit dem Icon der Instanz (eigenes Bild, Modpack-Icon oder Pixel-Icon);
+ * Legt eine Desktop-Verknüpfung zur Instanz an, deren Icon die Landschaft der Instanz zeigt;
  * der Toast führt zur Datei im Dateimanager. Das Icon ist Zierde: lässt es sich nicht zeichnen, trägt die Verknüpfung das des Launchers.
  */
 export function useCreateShortcut() {

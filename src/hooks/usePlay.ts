@@ -41,11 +41,15 @@ export function useInstall() {
     onError: (err, instance) => {
       if (isCancelled(err)) return void toast(t("hooks.install.cancelled", { name: instance.name }));
       const failed = t("hooks.install.failed", { name: instance.name });
-      useTasks.getState().push({ label: failed, sub: err.message, state: "fail", to: instanceUrl(instance.id) });
+      // Meldung und Aufgaben-Menü bieten denselben Neuversuch an; läuft er schon, startet kein zweiter.
+      const again = () => {
+        if (!useGame.getState().installs[instance.id]) install.mutate(instance);
+      };
+      const row = useTasks.getState().push({ label: failed, sub: err.message, state: "fail", to: instanceUrl(instance.id), retry: again });
       toast.error(failed, {
         description: err.message,
         duration: LONG_TOAST_MS,
-        action: { label: t("common.retry"), onClick: () => install.mutate(instance) },
+        action: { label: t("common.retry"), onClick: () => (useTasks.getState().remove(row), again()) },
       });
     },
     onSettled: (_, __, instance) => {

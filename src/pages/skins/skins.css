@@ -1,0 +1,48 @@
+@layer components {
+  /* Der Bogen: die Bibliothek scrollt für sich, Modell und Umhänge bleiben darunter stehen. */
+  .skins-sheet { overflow: hidden auto; }
+  .skins-sheet .head h2 { flex: 1; }
+  .skins-sheet .skins-list { flex: 0 1 auto; min-height: 212px; overflow-x: hidden; padding-bottom: 8px; }
+  .skins-outfit { flex: none; padding: 0 32px; border-top: 1px solid var(--line); }
+  .skins-outfit > .sub { padding-bottom: 20px; }
+
+  .skins-grid { --h: 184px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .skins-grid.skins-many { --h: 148px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+  .skins-grid.skins-capes { --h: 126px; row-gap: 20px; padding-bottom: 20px; grid-template-columns: repeat(auto-fill, minmax(min(150px, calc((100% - 36px) / 4)), 1fr)); }
+  .skins-skel { height: var(--h, 184px); }
+  .skins-skel.skins-capes { --h: 126px; margin-bottom: 20px; }
+
+  .skins-cell { position: relative; min-width: 0; }
+  .skins-cell > button:first-child { display: block; width: 100%; }
+  .skins-figure { display: block; height: var(--h); }
+  .skins-figure canvas { display: block; height: 100%; max-width: none; pointer-events: none; }
+  .skins-cell b { display: block; position: relative; padding: 6px 0 7px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .skins-cell b::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+  .skins-cell button:hover > b::after { background: var(--tint2); }
+  .skins-cell [aria-checked="true"] > b { font-weight: 750; }
+  .skins-cell button[aria-checked="true"] > b::after { background: var(--ink); }
+  .skins-cell small { display: block; min-height: 22px; padding-top: 4px; font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
+  /* Beim Umhang steht der Vermerk im Abstand darunter, sonst rückte der Block darüber um eine Zeile. */
+  .skins-capes .skins-cell small { position: absolute; top: 100%; left: 0; min-height: 0; padding-top: 0; white-space: nowrap; }
+  .skins-more { position: absolute; right: 0; top: 0; opacity: 0; }
+  .skins-cell:is(:hover, :focus-within) .skins-more, .skins-more[aria-expanded="true"] { opacity: 1; }
+
+  .skins-who .facts { gap: 8px; }
+  .skins-who .acts .btn { font-size: min(var(--t-m), 5cqi); }
+  /* Steht im schmalen Fenster noch ein Hauptknopf davor, passen alle nur, wenn „Umdrehen“ als Symbol steht. */
+  @media (max-width: 1060px) {
+    .skins-who .acts > .skins-turn:not(:first-child) { width: 52px; padding: 0; }
+    .skins-turn:not(:first-child) span { display: none; }
+  }
+  /* Ersatzbild, wenn die Bühne nicht zeichnen kann. */
+  .skins-still { position: absolute; left: 0; top: 0; bottom: 250px; width: calc(100% - var(--sheet-w)); display: flex; justify-content: center; pointer-events: none; }
+  .skins-still .skins-figure { height: 100%; }
+
+  .skins-drop { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 32px; text-align: center; background: var(--sheet); outline: 3px dashed var(--ink); outline-offset: -16px; pointer-events: none; }
+
+  @media (forced-colors: active) { .skins-cell button[aria-checked="true"] > b::after { background: Highlight; } }
+  @media (max-height: 760px) {
+    .skins-grid { --h: 148px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+    .skins-grid.skins-capes { --h: 104px; }
+  }
+}

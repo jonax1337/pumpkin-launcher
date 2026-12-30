@@ -5,6 +5,7 @@ import { useI18n } from "@/i18n";
 import { isTrustedImageUrl, parseHttpsUrl } from "@/lib/image-hosts";
 import { openPage } from "@/lib/links";
 import { cn } from "@/lib/utils";
+import "./description.css";
 
 /** Platzhalter für ein Bild von einem fremden Host; erst der Klick lädt es und verrät dem Host die IP-Adresse. */
 const GATE_ATTR = "data-remote-image";
@@ -84,7 +85,7 @@ function renderBody(html: string, gateLabel: (host: string) => string): string {
   return DOMPurify.sanitize(doc.body.innerHTML, PURIFY);
 }
 
-/** Projektbeschreibung im Pixelkino-Stil (`.desc`). Links öffnen im Standardbrowser, Bilder fremder Hosts erst nach Klick. */
+/** Fließtext eines Projekts, Änderungsprotokolls oder Beitrags. Links öffnen im Standardbrowser, Bilder fremder Hosts erst nach Klick. */
 export function Description({ body, format = "markdown", className }: { body: string; format?: "markdown" | "html"; className?: string }) {
   const { t, resolved } = useI18n();
   // `resolved` neu auswerten, damit die Platzhalter beim Sprachwechsel mitziehen.
@@ -111,5 +112,5 @@ export function Description({ body, format = "markdown", className }: { body: st
     e.preventDefault();
     loadGatedImage(gate);
   }
-  return <div onClick={onClick} onAuxClick={onClick} onKeyDown={onKeyDown} className={cn("desc md", className)} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div onClick={onClick} onAuxClick={onClick} onKeyDown={onKeyDown} className={cn("prose", "description", className)} dangerouslySetInnerHTML={{ __html: html }} />;
 }

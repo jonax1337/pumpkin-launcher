@@ -1,10 +1,9 @@
 import { useState } from "react";
-import { Dialog, DialogActions, DropZone, Field, Segmented } from "@/ui";
+import { Dialog, DialogActions, Icon, Segments } from "@/ui";
 import { useI18n } from "@/i18n";
 import { TYPE_ONE_KEYS } from "@/lib/catalog";
 import { fileName } from "@/lib/format";
 import type { LocalFile } from "@/lib/types";
-import { DropHint } from "./dropFiles";
 
 type ZipKind = "resourcepack" | "shader";
 
@@ -19,18 +18,17 @@ export type DropzoneState = {
   onAdd: (files: LocalFile[]) => void;
 };
 
-/**
- * Ablage-Fläche über dem Tab, solange Dateien darüber schweben, und die Rückfrage bei unklaren Zips;
- * gehört in einen `relative`-Container.
- */
+/** Ablagefläche über dem Bogen, solange Dateien über dem Fenster schweben, und die Rückfrage bei unklaren Zips. */
 export function LocalFilesDropzone({ dragging, ask, onAdd }: DropzoneState) {
   const { t } = useI18n();
   return (
     <>
       {dragging && (
-        <DropZone over overlay aria-hidden>
-          <DropHint>{t("detail.files.dropHintContent")}</DropHint>
-        </DropZone>
+        <div className="content-drop" aria-hidden="true">
+          <Icon name="download" size={32} />
+          <h2>{t("detail.drop.releaseToAdd")}</h2>
+          <span className="sub">{t("detail.files.dropHintContent")}</span>
+        </div>
       )}
       {/* Überspringen lässt die unklaren Zips draußen; was eine klare Art hat, kommt trotzdem hinzu. */}
       {ask && <KindDialog paths={ask.unsure} onSkip={() => onAdd(ask.sure)} onConfirm={(chosen) => onAdd([...ask.sure, ...chosen])} />}
@@ -46,16 +44,16 @@ function KindDialog({ paths, onSkip, onConfirm }: { paths: string[]; onSkip: () 
   return (
     <Dialog
       open
+      width={600}
       onOpenChange={(open) => !open && onSkip()}
       title={t("detail.files.kindDialogTitle")}
-      sub={t("detail.files.kindDialogSub")}
-      footer={
-        <DialogActions cancel={t("detail.files.skipAction")} confirm={{ label: t("common.add"), onClick: () => onConfirm(chosen()) }} />
-      }
+      footer={<DialogActions cancel={t("detail.files.skipAction")} confirm={t("common.add")} onConfirm={() => onConfirm(chosen())} />}
     >
+      <p className="pb-2">{t("detail.files.kindDialogSub")}</p>
       {paths.map((path, i) => (
-        <Field key={path} label={fileName(path)} group>
-          <Segmented
+        <div key={path} className="content-kind">
+          <b>{fileName(path)}</b>
+          <Segments
             label={fileName(path)}
             value={kinds[i]}
             onChange={(kind) => setKinds((all) => all.map((k, j) => (j === i ? kind : k)))}
@@ -64,7 +62,7 @@ function KindDialog({ paths, onSkip, onConfirm }: { paths: string[]; onSkip: () 
               { value: "shader", label: t(TYPE_ONE_KEYS.shader) },
             ]}
           />
-        </Field>
+        </div>
       ))}
     </Dialog>
   );

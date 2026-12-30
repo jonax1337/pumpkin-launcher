@@ -1,247 +1,284 @@
-import { useState } from "react";
-import { useI18n } from "@/i18n";
-import { QueryList } from "@/components/QueryList";
-import { SkelList } from "@/components/SkelList";
-import { SkinViewer } from "@/components/SkinViewer";
-import { startMsLogin } from "@/store/accountUi";
-import { useConfirmTarget } from "@/hooks/useConfirmTarget";
-import { useFileDrop } from "@/hooks/useFileDrop";
-import {
-  useAddSkin, useDeleteSkin, useResetSkin, useSaveActiveSkin, useSkinLibrary, useSkinProfile, useSkinSignature,
-} from "@/hooks/useSkins";
-import { api } from "@/lib/api";
-import { toastError } from "@/lib/toast";
-import { type LibrarySkin } from "@/lib/types";
-import { useUsableAccount } from "@/store/offline";
-import type { ActiveAccount } from "@/store/settings";
-import {
-  Actions, Button, CardGrid, ConfirmDialog, ContextMenu, Count, DropZone, Hint, IconButton, Menu, Page, PageHeader, SectionHeader, Skel, StatusPanel, Tip, Workspace, WorkspaceContent, WorkspaceRail,
-  type MenuEntry,
-} from "@/ui";
-import { EmptyState } from "@/components/EmptyState";
+import { useRef, useState } from "react";
+import { useSearchParams } from "react-router";
+import { Screen, sheetWidth, TOP } from "@/app/Screen";
 import { ErrorBox } from "@/components/ErrorBox";
-import { DropHint, rejectedFileToast } from "./detail/dropFiles";
-import { CapesPanel } from "./skins/CapesPanel";
-import { PlayerSkinDialog, RenameDialog, SkinCard, type WornLook } from "./skins/SkinCard";
+import { useFileDrop } from "@/hooks/useFileDrop";
+import { useOnline } from "@/hooks/useOnline";
+import {
+  useAddSkin, useSaveActiveSkin, useSkinLibrary, useSkinProfile, useUpdateSkin,
+} from "@/hooks/useSkins";
+import { useI18n } from "@/i18n";
+import { Button, ContextMenu, Empty, Icon, Menu, Note, Sheet, SheetHead, SheetScroll, type MenuEntry } from "@/ui";
+import { api } from "@/lib/api";
+import { errorMessage } from "@/lib/errors";
+import { standardSkin } from "@/lib/paintSkin";
+import { toastError } from "@/lib/toast";
+import type { Cape, LibrarySkin } from "@/lib/types";
+import { FIGURE_SIZE } from "@/stage/figure";
+import { useStageAvailable, useStageTurn, type StageSpec } from "@/stage/StageProvider";
+import { startMsLogin } from "@/store/accountUi";
+import { useUsableAccount } from "@/store/offline";
+import { rejectedFileToast } from "./detail/dropFiles";
+import { FigureShot } from "./skins/FigureShot";
+import { SkinDialogs, type SkinDialog } from "./skins/SkinDialogs";
+import { SkinLibrary, SkinLibrarySkeleton } from "./skins/SkinLibrary";
+import { isWorn, outfitChange, wornEntry } from "./skins/skinLooks";
+import { SkinCapes, SkinModel } from "./skins/SkinOutfit";
+import { SkinWho, type SkinAction } from "./skins/SkinWho";
+import { useLibraryEntries, useWornSkin } from "./skins/useLibraryEntries";
+import { useSkinPixels } from "./skins/useSkinPixels";
+import { useTurnKeys } from "./skins/useTurnKeys";
+import { useWearOutfit, wornMessage } from "./skins/useWearOutfit";
+import "./skins/skins.css";
 
-const newestFirst = (a: LibrarySkin, b: LibrarySkin) => b.addedAt - a.addedAt;
-
-type MicrosoftAccount = Extract<ActiveAccount, { kind: "microsoft" }>;
+/** Abstand der Figur zur Titelleiste und zum Namen. */
+const FIGURE_GAP = 28;
+const FIGURE_FOOT = 12;
+/** Höhe von Name und Aktionen samt Rand, solange sie noch nicht da sind. */
+const WHO_ZONE = 250;
+/** In der Adresse für „ohne Umhang“. */
+const NO_CAPE = "ohne";
 
 const isPng = (path: string) => path.toLowerCase().endsWith(".png");
 
-/** Gemessene Höhen der geladenen Inhalte: so springt die Seite beim Laden nicht. */
-const LOOK_SKELETON_HEIGHT_PX = 433;
-const SKIN_CARD_SKELETON_HEIGHT_PX = 407;
+/** Die Figur auf dem Sockel, mittig im Raum links vom Bogen und über dem Namen. */
+function figureStage(model: StageSpec["model"], who: () => HTMLElement | null, turn: number): StageSpec {
+  const floor = (height: number) => who()?.getBoundingClientRect().top ?? height - WHO_ZONE;
+  const size = (w: number, h: number) => Math.min((floor(h) - TOP - FIGURE_GAP) / FIGURE_SIZE.height, (w - sheetWidth(w)) * 1.5);
+  return { model, turn, size, x: (w) => (w - sheetWidth(w)) / 2, y: (w, h) => floor(h) - FIGURE_FOOT - size(w, h) * FIGURE_SIZE.down };
+}
 
-/** Karten füllen die Breite: so viele Spalten, wie mit mindestens 188 px passen (bei 1100 px drei Skins in einer Reihe statt einer einzelnen in der zweiten). */
-const GRID_FILL = "[--card-min:min(188px,100%)] gap-4";
-
+/** Skins: die Figur auf dem Sockel, daneben Bibliothek, Modell und Umhänge. Wählen probiert an, „Anziehen“ sehen die anderen. */
 export function SkinsPage() {
   const { t } = useI18n();
+  const online = useOnline();
   const active = useUsableAccount();
   const account = active?.kind === "microsoft" ? active : null;
-  const add = useAddSkin();
+
   const library = useSkinLibrary();
-  const [loadingPlayer, setLoadingPlayer] = useState(false);
+  const { entries, reading } = useLibraryEntries(library.data);
+  const profile = useSkinProfile(account?.id ?? null);
+  const wornSkin = profile.data?.skin;
+  const { worn, reading: readingWorn } = useWornSkin(wornSkin);
+
+  const [params, setParams] = useSearchParams();
+  const setChoice = (name: "skin" | "umhang", value: string | null) =>
+    setParams((current) => {
+      if (value === null) current.delete(name);
+      else current.set(name, value);
+      return current;
+    }, { replace: true });
+
+  // Die Wahl in der Adresse, sonst was das Konto trägt, auch wenn die Bibliothek es nicht kennt; ohne beides die Standardfigur.
+  const picked = entries.find((entry) => entry.skin.id === params.get("skin"));
+  const deciding = library.isLoading || reading || profile.isLoading || readingWorn;
+  const entry = picked ?? (deciding ? undefined : (wornEntry(entries, worn) ?? (profile.data ? undefined : entries[0])));
+  const look = entry
+    ? { name: entry.skin.name, src: entry.src, variant: entry.skin.variant, worn: isWorn(entry, worn) }
+    : !deciding && (profile.data || !account)
+      ? { name: t(wornSkin ? "skins.yourSkin" : "skins.standardSkin"), src: wornSkin?.url ?? standardSkin(), variant: wornSkin?.variant ?? "classic", worn: true }
+      : undefined;
+
+  const capes = account ? profile.data?.capes : undefined;
+  const wornCape = capes?.find((cape) => cape.active);
+  const wantedCape = params.get("umhang");
+  const cape = wantedCape === NO_CAPE ? undefined : (capes?.find((c) => c.id === wantedCape) ?? wornCape);
+  const wearing = account !== null && look !== undefined && look.worn && cape?.id === wornCape?.id;
+
+  // ---------- Figur ----------
+  const [facing, setFacing] = useState(0);
+  const who = useRef<HTMLElement>(null);
+  const turnStage = useStageTurn();
+  const onStage = useStageAvailable();
+  const turn = onStage ? turnStage : (by: number) => setFacing((current) => current + by);
+  useTurnKeys(turn);
+  const figure = useSkinPixels(look?.src);
+  const figureCape = useSkinPixels(cape?.url);
+  const stage = look && figure
+    ? figureStage(
+        { skin: figure.pixels, slim: look.variant === "slim", cape: figureCape?.pixels, id: `${figure.src}|${figureCape?.src ?? ""}` },
+        () => who.current,
+        facing,
+      )
+    : null;
+
+  // ---------- Aktionen ----------
+  const [dialog, setDialog] = useState<SkinDialog | null>(null);
+  const add = useAddSkin();
+  const save = useSaveActiveSkin();
+  const update = useUpdateSkin();
+  const wear = useWearOutfit();
   const [picking, setPicking] = useState(false);
-  const adding = add.isPending || picking || loadingPlayer;
+  const adding = add.isPending || picking;
+
+  const pickSkin = (skin: LibrarySkin) => setChoice("skin", skin.id);
+  const pickCape = (next: Cape | undefined) => {
+    setChoice("umhang", next?.id ?? NO_CAPE);
+    // Einen Umhang sieht man von hinten.
+    setFacing(next ? Math.PI : 0);
+  };
+  const addFile = (path: string) => add.mutate(path, { onSuccess: pickSkin });
 
   async function pickFile() {
-    if (!api.capabilities.pickPaths || adding) return;
     setPicking(true);
     try {
       const [path] = await api.pickPaths({ filters: [{ name: t("pages.skins.fileDialogSkin"), extensions: ["png"] }] });
-      if (path) add.mutate(path);
+      if (path) addFile(path);
     } finally {
       setPicking(false);
     }
   }
 
+  async function putOn() {
+    if (!account || !look) return;
+    let before = entries.find((e) => isWorn(e, worn))?.skin ?? (profile.data && !wornSkin ? null : undefined);
+    // Ein getragener Skin, den die Bibliothek nicht kennt, wäre danach weg. Lässt er sich nicht sichern, bleibt er an.
+    if (!look.worn && before === undefined && wornSkin) before = await save.mutateAsync({ accountId: account.id, name: account.username });
+    const { change, undo } = outfitChange(
+      { skin: look.worn ? undefined : entry?.skin, capeId: cape?.id ?? null },
+      { skin: before, capeId: wornCape?.id ?? null },
+    );
+    wear.mutate({ accountId: account.id, change, undo, message: wornMessage(change, capes ?? []) });
+  }
+
+  function keepWorn() {
+    if (!account) return;
+    save.mutate(
+      { accountId: account.id, name: account.username },
+      {
+        onSuccess: (skin) => {
+          pickSkin(skin);
+          setDialog({ kind: "rename", skin });
+        },
+      },
+    );
+  }
+
   const addMenu: MenuEntry[] = [
     {
-      id: "file", text: t("pages.skins.addFromFile"), icon: "file", disabled: !api.capabilities.pickPaths || adding,
+      id: "file", text: t("skins.fromFile"), icon: "file", disabled: !api.capabilities.pickPaths || adding,
       onSelect: () => void pickFile().catch(toastError),
     },
-    { id: "player", text: t("pages.skins.addByName"), icon: "user", disabled: adding, onSelect: () => setLoadingPlayer(true) },
+    { id: "player", text: t("skins.fromPlayer"), icon: "user", disabled: !online, onSelect: () => setDialog({ kind: "player" }) },
   ];
-  const menu: MenuEntry[] = [
+  const pageMenu: MenuEntry[] = [
     ...addMenu,
     "-",
-    { id: "refresh", text: t("ui.context.refresh"), disabled: library.isFetching || adding, onSelect: () => void library.refetch() },
+    { id: "refresh", text: t("ui.context.refresh"), icon: "refresh", disabled: library.isFetching, onSelect: () => void library.refetch() },
   ];
-  // PNG-Dateien aufs Fenster ziehen nimmt sie in die Bibliothek auf (nur in der App, der Browser kennt keine Pfade).
+  const renameItem = (skin: LibrarySkin): MenuEntry =>
+    ({ id: "rename", text: t("common.rename"), icon: "edit", onSelect: () => setDialog({ kind: "rename", skin }) });
+  const deleteItem = (skin: LibrarySkin): MenuEntry =>
+    ({ id: "delete", text: t("common.delete"), icon: "trash", bad: true, onSelect: () => setDialog({ kind: "delete", skin }) });
+  const figureMenu: MenuEntry[] = [
+    ...(entry ? [renameItem(entry.skin)] : []),
+    ...(account && wornSkin
+      ? [{ id: "default", text: t("pages.skins.useDefault"), icon: "user", disabled: !online, onSelect: () => setDialog({ kind: "reset", accountId: account.id }) } satisfies MenuEntry]
+      : []),
+    ...(entry ? ["-" as const, deleteItem(entry.skin)] : []),
+  ];
+
+  // Ohne Konto steht dort die Anmeldung; gespeichert wird nur ein getragener Skin, den die Bibliothek noch nicht kennt.
+  const action: SkinAction = !account ? "signIn" : !wearing ? "wear" : !entry && wornSkin ? "keep" : undefined;
+
   const dragging = useFileDrop(true, (paths) => {
-    for (const path of paths) (isPng(path) ? add.mutate(path) : rejectedFileToast(path, t("pages.skins.dropAllowed")));
+    for (const path of paths) (isPng(path) ? addFile(path) : rejectedFileToast(path, t("pages.skins.dropAllowed")));
   });
-  return (
-    <ContextMenu items={menu}>
-    <Page className="relative">
-      <PageHeader title={t("ui.nav.skins")}>
-        <Menu
-          items={addMenu}
-          trigger={<Button variant="primary" icon="plus" iconEnd="chev-down" disabled={adding}>{t("pages.skins.addSkin")}</Button>}
+
+  const empty = library.data?.length === 0;
+  const outfit = look && (
+    <div className="skins-outfit">
+      {!empty && (
+        <SkinModel
+          value={look.variant}
+          onChange={entry && ((variant) => {
+            pickSkin(entry.skin);
+            update.mutate({ id: entry.skin.id, name: entry.skin.name, variant });
+          })}
         />
-      </PageHeader>
-      {!account && <NeedsMicrosoft />}
-      <Workspace rail={account ? (
-          <WorkspaceRail aria-label={t("pages.skins.currentSkinLabel", { name: account.username })}>
-            <CurrentLook account={account} />
-          </WorkspaceRail>
-        ) : undefined}>
-        <Library account={account} />
-      </Workspace>
-      {account && <CapesPanel accountId={account.id} />}
-      {dragging && (
-        <DropZone over overlay aria-hidden>
-          <DropHint>{t("pages.skins.dropAllowed")}</DropHint>
-        </DropZone>
       )}
-      {loadingPlayer && <PlayerSkinDialog onClose={() => setLoadingPlayer(false)} />}
-    </Page>
-    </ContextMenu>
-  );
-}
-
-function NeedsMicrosoft() {
-  const { t } = useI18n();
-  return (
-    <StatusPanel
-      icon="user"
-      className="flex-wrap"
-      title={t("pages.skins.needsMsTitle")}
-      actions={<Button size="s" icon="microsoft" onClick={() => void startMsLogin()}>{t("components.account.msLogin")}</Button>}
-    >
-      {t("pages.skins.needsMsBody")}
-    </StatusPanel>
-  );
-}
-
-/** Was das Konto bei Minecraft gerade trägt: Skin und Umhang, dazu Speichern und Zurücksetzen. */
-function CurrentLook({ account }: { account: MicrosoftAccount }) {
-  const { t } = useI18n();
-  const profile = useSkinProfile(account.id);
-  const save = useSaveActiveSkin();
-  const reset = useResetSkin();
-  const resetConfirm = useConfirmTarget<MicrosoftAccount>();
-
-  if (profile.error) {
-    const retry = () => void profile.refetch();
-    return <ErrorBox title={t("pages.skins.loadErrorTitle")} error={profile.error} onRetry={retry} />;
-  }
-  if (!profile.data) return <Skel style={{ height: LOOK_SKELETON_HEIGHT_PX }} />;
-  const { skin, capes } = profile.data;
-  const cape = capes.find((c) => c.active);
-
-  return (
-    <div className="flex flex-col items-stretch gap-4 le-960:flex-row le-960:items-center">
-      <SkinViewer
-        src={skin?.url}
-        variant={skin?.variant ?? "classic"}
-        capeSrc={cape?.url}
-        zoom={2}
-        label={t("pages.skins.currentSkinLabel", { name: account.username })}
-        className="le-960:flex-[0_0_240px]"
-      />
-      <div className="flex min-w-0 flex-col gap-3 le-960:flex-1">
-        <SectionHeader title={account.username} level="sub" as="h2" />
-        <Hint>{skin ? t("pages.skins.modelLine", { model: t(`pages.skins.variant.${skin.variant}`) }) : t("pages.skins.defaultSkin")}</Hint>
-        <Actions wrap className="flex-col items-stretch">
-          <Button
-            size="s"
-            icon="save"
-            className="h-auto min-h-ctl-s whitespace-normal"
-            disabled={!skin || save.isPending}
-            onClick={() => save.mutate({ accountId: account.id, name: account.username })}
-          >
-            {t("pages.skins.saveToLibrary")}
-          </Button>
-          <Button size="s" variant="ghost" icon="undo" className="h-auto min-h-ctl-s whitespace-normal" onClick={() => resetConfirm.ask(account)}>{t("pages.skins.useDefault")}</Button>
-        </Actions>
-      </div>
-      <ConfirmDialog
-        {...resetConfirm.dialogProps({
-          title: () => t("pages.skins.useDefaultTitle"),
-          text: () => t("pages.skins.useDefaultText"),
-          confirmLabel: t("pages.skins.useDefaultConfirm"),
-          pending: reset.isPending,
-          onConfirm: ({ id }, close) => reset.mutate({ accountId: id }, { onSuccess: close }),
-        })}
-      />
+      <SkinCapes hasAccount={account !== null} capes={capes} chosen={cape?.id} skin={look} onPick={pickCape} />
     </div>
   );
-}
-
-/** Der Fingerabdruck des getragenen Skins, sobald sein Bild gelesen ist. */
-function useWornLook(skin: { url: string; variant: WornLook["variant"] } | null | undefined): WornLook | null {
-  const signature = useSkinSignature(skin?.url, skin?.url);
-  return skin && signature ? { signature, variant: skin.variant } : null;
-}
-
-/** Lokale Skins: hinzufügen, umbenennen, Modell wählen, löschen und mit einem Microsoft-Konto verwenden. */
-function Library({ account }: { account: MicrosoftAccount | null }) {
-  const { t } = useI18n();
-  const library = useSkinLibrary();
-  const profile = useSkinProfile(account?.id ?? null);
-  const worn = useWornLook(profile.data?.skin);
-  const remove = useDeleteSkin();
-  const [renaming, setRenaming] = useState<LibrarySkin | null>(null);
-  const removal = useConfirmTarget<LibrarySkin>();
-  // Umhang der Vorschau: der, den das Konto trägt.
-  const previewCape = profile.data?.capes.find((c) => c.active);
 
   return (
-    <WorkspaceContent role="region" aria-labelledby="skin-lib">
-      <SectionHeader
-        id="skin-lib"
-        title={<>{t("pages.skins.libraryTitle")}{library.data && <Count value={library.data.length} muted />}</>}
-        info={
-          <Tip label={t("pages.skins.libraryHelp")} describe>
-            <IconButton icon="info" size="s" label={t("pages.skins.libraryTitle")} />
-          </Tip>
-        }
-      />
-      <div className="mt-3">
-        <QueryList
-          query={library}
-          error={t("pages.instances.loadErrorTitle")}
-          loading={
-            <CardGrid className={GRID_FILL} aria-busy aria-label={t("components.common.loadingAria")}>
-              <SkelList n={3} style={{ height: SKIN_CARD_SKELETON_HEIGHT_PX }} />
-            </CardGrid>
-          }
-          empty={
-            <EmptyState title={t("pages.skins.emptyTitle")}>
-              {t("pages.skins.emptyBody")}
-            </EmptyState>
-          }
-        >
-          {(list) => (
-            <CardGrid className={GRID_FILL}>
-              {[...list].sort(newestFirst).map((skin) => (
-                <SkinCard
-                  key={skin.id}
-                  skin={skin}
-                  accountId={account?.id ?? null}
-                  capeUrl={previewCape?.url}
-                  worn={worn}
-                  onRename={() => setRenaming(skin)}
-                  onDelete={() => removal.ask(skin)}
-                />
-              ))}
-            </CardGrid>
+    <Screen layout="sheet" stage={stage}>
+      {look ? (
+        <SkinWho
+          ref={who}
+          name={look.name}
+          hasAccount={account !== null}
+          wearing={wearing}
+          action={action}
+          pending={wear.isPending || save.isPending}
+          offline={!online}
+          menu={figureMenu}
+          onSignIn={() => void startMsLogin()}
+          onWear={() => void putOn().catch(() => undefined)}
+          onKeep={keepWorn}
+          onTurn={() => turn(Math.PI)}
+        />
+      ) : (
+        <h1 className="sr">{t("ui.nav.skins")}</h1>
+      )}
+      {!onStage && look && (
+        <div className="skins-still">
+          <FigureShot src={look.src} variant={look.variant} capeSrc={cape?.url} back={Math.cos(facing) < 0} />
+        </div>
+      )}
+      <ContextMenu items={pageMenu}>
+        <Sheet className="skins-sheet" aria-label={t("ui.nav.skins")}>
+          {!online && <Note tone="warn" icon="offline">{t("skins.offline")}</Note>}
+          {online && profile.error && (
+            <Note tone="bad" role="alert" actions={<Button icon="refresh" onClick={() => void profile.refetch()}>{t("common.retry")}</Button>}>
+              <b>{t("pages.skins.loadErrorTitle")}</b> {errorMessage(profile.error)}
+            </Note>
           )}
-        </QueryList>
-      </div>
-      {renaming && <RenameDialog key={renaming.id} skin={renaming} onClose={() => setRenaming(null)} />}
-      <ConfirmDialog
-        {...removal.dialogProps({
-          title: (skin) => t("components.instance.deleteQuotedTitle", { name: skin.name }),
-          text: () => t("pages.skins.deleteText"),
-          pending: remove.isPending,
-          onConfirm: (skin, close) => remove.mutate(skin.id, { onSuccess: close }),
-        })}
-      />
-    </WorkspaceContent>
+          {library.error ? (
+            <SheetScroll>
+              <ErrorBox title={t("skins.libraryError")} error={library.error} onRetry={() => void library.refetch()} />
+            </SheetScroll>
+          ) : empty ? (
+            <SheetScroll className="skins-list">
+              <Empty
+                title={t("pages.skins.emptyTitle")}
+                action={<Menu align="start" items={addMenu} trigger={<Button look={account ? "strong" : "plain"} icon="plus">{t("pages.skins.addSkin")}</Button>} />}
+              >
+                {t("skins.emptyBody")}
+              </Empty>
+            </SheetScroll>
+          ) : (
+            <>
+              <SheetHead>
+                <h2>{t("ui.nav.skins")}</h2>
+                <Menu items={addMenu} trigger={<Button icon="plus" disabled={adding}>{t("common.add")}</Button>} />
+              </SheetHead>
+              <SheetScroll className="skins-list">
+                {library.data ? (
+                  <SkinLibrary
+                    entries={entries}
+                    worn={worn}
+                    chosen={entry?.skin.id}
+                    menuOf={(skin) => [renameItem(skin), "-", deleteItem(skin)]}
+                    onPick={(id) => setChoice("skin", id)}
+                  />
+                ) : (
+                  <SkinLibrarySkeleton />
+                )}
+              </SheetScroll>
+            </>
+          )}
+          {!library.error && (!empty || (capes?.length ?? 0) > 0) && outfit}
+          {dragging && (
+            <div className="skins-drop" aria-hidden>
+              <Icon name="download" size={30} />
+              <b>{t("detail.drop.releaseToAdd")}</b>
+              <span>{t("pages.skins.dropAllowed")}</span>
+            </div>
+          )}
+        </Sheet>
+      </ContextMenu>
+      <SkinDialogs dialog={dialog} onAdded={pickSkin} onReset={() => setChoice("skin", null)} onClose={() => setDialog(null)} />
+    </Screen>
   );
 }

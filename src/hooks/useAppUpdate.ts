@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { t } from "@/i18n/core";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
+import { settingsUrl } from "@/lib/routes";
 import { ACTION_TOAST_MS } from "@/lib/toast";
 import { isGameActive, useGame } from "@/store/game";
 import { useUpdateRun } from "@/store/updateRun";
@@ -34,7 +35,7 @@ export function useUpdateCheckOnStart() {
     if (!import.meta.env.PROD) return;
     const timer = setTimeout(() => {
       qc.fetchQuery(updateQuery)
-        .then((update) => update && announceUpdate(update.version, () => navigate("/settings?tab=ueber")))
+        .then((update) => update && announceUpdate(update.version, () => navigate(settingsUrl("about"))))
         .catch((err: unknown) => console.warn("Update-Suche fehlgeschlagen", err));
     }, START_CHECK_DELAY_MS);
     return () => clearTimeout(timer);

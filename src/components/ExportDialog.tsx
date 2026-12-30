@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useI18n, type TKey } from "@/i18n";
-import { Checkbox, Dialog, DialogActions, Field, Hint, Skel, TextArea, Input } from "@/ui";
+import { CheckMark, Dialog, DialogActions, Flag, LabeledField, Skel, TextArea, TextField } from "@/ui";
 import { useDebounced } from "@/hooks/useDebounced";
 import { useExportEntries, useExportSummary } from "@/hooks/useInstances";
 import { api } from "@/lib/api";
@@ -68,37 +68,34 @@ export function ExportDialog({ instance, onExport, onClose }: {
       open
       onOpenChange={(o) => !o && onClose()}
       title={t("components.instance.export")}
-      sub={instance.name}
-      height="l"
       footLeft={api.capabilities.exportInstance ? undefined : t("components.export.appOnly")}
       footer={
         <DialogActions
-          cancel={t("common.cancel")}
-          confirm={{
-            label: t("components.instance.export"),
-            className: "w-[150px]",
-            disabled: !api.capabilities.exportInstance || !entries.data || !name.trim() || !version.trim(),
-            onClick: () => void submit().catch(toastError),
-          }}
+          confirm={t("components.instance.export")}
+          disabled={!api.capabilities.exportInstance || !entries.data || !name.trim() || !version.trim()}
+          onConfirm={() => void submit().catch(toastError)}
         />
       }
     >
       <div className="flex flex-col gap-4">
+        <p className="sub">{instance.name}</p>
         <div className="flex gap-3">
-          <Field label={t("components.export.packName")} className="min-w-0 flex-1">
-            <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME_LENGTH} />
-          </Field>
-          <Field label={t("components.export.packVersion")} className="w-36 flex-none">
-            <Input value={version} onChange={(e) => setVersion(e.target.value)} maxLength={MAX_VERSION_LENGTH} />
-          </Field>
+          <LabeledField label={t("components.export.packName")} className="min-w-0 flex-1">
+            {(field) => <TextField {...field} value={name} onChange={(e) => setName(e.target.value)} maxLength={MAX_NAME_LENGTH} />}
+          </LabeledField>
+          <LabeledField label={t("components.export.packVersion")} className="w-36 flex-none">
+            {(field) => <TextField {...field} value={version} onChange={(e) => setVersion(e.target.value)} maxLength={MAX_VERSION_LENGTH} />}
+          </LabeledField>
         </div>
-        <Field label={t("components.export.packDescription")} optional>
-          <TextArea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={MAX_SUMMARY_LENGTH} rows={2} />
-        </Field>
-        <Field label={t("components.export.include")} group help={t("components.export.includeHelp")}>
+        <LabeledField label={`${t("components.export.packDescription")} ${t("ui.field.optional")}`}>
+          {(field) => <TextArea {...field} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={MAX_SUMMARY_LENGTH} rows={2} />}
+        </LabeledField>
+        <fieldset>
+          <legend className="label">{t("components.export.include")}</legend>
           <ExportEntries entries={entries} chosen={chosen} onToggle={toggle} />
-        </Field>
-        {chosen.has("config") && <Hint tone="warn">{t("components.export.configWarning")}</Hint>}
+          <p className="sub mt-1.5">{t("components.export.includeHelp")}</p>
+        </fieldset>
+        {chosen.has("config") && <Flag tone="warn" icon="warn">{t("components.export.configWarning")}</Flag>}
         <ExportSummaryNote instanceId={instance.id} include={include} enabled={!!entries.data} />
       </div>
     </Dialog>
@@ -110,15 +107,16 @@ function ExportEntries({ entries, chosen, onToggle }: {
   entries: ReturnType<typeof useExportEntries>; chosen: Set<string>; onToggle: (name: string, on: boolean) => void;
 }) {
   const { t } = useI18n();
-  if (entries.error) return <Hint tone="bad">{entries.error.message}</Hint>;
-  if (!entries.data) return <Skel className="h-[120px]" />;
-  if (!entries.data.length) return <Hint>{t("components.export.folderEmpty")}</Hint>;
+  if (entries.error) return <Flag tone="bad" icon="error">{entries.error.message}</Flag>;
+  if (!entries.data) return <Skel className="h-30" />;
+  if (!entries.data.length) return <p className="sub">{t("components.export.folderEmpty")}</p>;
   return (
-    <div className="flex flex-col gap-2">
-      {entries.data.map((name) => (
-        <Checkbox key={name} checked={chosen.has(name)} onChange={(on) => onToggle(name, on)}>
-          {ENTRY_LABELS[name] ? `${t(ENTRY_LABELS[name])} (${name})` : name}
-        </Checkbox>
+    <div className="flex flex-col">
+      {entries.data.map((entry) => (
+        <button key={entry} type="button" role="checkbox" aria-checked={chosen.has(entry)} className="flex min-h-9 items-center gap-3" onClick={() => onToggle(entry, !chosen.has(entry))}>
+          <CheckMark />
+          {ENTRY_LABELS[entry] ? `${t(ENTRY_LABELS[entry])} (${entry})` : entry}
+        </button>
       ))}
     </div>
   );
@@ -129,15 +127,15 @@ function ExportSummaryNote({ instanceId, include, enabled }: { instanceId: strin
   const { t } = useI18n();
   const summary = useExportSummary(instanceId, useDebounced(include), enabled);
   if (!enabled || summary.error) return null;
-  if (!summary.data) return <Hint live>{t("components.export.summaryLoading")}</Hint>;
+  if (!summary.data) return <p className="sub" role="status">{t("components.export.summaryLoading")}</p>;
   const { linked, embedded, skippedDisabled } = summary.data;
   return (
-    <div className="flex flex-col gap-2">
-      {linked + embedded > 0 && <Hint live>{t("components.export.summary", { linked, embedded })}</Hint>}
+    <div className="flex flex-col gap-2" role="status">
+      {linked + embedded > 0 && <p className="sub">{t("components.export.summary", { linked, embedded })}</p>}
       {skippedDisabled > 0 && (
-        <Hint tone="warn" live>
+        <Flag tone="warn" icon="warn">
           {t(skippedDisabled === 1 ? "components.export.skippedDisabled.one" : "components.export.skippedDisabled.other", { n: skippedDisabled })}
-        </Hint>
+        </Flag>
       )}
     </div>
   );

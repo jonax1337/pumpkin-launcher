@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { t } from "@/i18n";
@@ -33,19 +33,29 @@ export function useBlockedDownloads(onBlocked: (target: ManualTarget) => void) {
 }
 
 const POLL_MS = 2500;
-/** So lange bleibt der Dialog nach der letzten gefundenen Datei stehen, damit man „Eingebaut“ noch sieht. */
+/** So lange bleibt die Aufgabe nach der letzten gefundenen Datei stehen, damit man „Da“ noch sieht. */
 const AUTO_CLOSE_MS = 1200;
 
 /**
  * Sieht im Downloads-Ordner nach den Dateien von `target` und baut gefundene ein. Die nächste Runde startet erst nach der
- * vorigen, damit sich wartende Anfragen (CurseForge drosselt) nicht stapeln. `onFinished` läuft kurz nach der letzten Datei.
+ * vorigen, damit sich wartende Anfragen (CurseForge drosselt) nicht stapeln. `onFinished` läuft kurz nach der letzten Datei,
+ * wenn alle eingebaut sind. Scheitert eine, steht sie mit Grund in `failed` und wird erst nach `retry` wieder gesucht.
  * Der Zustand gehört zu genau einem Ziel: für ein neues Ziel den Aufrufer mit neuem `key` einhängen.
  */
 export function useAdoptDownloads(target: ManualTarget | null, onFinished: () => void) {
   const qc = useQueryClient();
   const [done, setDone] = useState<Set<number>>(new Set());
-  const pending = useMemo(() => target?.items.filter((i) => !done.has(i.fileId)) ?? [], [target, done]);
-  const allFound = !!target && target.items.length > 0 && pending.length === 0;
+  const [failed, setFailed] = useState<Map<number, string>>(new Map());
+  const pending = useMemo(() => target?.items.filter((i) => !done.has(i.fileId) && !failed.has(i.fileId)) ?? [], [target, done, failed]);
+  const allFound = !!target && target.items.length > 0 && target.items.every((i) => done.has(i.fileId));
+
+  const retry = useCallback((fileId: number) => {
+    setFailed((before) => {
+      const next = new Map(before);
+      next.delete(fileId);
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (!target || pending.length === 0) return;
@@ -62,8 +72,9 @@ export function useAdoptDownloads(target: ManualTarget | null, onFinished: () =>
             void instanceSaved(qc, updated);
           }
         } catch (err) {
-          toast.error(t("components.manual.adoptFailed", { name: item.name }), { description: errorMessage(err) });
-          markDone(item.fileId);
+          const reason = errorMessage(err);
+          toast.error(t("components.manual.adoptFailed", { name: item.name }), { description: reason });
+          setFailed((before) => new Map(before).set(item.fileId, reason));
         }
       }
       if (!stopped) timer = setTimeout(() => void tick(), POLL_MS);
@@ -83,5 +94,5 @@ export function useAdoptDownloads(target: ManualTarget | null, onFinished: () =>
     return () => clearTimeout(timer);
   }, [allFound, target, onFinished]);
 
-  return { done, pending };
+  return { done, failed, retry };
 }

@@ -1,55 +1,45 @@
-import { createContext, useContext, useEffect, useRef, useState, type RefObject } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import { useLocation, useOutlet } from "react-router";
-import { ShareLogDialog } from "@/components/support";
-import { InstanceDialogs } from "@/components/instance";
+import { AccountDialogs } from "@/components/accounts/AccountDialogs";
 import { DeepLinks } from "@/components/DeepLinks";
+import { InstanceDialogs } from "@/components/instance";
 import { ManualDownloads } from "@/components/ManualDownloads";
 import { ShortcutsDialog } from "@/components/ShortcutsDialog";
+import { StopDialog } from "@/components/play/StopDialog";
+import { ShareLogDialog } from "@/components/support";
 import { useUpdateCheckOnStart } from "@/hooks/useAppUpdate";
 import { useGameEvents } from "@/hooks/useGameEvents";
+import { useReducedMotion } from "@/hooks/useMediaQuery";
 import { useMigrateLooks } from "@/hooks/useMigrateLooks";
 import { useOnline } from "@/hooks/useOnline";
 import { useOpenedPack } from "@/hooks/usePackFiles";
-import { cn } from "@/lib/utils";
-import { setSceneGate } from "@/pixel/scene";
-import { usePixelUnit } from "@/pixel/unit";
+import { useWindowFocused } from "@/hooks/useWindowFocused";
+import { useI18n } from "@/i18n";
+import { Toaster } from "@/ui";
 import { isGameActive, useGame } from "@/store/game";
 import { useSettings } from "@/store/settings";
-import { useI18n } from "@/i18n";
-import { SkipLink } from "@/ui";
-import { Sidebar } from "./Sidebar";
+import { StageProvider } from "@/stage/StageProvider";
 import { AppContextMenu } from "./AppContextMenu";
+import { CommandPalette } from "./palette/CommandPalette";
+import { useRoomColors } from "./room";
+import { StageStill } from "./StageStill";
 import { TitleBar } from "./TitleBar";
 import { useAppearance } from "./useAppearance";
-import { CommandPalette } from "./palette/CommandPalette";
-import { useFits } from "./useFits";
 import { usePageFocus } from "./usePageFocus";
 import { usePageTitle } from "./usePageTitle";
 import { useShortcuts } from "./useShortcuts";
-import { ViewScrollbar } from "./ViewScrollbar";
 
-/** Die scrollende Ansicht neben der Seitenleiste und unter der Fensterleiste (für den Instanzkopf, der beim Scrollen schrumpft). */
-const ViewContext = createContext<RefObject<HTMLElement | null>>({ current: null });
-export const useView = () => useContext(ViewContext);
+/** Spätestens dann wird die Oberfläche sichtbar, auch wenn die Schrift noch nicht da ist. */
+const FONT_WAIT_MS = 2500;
 
-/** Spätestens dann wird die Oberfläche sichtbar, auch wenn die Schriften noch nicht da sind. */
-const FONTS_WAIT_MS = 2500;
-
-/** Erst sichtbar, wenn die Schriften da sind: kein Nachrutschen beim Start. */
-function useFontsReady() {
-  const [ready, setReady] = useState(false);
+/** Erst sichtbar, wenn die Schrift da ist: Der Name wird nach ihr bemessen. */
+function useShowWhenReady() {
   useEffect(() => {
-    let done = false;
-    const show = () => {
-      if (done) return;
-      done = true;
-      setReady(true);
-    };
-    void document.fonts.ready.then(show);
-    const fallback = setTimeout(show, FONTS_WAIT_MS);
+    const show = () => void (document.body.dataset.ready = "");
+    void document.fonts.load('800 76px "Pumpkin Sans"').then(show, show);
+    const fallback = setTimeout(show, FONT_WAIT_MS);
     return () => clearTimeout(fallback);
   }, []);
-  return ready;
 }
 
 export function Layout() {
@@ -59,9 +49,11 @@ export function Layout() {
   const view = useRef<HTMLElement>(null);
   const online = useOnline();
   const motion = useSettings((s) => s.motion);
+  const systemReducesMotion = useReducedMotion();
   const gameActive = useGame(isGameActive);
-  const ready = useFontsReady();
-  usePixelUnit();
+  const focused = useWindowFocused();
+  const { room, night } = useRoomColors();
+  useShowWhenReady();
   useAppearance();
   useGameEvents();
   useOpenedPack();
@@ -70,35 +62,30 @@ export function Layout() {
   useShortcuts();
   usePageTitle(pathname);
   usePageFocus(pathname, view);
-  const noscroll = useFits(view, pathname === "/");
 
-  // Szenen stehen still, solange Minecraft startet oder läuft, oder wenn Bewegung aus ist.
-  useEffect(() => setSceneGate({ motion, game: gameActive }), [motion, gameActive]);
-
-  // Neue Seite beginnt oben.
-  useEffect(() => {
-    if (view.current) view.current.scrollTop = 0;
-  }, [pathname]);
+  // Neben dem laufenden Spiel zeichnet die Bühne nur, solange jemand hinsieht.
+  const stagePaused = gameActive && !focused;
 
   return (
-    <ViewContext.Provider value={view}>
-      <AppContextMenu>
-        <div className={cn("app", ready && "ready")} data-offline={online ? undefined : ""}>
-          <SkipLink onClick={() => view.current?.focus()}>{t("ui.skipToContent")}</SkipLink>
+    <AppContextMenu>
+      <div>
+        <StageProvider room={room} light={night ? "night" : "day"} paused={stagePaused} reducedMotion={!motion || systemReducesMotion}>
+          <StageStill />
+          <button type="button" className="skip btn strong" onClick={() => view.current?.focus()}>{t("ui.skipToContent")}</button>
           <TitleBar online={online} />
-          <Sidebar />
-          <main ref={view} className={cn("view", noscroll && "noscroll")} tabIndex={-1}>
-            {outlet}
-          </main>
-          <ViewScrollbar view={view} />
+          <main ref={view} className="view" tabIndex={-1}><Suspense>{outlet}</Suspense></main>
           <InstanceDialogs />
+          <StopDialog />
+          <AccountDialogs />
           <ShareLogDialog />
           <ShortcutsDialog />
           <CommandPalette />
           <ManualDownloads />
           <DeepLinks />
-        </div>
-      </AppContextMenu>
-    </ViewContext.Provider>
+          {/* Auf dem Start liegt unten „Spielen“. */}
+          <Toaster top={pathname === "/"} />
+        </StageProvider>
+      </div>
+    </AppContextMenu>
   );
 }

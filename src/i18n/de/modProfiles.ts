@@ -3,14 +3,9 @@ import type { Dict } from "../types.ts";
 /** Wörter der Profile der Inhalte (Werkzeugleiste des Inhalte-Reiters einer Instanz). */
 export const modProfiles = {
   "modProfiles.label": "Profil",
-  "modProfiles.none": "Kein Profil",
-  "modProfiles.modified": "geändert",
-  "modProfiles.menuLabel": "Profile verwalten",
   "modProfiles.reset": "Auf „{name}“ zurücksetzen",
-  "modProfiles.saveAs": "Aktuellen Stand als Profil speichern…",
   "modProfiles.saveTitle": "Als Profil speichern",
   "modProfiles.nameLabel": "Name des Profils",
-  "modProfiles.saveHelp": "Merkt sich, welche Mods und Shader jetzt an sind. Ein Profil mit demselben Namen wird nach Rückfrage überschrieben.",
   "modProfiles.overwriteTitle": "Profil überschreiben?",
   "modProfiles.overwriteText": "Das Profil „{name}“ gibt es schon. Es wird durch den jetzigen Stand ersetzt.",
   "modProfiles.overwrite": "Überschreiben",

@@ -1,13 +1,12 @@
 import { useEffect } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { t } from "@/i18n";
 import { accountKeys } from "@/hooks/queryKeys";
 import { api } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
 import { MINUTE } from "@/lib/time";
 import type { Account, Instance } from "@/lib/types";
-import { useInstance } from "@/hooks/useInstances";
-import { currentUsableAccount, refreshOfflineAllowed, useOfflineAllowed, useUsableAccount } from "@/store/offline";
+import { currentUsableAccount, refreshOfflineAllowed, useOfflineAllowed } from "@/store/offline";
 import { useSettings, type ActiveAccount } from "@/store/settings";
 import { keyOf, pickLaunchAccount } from "./accountModel";
 
@@ -60,31 +59,8 @@ export async function launchAccountFor(instance: Pick<Instance, "defaultAccount"
   return pickLaunchAccount(known, instance.defaultAccount, currentUsableAccount());
 }
 
-/** Wie `launchAccountFor`, aber reaktiv für die Anzeige: das Konto, mit dem die Instanz `instanceId` jetzt starten würde. */
-export function useLaunchAccount(instanceId: string | undefined): ActiveAccount | null {
-  const { accounts } = useAllAccounts();
-  const usable = useUsableAccount();
-  const defaultAccount = useInstance(instanceId).data?.defaultAccount ?? null;
-  return pickLaunchAccount(accounts, defaultAccount, usable);
-}
-
-export function useRemoveAccount() {
-  const removeAccount = useSettings((s) => s.removeAccount);
-  const forgetMicrosoft = useSettings((s) => s.forgetMicrosoft);
-  const qc = useQueryClient();
-  const removeMs = useMutation({
-    mutationFn: (id: string) => api.msAccountRemove(id),
-    onSuccess: (_, id) => {
-      forgetMicrosoft(id);
-      return qc.invalidateQueries({ queryKey: accountKeys.microsoft });
-    },
-  });
-  const remove = (a: ActiveAccount) => (a.kind === "offline" ? removeAccount(a.name) : removeMs.mutate(a.id));
-  return { remove, pending: removeMs.isPending };
-}
-
 /** Ist `account` das aktive Konto (`null` = keins)? */
 export const isActiveAccount = (active: ActiveAccount | null, account: ActiveAccount) => !!active && keyOf(active) === keyOf(account);
 
 export const kindLabel = (a: ActiveAccount) =>
-  t(a.kind === "microsoft" ? "components.account.kindMicrosoft" : "components.account.kindOffline");
+  t(a.kind === "microsoft" ? "components.account.kindMicrosoft" : "accounts.kindOffline");

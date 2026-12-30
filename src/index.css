@@ -1,31 +1,8 @@
 @import "tailwindcss";
-@import "@fontsource/big-shoulders-display/700";
-@import "@fontsource/big-shoulders-display/800";
-@import "@fontsource-variable/hanken-grotesk";
-@import "@fontsource/jersey-10";
-/* Kit (ui): Tailwind-Theme-Brücke (oberste Ebene, kein layer()) */
-@import "./ui/theme.css";
-/* Pixelkino liegt in der Komponenten-Schicht: Tailwind-Utilities dürfen Layout darüber setzen.
-   Reihenfolge: Basis und Gerüst, dann die Seiten und Dialoge in ihrer Kaskadenfolge, danach das Kit. */
-@import "./styles/base.css" layer(components);
-@import "./styles/shell.css" layer(components);
-@import "./pages/home/home.css" layer(components);
-@import "./pages/instances/library.css" layer(components);
-@import "./pages/detail/detail.css" layer(components);
-@import "./pages/discover-project.css" layer(components);
-@import "./pages/skins/skin-card.css" layer(components);
-@import "./pages/detail/screenshots/screenshots.css" layer(components);
-@import "./components/dialogs.css" layer(components);
-@import "./components/onboarding.css" layer(components);
-@import "./components/accounts/accounts.css" layer(components);
-/* Kit (src/ui): danach, gleiche Schicht. Nur Aussehen; Layout kommt als Tailwind-Utilities */
 @import "./ui/ui.css" layer(components);
-/* Spielen (Knopf, Statuszeile, Protokoll) als Domänen-Baustein hinter dem Kit */
-@import "./components/play.css" layer(components);
-@import "./branding/branding.css" layer(components);
-
-/* Tailwind-Preflight (html, code, pre) nimmt die Schriften aus Pixelkino. Farb-Utilities gibt es nicht: Komponenten nutzen semantische Klassen. */
+@import "./app/shell.css" layer(components);
+/* Farb- und Schrift-Utilities gibt es bewusst nicht: Aussehen steht im Kit und im CSS der Seite, Tailwind setzt nur Layout. */
 @theme inline {
-  --font-sans: var(--f-body);
-  --font-mono: var(--f-mono);
+  --font-sans: "Pumpkin Sans", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
 }

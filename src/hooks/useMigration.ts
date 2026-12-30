@@ -6,7 +6,8 @@ import { t as translate } from "@/i18n/core";
 import { api } from "@/lib/api";
 import { instanceUrl } from "@/lib/routes";
 import type { Instance, MigrationOutcome, MigrationTarget, ModChange } from "@/lib/types";
-import { useBackgroundTask } from "./useBackgroundTask";
+import { startBackgroundTask } from "./startBackgroundTask";
+import { useContentPending } from "./useContent";
 import { lifecycleKeys } from "./queryKeys";
 
 /** Vorschau eines Wechsels: was mit jedem Inhalt passiert und ob er nur als Kopie geht; ohne Ziel keine Abfrage. */
@@ -37,13 +38,14 @@ function outcomeLine({ changes, worldBackups }: MigrationOutcome) {
  */
 export function useMigration(instance: Instance) {
   const { t } = useI18n();
-  const { run, isPending } = useBackgroundTask();
+  const key = `migrate:${instance.id}`;
+  const isPending = useContentPending(key);
   const navigate = useNavigate();
   const label = (target: MigrationTarget) => ({ name: instance.name, version: target.minecraftVersion });
 
   const inPlace = (target: MigrationTarget) =>
-    run({
-      key: `migrate:${instance.id}`,
+    startBackgroundTask({
+      key,
       instanceId: instance.id,
       label: t("detail.migrate.task", label(target)),
       doneLabel: t("detail.migrate.taskDone", label(target)),
@@ -56,8 +58,8 @@ export function useMigration(instance: Instance) {
     });
 
   const asCopy = (target: MigrationTarget) =>
-    run({
-      key: `migrate:${instance.id}`,
+    startBackgroundTask({
+      key,
       instanceId: instance.id,
       label: t("detail.migrate.copyTask", label(target)),
       doneLabel: t("detail.migrate.copyTaskDone", label(target)),

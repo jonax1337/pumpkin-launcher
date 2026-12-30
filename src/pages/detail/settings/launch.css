@@ -1,0 +1,13 @@
+@layer components {
+  .launch-caution { display: flex; gap: 10px; padding-top: 14px; font-weight: 550; color: var(--warn); }
+  .launch-caution .icon { flex: none; }
+  .launch-block { padding: 16px 0 4px; }
+  .launch-block > b { display: block; margin-bottom: 8px; font-weight: 650; }
+  .launch-pair { display: grid; grid-template-columns: 1fr 1fr 40px; gap: 4px 8px; margin-bottom: 8px; }
+  .launch-pair > .flag { grid-column: 1 / -1; }
+  .field.launch-command { width: 320px; }
+  .launch-variables { padding: 10px 0; overflow-wrap: anywhere; }
+  @container sheet (max-width: 680px) {
+    .field.launch-command { width: 260px; }
+  }
+}

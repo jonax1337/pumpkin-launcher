@@ -1,176 +1,170 @@
-import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
-import { useI18n, type TKey } from "@/i18n";
-import { PlayerNameField } from "@/components/PlayerNameField";
-import { startMsLogin } from "@/store/accountUi";
+import { useRef, type RefObject } from "react";
+import { useNavigate, useSearchParams } from "react-router";
+import { Screen, TOP } from "@/app/Screen";
+import { useAllAccounts } from "@/components/accounts/useAccounts";
+import { InstanceName } from "@/components/play/PlayBlock";
+import { Thumb } from "@/components/Thumb";
+import { useStepKeys } from "@/components/useStepKeys";
 import { importable, useForeignInstances } from "@/hooks/useImport";
+import { useVersions } from "@/hooks/useInstances";
+import { useOnline } from "@/hooks/useOnline";
 import { useStarterInstance } from "@/hooks/useStarterInstance";
+import { useI18n } from "@/i18n";
+import { Button, ChoiceGroup, Icon, TextButton, type IconName } from "@/ui";
+import { JAVA_EDITION_URL, openPage } from "@/lib/links";
 import { discoverUrl, newInstanceUrl } from "@/lib/routes";
-import { cn } from "@/lib/utils";
-import { Button, Choice, Glyph, Heading, Hint, Icon, Panel, Steps, useRoving, type IconName } from "@/ui";
-import type { GlyphName, GlyphPalette } from "@/pixel/icons";
-import { PixelScene } from "@/pixel/PixelScene";
-import { BrandMark } from "@/branding/Brand";
+import { FOREIGN_LAUNCHER_LABELS } from "@/lib/types";
+import type { Landscape } from "@/stage/landscapes";
+import type { StageSpec } from "@/stage/StageProvider";
+import { openAddOffline, startMsLogin } from "@/store/accountUi";
 import { useOfflineAllowed, useUsableAccount } from "@/store/offline";
-import { accountName, isValidPlayerName, useSettings } from "@/store/settings";
+import type { ActiveAccount } from "@/store/settings";
+import "./onboarding.css";
 
-/** Breite des Weiter-/Start-Knopfs: auf beiden Schritten gleich, damit er nicht springt. */
-const CTA_WIDTH = "w-[232px]";
+/** Platz der Anfänge am rechten Rand samt Abstand davor, wie `.welcome-starts` in onboarding.css. */
+const LIST_SPACE = 388 + 24;
+const STEP_KEYS = { ArrowDown: 1, ArrowUp: -1, ArrowRight: 1, ArrowLeft: -1 } as const;
 
-/** Karte vor der Szene: links am Rand, mittig; Innenabstand und Höhe schrumpfen in kleinen Fenstern. */
-const CARD = "onb-card absolute top-1/2 left-gut flex w-[min(540px,calc(calc(var(--vw1,1vw)*100)_-_32px))] -translate-y-1/2 flex-col p-[24px_28px_18px] [@media(max-height:700px)]:p-[18px_24px_14px]";
-/** Kopfzeile: Markenzeichen und Titel; das Markenzeichen schrumpft bei kleiner und weicht bei sehr kleiner Höhe (200 % Zoom). */
-const HEADING_ROW = "mb-3 flex items-center gap-3 [@media(max-height:700px)]:mb-2";
-const MARK = "[@media(max-height:700px)]:size-[52px] [@media(max-height:500px)]:hidden";
-const TITLE = "leading-[.95] [--hd-hero:36px] [@media(max-height:700px)]:[--hd-hero:30px] [@media(max-height:500px)]:mb-1 [@media(max-height:500px)]:[--hd-hero:var(--hd-dialog)]";
+/** Womit es losgeht: Entweder legt es eine Instanz an und spielt sie, oder es führt dorthin, wo man eine holt. */
+type Beginning = { id: string; landscape: Landscape; name: string; text: string; facts: string } & (
+  | { create: (landscape: Landscape) => Promise<void> }
+  | { action: string; icon: IconName; open: () => void }
+);
 
-type Start = "vanilla" | "faster" | "modpack" | "file" | "import";
+/** Der leere Sockel über dem Namen: erst nur Stein, mit der Wahl kommen Erde und Boden dazu. */
+function plinthStage(landscape: Landscape, who: RefObject<HTMLElement | null>, signingIn: boolean): StageSpec {
+  const floor = (height: number) => who.current?.getBoundingClientRect().top ?? height;
+  const size = (w: number, h: number) => Math.min(w * 0.56, (floor(h) - TOP) * 1.2) * (signingIn ? 1 : 0.86);
+  return {
+    model: landscape,
+    build: signingIn ? 1 : 3,
+    x: (w, h) => (signingIn ? w * 0.49 : Math.min(w * 0.49, w - LIST_SPACE - size(w, h) / 2)),
+    y: (w, h) => TOP + size(w, h) * 0.45,
+    size,
+  };
+}
 
-// Beschriftungen als Schlüssel; übersetzt wird beim Rendern, damit ein Sprachwechsel sofort greift.
-const STARTS: { id: Start; glyph: GlyphName; pal: GlyphPalette; title: TKey; text: TKey; cta: TKey; ctaIcon: IconName }[] = [
-  { id: "vanilla", glyph: "cube", pal: "steel", title: "components.onboarding.start.vanilla.title", text: "components.onboarding.start.vanilla.text", cta: "components.onboarding.ctaCreatePlay", ctaIcon: "play" },
-  { id: "faster", glyph: "rocket", pal: "gold", title: "components.onboarding.start.faster.title", text: "components.onboarding.start.faster.text", cta: "components.onboarding.ctaCreatePlay", ctaIcon: "play" },
-  { id: "modpack", glyph: "chest", pal: "violet", title: "components.onboarding.start.modpack.title", text: "components.onboarding.start.modpack.text", cta: "components.onboarding.start.modpack.cta", ctaIcon: "grid" },
-  { id: "file", glyph: "spool", pal: "teal", title: "components.onboarding.start.file.title", text: "components.onboarding.start.file.text", cta: "components.onboarding.start.file.cta", ctaIcon: "file" },
-  { id: "import", glyph: "compass", pal: "sand", title: "components.onboarding.importForeignNone", text: "components.onboarding.start.import.text", cta: "components.onboarding.start.import.cta", ctaIcon: "swap" },
-];
+/** Ohne Netz geht weder das Anmelden noch das Anlegen: ein Grund über dem Namen. */
+function Trouble({ children }: { children: React.ReactNode }) {
+  return <div className="status" data-tone="bad" role="alert"><Icon name="error" />{children}</div>;
+}
 
-/**
- * Erster Start ohne Instanz: zwei Schritte über der Szene. Name (oder Microsoft), dann womit es losgeht.
- * Mit Microsoft-Konto entfällt der Name: der zweite Schritt folgt der Anmeldung sofort.
- */
-export function Onboarding() {
+function SignIn() {
   const { t } = useI18n();
-  const active = useUsableAccount();
-  // Offizieller Build ohne Microsoft-Konto: nur die Anmeldung, kein Spielername (Backend: `offline_allowed`).
-  const offlineOk = useOfflineAllowed((s) => s.allowed);
-  const addAccount = useSettings((s) => s.addAccount);
-  const [nameDone, setNameDone] = useState(!!active);
-  const [name, setName] = useState(active?.kind === "offline" ? active.name : "");
-  const [start, setStart] = useState<Start>("faster");
-  const starter = useStarterInstance();
+  const online = useOnline();
+  const offlineAllowed = useOfflineAllowed((s) => s.allowed);
+  const who = useRef<HTMLElement>(null);
+  return (
+    <Screen layout="none" landscape="village" stage={plinthStage("village", who, true)}>
+      <section ref={who} className="who welcome">
+        {!online && <Trouble>{t("welcome.offlineSignIn")}</Trouble>}
+        <InstanceName>{t("welcome.who")}</InstanceName>
+        <div className="facts">{t(offlineAllowed ? "components.onboarding.msHintOfflineOk" : "welcome.needAccount")}</div>
+        <div className="acts">
+          <Button look="strong" icon="microsoft" onClick={() => void startMsLogin()}>{t("components.account.msLogin")}</Button>
+          <Button onClick={() => openPage(JAVA_EDITION_URL)}>{t("accounts.login.buy")}</Button>
+          {offlineAllowed && <Button look="bare" onClick={openAddOffline}>{t("welcome.playerName")}</Button>}
+        </div>
+      </section>
+    </Screen>
+  );
+}
+
+/** Übernahme aus anderen Launchern: nennt, was die Suche gefunden hat; ohne Fund wählt man den Ordner dort selbst. */
+function useLauncherBeginning() {
+  const { t } = useI18n();
+  const found = useForeignInstances().data?.filter(importable) ?? [];
+  const launchers = new Set(found.map((instance) => instance.launcher));
+  const launcher = launchers.size === 1 ? FOREIGN_LAUNCHER_LABELS[found[0].launcher].split(" / ")[0] : null;
+  return {
+    name: launcher ? t("welcome.launcher.name", { launcher }) : t("welcome.launcher.anyName"),
+    text: found.length ? t(found.length === 1 ? "welcome.launcher.found.one" : "welcome.launcher.found.other", { n: found.length }) : t("welcome.launcher.none"),
+    facts: launcher ? t("welcome.launcher.facts", { launcher }) : t("welcome.launcher.anyFacts"),
+  };
+}
+
+function useBeginnings(latestRelease: string | undefined, starter: ReturnType<typeof useStarterInstance>): Beginning[] {
+  const { t } = useI18n();
   const navigate = useNavigate();
-  const microsoft = active?.kind === "microsoft";
-  const step = nameDone || microsoft ? 2 : 1;
-  const nameOk = isValidPlayerName(name);
-  const choice = STARTS.find((s) => s.id === start)!;
-  // Pfeiltasten in der Startwahl: Auswahl folgt dem Fokus, ein Tab-Stopp.
-  const roveStarts = useRoving<HTMLDivElement>("xy");
-  // Wer schon einen anderen Launcher nutzt, übernimmt seine Instanzen statt neu anzufangen.
-  const foreign = useForeignInstances(step === 2).data?.filter(importable).length ?? 0;
+  const launcher = useLauncherBeginning();
+  return [
+    { id: "faster", landscape: "village", name: t("components.onboarding.start.faster.title"), text: t("welcome.faster.text"), facts: t("welcome.faster.facts"), create: starter.faster },
+    { id: "vanilla", landscape: "snow", name: t("welcome.vanilla.title"), text: t("welcome.vanilla.text"), facts: latestRelease ? `Minecraft ${latestRelease}` : "Minecraft", create: starter.vanilla },
+    {
+      id: "modpack", landscape: "jungle", name: t("welcome.modpack.title"), text: t("welcome.modpack.text"), facts: t("welcome.modpack.facts"),
+      action: t("components.onboarding.start.modpack.cta"), icon: "discover", open: () => void navigate(discoverUrl({ tab: "modpack" })),
+    },
+    {
+      id: "file", landscape: "factory", name: t("welcome.file.title"), text: t("welcome.file.text"), facts: t("welcome.file.facts"),
+      action: t("welcome.file.action"), icon: "file", open: () => void navigate(newInstanceUrl({ type: "file", path: "" })),
+    },
+    { id: "launcher", landscape: "islands", ...launcher, action: t("welcome.launcher.action"), icon: "import", open: () => void navigate(newInstanceUrl({ type: "import" })) },
+  ];
+}
 
-  function next(e: FormEvent) {
-    e.preventDefault();
-    if (!offlineOk || !nameOk) return;
-    if (name !== accountName(active)) addAccount(name);
-    setNameDone(true);
-  }
+function Beginnings({ account }: { account: ActiveAccount }) {
+  const { t } = useI18n();
+  const online = useOnline();
+  const versions = useVersions();
+  const starter = useStarterInstance();
+  const latestRelease = versions.data?.find((version) => version.type === "release")?.id;
+  const beginnings = useBeginnings(latestRelease, starter);
+  const [params, setParams] = useSearchParams();
+  const chosen = beginnings.find((beginning) => beginning.id === params.get("start")) ?? beginnings[0];
+  const choose = (id: string) => setParams({ start: id }, { replace: true });
+  const who = useRef<HTMLElement>(null);
 
-  // Datei und Import öffnen den Dialog der Bibliothek, nicht einen eigenen: das Onboarding verschwindet mit der ersten Instanz
-  function go() {
-    switch (start) {
-      case "vanilla":
-        return void starter.vanilla();
-      case "faster":
-        return void starter.faster();
-      case "modpack":
-        return navigate(discoverUrl());
-      case "file":
-        return navigate(newInstanceUrl({ type: "file", path: "" }));
-      case "import":
-        return navigate(newInstanceUrl({ type: "import" }));
-    }
-  }
-
-  const importTitle = foreign
-    ? t(foreign === 1 ? "components.onboarding.importForeign.one" : "components.onboarding.importForeign.other", { n: foreign })
-    : null;
-  const createsHere = start === "vanilla" || start === "faster";
-
-  const steps = <Steps current={step} total={2} label={t("components.onboarding.stepOf", { step })} className="mb-4 [@media(max-height:700px)]:mb-2.5" />;
+  useStepKeys(STEP_KEYS, (by) => {
+    if (starter.busy) return false;
+    const next = beginnings[(beginnings.indexOf(chosen) + by + beginnings.length) % beginnings.length];
+    choose(next.id);
+    document.getElementById(`start-${next.id}`)?.focus();
+    return true;
+  });
 
   return (
-    <div className="onb">
-      <PixelScene bio="forest" seed={12} mode="hero" className="scene" />
-      <div className="shade-onb" />
-      {/* Kein Modal: die Fensterleiste bleibt bedienbar, deshalb eine benannte Region */}
-      <Panel
-        as="section"
-        level="raised"
-        className={cn(CARD, step === 1 ? "h-auto max-h-[min(620px,calc(calc(var(--vh1,1vh)*100)_-_var(--bar)_-_32px))]" : "h-[min(620px,calc(calc(var(--vh1,1vh)*100)_-_var(--bar)_-_32px))]")}
-        aria-labelledby="onb-t"
-      >
-        {step === 1 ? (
-          <form onSubmit={next} className="onb-form">
-            {steps}
-            <div className={HEADING_ROW}>
-              <BrandMark size={96} className={MARK} />
-              <Heading level="hero" id="onb-t" className={TITLE}>{t("components.onboarding.welcome")}</Heading>
-            </div>
-            <p>{offlineOk ? t("components.account.askName") : t("components.account.msLoginPrompt")}</p>
-            <div className="ob flex-initial">
-              {offlineOk && <PlayerNameField value={name} onChange={setName} help={t("components.playerName.helpShort")} />}
-              {offlineOk && <div className="or">{t("components.common.or")}</div>}
-              <Button icon="microsoft" variant={offlineOk ? undefined : "primary"} className="w-full" onClick={() => void startMsLogin()}>{t("components.account.msLogin")}</Button>
-              <Hint>
-                {offlineOk ? t("components.onboarding.msHintOfflineOk") : t("components.onboarding.msHintRequired")}
-              </Hint>
-            </div>
-            <div className="of">
-              <span className="help">{t("components.onboarding.stepOf", { step: 1 })}</span>
-              <Button type="submit" variant="primary" size="l" className={CTA_WIDTH} iconEnd="chev-right" disabled={!offlineOk || !nameOk}>
-                {t("common.next")}
-              </Button>
-            </div>
-          </form>
-        ) : (
-          <>
-            {steps}
-            <div className={HEADING_ROW}>
-              <BrandMark size={96} className={MARK} />
-              <Heading level="hero" id="onb-t" className={TITLE}>{t("components.onboarding.pickStart")}</Heading>
-            </div>
-            <p>{t("components.onboarding.moreLater")}</p>
-            <div className="ob">
-              <div className="flex flex-col gap-1.5 [@media(max-height:700px)]:gap-1" role="radiogroup" aria-label={t("components.onboarding.startGroup")} onKeyDown={roveStarts}>
-                {STARTS.map((s) => (
-                  <Choice
-                    key={s.id}
-                    role="radio"
-                    media={<Glyph name={s.glyph} pal={s.pal} box={40} />}
-                    title={s.id === "import" && importTitle ? importTitle : t(s.title)}
-                    sub={t(s.text)}
-                    trail={start === s.id ? <Icon name="check" /> : undefined}
-                    selected={start === s.id}
-                    tabIndex={start === s.id ? 0 : -1}
-                    className="[@media(max-height:700px)]:h-[52px]"
-                    disabled={starter.busy}
-                    onClick={() => setStart(s.id)}
-                  />
-                ))}
-              </div>
-            </div>
-            <div className="of">
-              {microsoft ? (
-                <span className="help">{t("components.account.loggedInAs", { name: accountName(active) })}</span>
-              ) : (
-                <Button variant="ghost" onClick={() => setNameDone(false)} disabled={starter.busy}>{t("common.back")}</Button>
-              )}
-              {/* Symbol links wie bei allen Knöpfen; beim Anlegen die Sanduhr */}
-              <Button
-                variant="primary"
-                size="l"
-                icon={starter.busy ? "hourglass" : choice.ctaIcon}
-                className={CTA_WIDTH}
-                disabled={starter.busy || (createsHere && !starter.ready)}
-                onClick={go}
-              >
-                {starter.busy ? t("components.newInstance.creating") : t(choice.cta)}
-              </Button>
-            </div>
-          </>
+    <Screen layout="none" landscape={chosen.landscape} stage={plinthStage(chosen.landscape, who, false)}>
+      <section ref={who} className="who welcome">
+        {"create" in chosen && !online && <Trouble>{t("welcome.offlineCreate")}</Trouble>}
+        {"create" in chosen && online && versions.isError && (
+          <Trouble>{t("welcome.versionsError")} <TextButton onClick={() => void versions.refetch()}>{t("common.retry")}</TextButton></Trouble>
         )}
-      </Panel>
-    </div>
+        <InstanceName>{t("welcome.pickStart")}</InstanceName>
+        <div className="facts">
+          <span>{chosen.facts}</span>
+          {account.kind === "offline" && <TextButton onClick={openAddOffline}>{t("welcome.otherName")}</TextButton>}
+        </div>
+        <div className="acts">
+          {"create" in chosen ? (
+            <button type="button" className="play" data-main-play="" data-look={starter.busy ? "wait" : undefined} disabled={starter.busy || !starter.ready} onClick={() => void chosen.create(chosen.landscape)}>
+              <Icon name="play" size={30} />
+              <span>{t(starter.busy ? "components.newInstance.creating" : "components.onboarding.ctaCreatePlay")}</span>
+            </button>
+          ) : (
+            <Button look="strong" icon={chosen.icon} disabled={starter.busy} onClick={chosen.open}>{chosen.action}</Button>
+          )}
+        </div>
+      </section>
+      <ChoiceGroup label={t("welcome.pickStart")} className="welcome-starts">
+        {beginnings.map((beginning) => (
+          <button
+            key={beginning.id} id={`start-${beginning.id}`} type="button" role="radio" aria-checked={beginning === chosen}
+            tabIndex={beginning === chosen ? 0 : -1} disabled={starter.busy} onClick={() => choose(beginning.id)}
+          >
+            <Thumb landscape={beginning.landscape} className="welcome-thumb" />
+            <span className="min-w-0"><b>{beginning.name}</b><small>{beginning.text}</small></span>
+            {beginning === chosen && <Icon name="check" />}
+          </button>
+        ))}
+      </ChoiceGroup>
+    </Screen>
   );
+}
+
+/** Erster Start ohne Instanz: erst wer spielt, dann womit es losgeht; jede Antwort legt dem Sockel eine Schicht dazu. */
+export function Onboarding() {
+  const account = useUsableAccount();
+  // Fragt mit den Konten auch ab, ob Spielernamen erlaubt sind; sonst tut das nur das Kontomenü.
+  useAllAccounts();
+  return account ? <Beginnings account={account} /> : <SignIn />;
 }

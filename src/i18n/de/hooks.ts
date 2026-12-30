@@ -28,13 +28,6 @@ export const hooks = {
   "hooks.game.exitedPlayed": "Minecraft beendet. Gespielt: {duration}",
   "hooks.game.exitedWithCode": "{name} wurde unerwartet beendet (Code {code})",
   "hooks.game.crashed": "{name} ist abgestürzt",
-  "hooks.game.crashReportHint": "Im Absturzbericht steht meist, welche Mod schuld ist.",
-  "hooks.game.logHint": "Das Protokoll zeigt, was zuletzt passiert ist.",
-
-  "hooks.screenshot.trashed.one": "Screenshot in den Papierkorb gelegt",
-  "hooks.screenshot.trashed.other": "{count} Screenshots in den Papierkorb gelegt",
-  "hooks.screenshot.copied": "Screenshot in die Zwischenablage kopiert",
-  "hooks.screenshot.copyFailed": "Der Screenshot ließ sich nicht kopieren.",
 
   "hooks.skin.inLibrary": "„{name}“ liegt jetzt in deiner Bibliothek",
   "hooks.skin.nowWearing": "Du trägst jetzt „{name}“",
@@ -43,7 +36,6 @@ export const hooks = {
   "hooks.skin.capeRemoved": "Umhang abgelegt",
 
   "hooks.support.linkCopied": "Link kopiert",
-  "hooks.support.logShared": "Log geteilt",
   "hooks.support.debugCopied": "Debug-Info kopiert",
   "hooks.support.debugHint": "Füge sie in deinen Fehlerbericht ein.",
 
@@ -60,7 +52,7 @@ export const hooks = {
   "hooks.world.backupTaskDone": "„{name}“ gesichert",
   "hooks.world.deleteTask": "„{name}“ löschen",
   "hooks.world.deleteTaskDone": "„{name}“ gelöscht",
-  "hooks.world.deletedHint": "„{name}“ gelöscht. Die Sicherung davon findest du unter „Sicherungen“.",
+  "hooks.world.deletedHint": "„{name}“ gelöscht. Die Sicherung davon findest du unter „Alle Sicherungen“.",
   "hooks.world.restoreTask": "„{name}“ wiederherstellen",
   "hooks.world.restoreTaskDone": "„{name}“ wiederhergestellt",
   "hooks.world.restored": "„{name}“ ist wieder da",

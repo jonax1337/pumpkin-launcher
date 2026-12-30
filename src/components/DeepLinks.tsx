@@ -1,22 +1,23 @@
 import { useI18n } from "@/i18n";
 import { useDeepLinkRequests } from "@/hooks/useDeepLinkRequests";
 import { usePlay } from "@/hooks/usePlay";
-import { closeLaunchAsk, useLaunchAsks } from "@/store/launchAsks";
-import { Dialog, DialogActions } from "@/ui";
+import { Button, Dialog, DialogClose } from "@/ui";
+import { closeLaunchAsk, useLaunchAsks, type LaunchAsk } from "@/store/launchAsks";
 
 /** Links von außen ausführen (`useDeepLinkRequests`) und die Rückfrage zeigen, bevor einer von ihnen ein Spiel startet. */
 export function DeepLinks() {
   useDeepLinkRequests();
-  return <LaunchAskDialog />;
+  const ask = useLaunchAsks((state) => state.queue[0]);
+  // Je Anfrage ein neuer Dialog: Bei der nächsten steht der Fokus wieder auf „Abbrechen“.
+  return <LaunchAskDialog key={ask ? `${ask.instance.id} ${JSON.stringify(ask.quickPlay)}` : ""} ask={ask} />;
 }
 
 /**
  * „<Name> starten?“: Ein Link aus dem Netz startet nie von selbst, auch ein handgeschriebener `pumpkin://launch/<id>` nicht.
  * „Abbrechen“ hat den Startfokus, damit ein Enter, das gerade im anderen Fenster gedrückt wird, nichts startet.
  */
-function LaunchAskDialog() {
+function LaunchAskDialog({ ask }: { ask: LaunchAsk | undefined }) {
   const { t } = useI18n();
-  const ask = useLaunchAsks((state) => state.queue[0]);
   const play = usePlay();
   const target = ask?.quickPlay;
   const note = target && (target.type === "world"
@@ -32,17 +33,17 @@ function LaunchAskDialog() {
       open={!!ask}
       onOpenChange={(open) => !open && closeLaunchAsk()}
       title={ask ? t("deepLinks.launch.title", { name: ask.instance.name }) : ""}
-      size="s"
+      width={440}
       role="alertdialog"
       footer={
-        <DialogActions
-          cancel={{ label: t("common.cancel"), autoFocus: true }}
-          confirm={{ label: t("deepLinks.launch.confirm"), icon: "play", className: "w-[130px]", onClick: confirm }}
-        />
+        <>
+          <DialogClose autoFocus>{t("common.cancel")}</DialogClose>
+          <Button look="strong" icon="play" onClick={confirm}>{t("deepLinks.launch.confirm")}</Button>
+        </>
       }
     >
       <p>{t("deepLinks.launch.text")}</p>
-      {note && <p className="dl-note">{note}</p>}
+      {note && <p className="sub mt-2">{note}</p>}
     </Dialog>
   );
 }

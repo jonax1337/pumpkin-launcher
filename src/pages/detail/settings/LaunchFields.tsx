@@ -1,25 +1,24 @@
-import { useState } from "react";
-import { Button, ChipButton, FormRow, Hint, IconButton, Input } from "@/ui";
+import { useState, type ReactNode } from "react";
+import { EnvFields } from "@/components/EnvFields";
 import { useCommitOnUnmount } from "@/hooks/useCommitOnUnmount";
 import { useLatest } from "@/hooks/useLatest";
 import { useI18n, type TKey } from "@/i18n";
+import { Button, Icon, Option, TextField } from "@/ui";
 import {
-  envNameProblem,
+  envRowProblem,
   isPresetOn,
   MAX_COMMAND_LENGTH,
-  MAX_ENV_NAME_LENGTH,
-  MAX_ENV_VALUE_LENGTH,
-  MAX_ENV_VARS,
   PRE_LAUNCH_TIMEOUT_SECONDS,
   presetsFor,
   sameLaunch,
   settleLaunch,
   togglePreset,
-  type EnvNameProblem,
   type LaunchPresetId,
 } from "@/lib/launchSettings";
 import { platform } from "@/lib/platform";
-import type { EnvVar, LaunchSettings } from "@/lib/types";
+import type { LaunchSettings } from "@/lib/types";
+import { useSettings } from "@/store/settings";
+import "./launch.css";
 
 const PRESET_KEYS: Record<LaunchPresetId, TKey> = {
   gamemode: "launchSettings.preset.gamemode",
@@ -28,25 +27,28 @@ const PRESET_KEYS: Record<LaunchPresetId, TKey> = {
   amd: "launchSettings.preset.amd",
 };
 
-const NAME_PROBLEM_KEYS: Record<EnvNameProblem, TKey> = {
-  invalid: "launchSettings.env.nameInvalid",
-  reserved: "launchSettings.env.nameReserved",
-};
+type Command = "wrapper" | "preLaunch" | "postExit";
+
+const COMMANDS: { key: Command; label: TKey; hint: TKey; example: string }[] = [
+  { key: "wrapper", label: "instanceSettings.env.wrapper", hint: "instanceSettings.env.wrapperHint", example: platform === "linux" ? "gamemoderun" : "prime-run" },
+  { key: "preLaunch", label: "instanceSettings.env.before", hint: "instanceSettings.env.beforeHint", example: platform === "windows" ? "C:\\Tools\\sync.cmd" : "~/sync.sh" },
+  { key: "postExit", label: "instanceSettings.env.after", hint: "instanceSettings.env.afterHint", example: platform === "windows" ? "C:\\Tools\\backup.cmd" : "~/backup.sh" },
+];
 
 /**
- * Umgebungsvariablen, Wrapper und Befehle vor dem Start und nach dem Ende, als Zeilen eines Formulars: für eine Instanz
- * (`scope="instance"`) und für die Standards des Launchers (`scope="launcher"`). `onCommit` bekommt den neuen Stand beim
- * Verlassen eines Felds, beim Verlassen der Seite und bei jedem Klick auf eine Vorgabe oder „Entfernen“.
+ * Umgebungsvariablen, Wrapper und Befehle vor dem Start und nach dem Ende einer Instanz; wo sie leer sind, gelten die des
+ * Launchers. `onCommit` bekommt den neuen Stand beim Verlassen eines Felds, beim Verlassen der Seite und bei jedem Klick auf
+ * eine Vorgabe oder „Entfernen“. `children` steht zwischen Variablen und Befehlen.
  */
-export function LaunchFields({ scope, value, disabled = false, onCommit }: {
-  scope: "instance" | "launcher";
+export function LaunchFields({ value, disabled = false, onCommit, children }: {
   value: LaunchSettings;
   disabled?: boolean;
   onCommit: (next: LaunchSettings) => void;
+  children?: ReactNode;
 }) {
   const { t } = useI18n();
+  const inherited = useSettings((s) => s.launch);
   const [draft, setDraft] = useState(value);
-  const [focusRow, setFocusRow] = useState<number | null>(null);
   // Ändert sich der gespeicherte Stand von außen (etwa „Zurücksetzen“), zeigt das Formular ihn; die eigene Eingabe, die
   // gleich gespeichert wird, lässt der Abgleich in Ruhe.
   const [synced, setSynced] = useState(value);
@@ -55,13 +57,16 @@ export function LaunchFields({ scope, value, disabled = false, onCommit }: {
     if (!sameLaunch(value, settleLaunch(draft))) setDraft(value);
   }
   const saved = useLatest(value);
-  const problems = draft.env.map((row) => envNameProblem(row.name.trim()));
 
-  /** Ein Name, den das Backend ablehnt, wird nicht abgeschickt; der Hinweis steht schon im Formular. */
+  /** Was das Backend ablehnen würde, wird nicht abgeschickt; der Grund steht schon an der Zeile. */
   function commit(next: LaunchSettings) {
+    // Eine Zeile ohne Namen ist noch nicht fertig und bleibt nur draußen; sie hält den Rest nicht auf.
+    const refused = next.env.some((_, at) => {
+      const problem = envRowProblem(next.env, at, platform);
+      return problem !== null && problem !== "unnamed";
+    });
     const settled = settleLaunch(next);
-    const refusedByBackend = settled.env.some((row) => envNameProblem(row.name) !== null);
-    if (!refusedByBackend && !sameLaunch(settled, saved.current)) onCommit(settled);
+    if (!refused && !sameLaunch(settled, saved.current)) onCommit(settled);
   }
 
   function replace(next: LaunchSettings) {
@@ -69,112 +74,61 @@ export function LaunchFields({ scope, value, disabled = false, onCommit }: {
     commit(next);
   }
 
-  function changeRow(index: number, patch: Partial<EnvVar>) {
-    setDraft({ ...draft, env: draft.env.map((row, at) => (at === index ? { ...row, ...patch } : row)) });
-  }
-
-  function addRow() {
-    setFocusRow(draft.env.length);
-    setDraft({ ...draft, env: [...draft.env, { name: "", value: "" }] });
-  }
-
   useCommitOnUnmount(() => commit(draft));
 
   const presets = presetsFor(platform);
-  const id = (field: string) => `${scope}-launch-${field}`;
   return (
-    <>
+    <div className="launch">
+      <p className="launch-caution"><Icon name="warn" size={20} /><span>{t("instanceSettings.env.caution")}</span></p>
       {presets.length > 0 && (
-        <FormRow label={t("launchSettings.presets.label")} hint={t("launchSettings.presets.hint")} group="group">
-          <div className="st-chips">
-            {presets.map((preset) => (
-              <ChipButton key={preset} pressed={isPresetOn(draft, preset)} disabled={disabled} onClick={() => replace(togglePreset(settleLaunch(draft), preset))}>
-                {t(PRESET_KEYS[preset])}
-              </ChipButton>
-            ))}
+        <div className="launch-block">
+          <b>{t("launchSettings.presets.label")}</b>
+          <div className="flex flex-wrap gap-2">
+            {presets.map((preset) => {
+              const on = isPresetOn(draft, preset);
+              return (
+                <Button key={preset} aria-pressed={on} icon={on ? "check" : undefined} disabled={disabled} onClick={() => replace(togglePreset(settleLaunch(draft), preset))}>
+                  {t(PRESET_KEYS[preset])}
+                </Button>
+              );
+            })}
           </div>
-        </FormRow>
+          <p className="sub mt-1.5">{t("launchSettings.presets.hint")}</p>
+        </div>
       )}
-      <FormRow
-        label={t("launchSettings.env.label")}
-        hint={t("launchSettings.env.hint", { max: MAX_ENV_VARS })}
-        aside={t(scope === "instance" ? "launchSettings.scope.instance" : "launchSettings.scope.launcher")}
-        group="group"
-      >
-        {draft.env.map((row, index) => (
-          <div key={index} className="st-env-row">
-            <Input
-              className="w-60"
-              aria-label={t("launchSettings.env.name")}
-              aria-invalid={problems[index] !== null || undefined}
-              placeholder="NAME"
-              maxLength={MAX_ENV_NAME_LENGTH}
-              value={row.name}
-              disabled={disabled}
-              autoFocus={focusRow === index}
-              onChange={(e) => changeRow(index, { name: e.target.value })}
-              onBlur={() => commit(draft)}
-            />
-            <Input
-              aria-label={t("launchSettings.env.value")}
-              placeholder="value"
-              maxLength={MAX_ENV_VALUE_LENGTH}
-              value={row.value}
-              disabled={disabled}
-              onChange={(e) => changeRow(index, { value: e.target.value })}
-              onBlur={() => commit(draft)}
-            />
-            <IconButton
-              icon="trash"
-              size="s"
-              label={row.name.trim() ? t("launchSettings.env.remove", { name: row.name.trim() }) : t("launchSettings.env.removeEmpty")}
-              disabled={disabled}
-              onClick={() => replace({ ...draft, env: draft.env.filter((_, at) => at !== index) })}
-            />
-          </div>
-        ))}
-        {[...new Set(problems)].map((problem) => problem && <Hint key={problem} tone="bad" live className="st-hint-gap">{t(NAME_PROBLEM_KEYS[problem])}</Hint>)}
-        <Button icon="plus" size="s" disabled={disabled || draft.env.length >= MAX_ENV_VARS} onClick={addRow}>
-          {t("launchSettings.env.add")}
-        </Button>
-      </FormRow>
-      <FormRow label={t("launchSettings.wrapper.label")} htmlFor={id("wrapper")} hint={t("launchSettings.wrapper.hint")}>
-        <Input
-          id={id("wrapper")}
-          placeholder="gamemoderun"
-          maxLength={MAX_COMMAND_LENGTH}
-          value={draft.wrapper}
+      <div className="launch-block">
+        <b>{t("launchSettings.env.label")}</b>
+        {!draft.env.length && inherited.env.length > 0 && (
+          <p className="sub mb-2">{t("instanceSettings.env.inherited", { names: inherited.env.map((row) => row.name).join(", ") })}</p>
+        )}
+        <EnvFields
+          env={draft.env}
           disabled={disabled}
-          onChange={(e) => setDraft({ ...draft, wrapper: e.target.value })}
+          rowClassName="launch-pair"
+          namePlaceholder="NAME"
+          valuePlaceholder={t("instanceSettings.env.value")}
+          addLabel={t("launchSettings.env.add")}
+          onChange={(env) => setDraft({ ...draft, env })}
+          onRemove={(env) => replace({ ...draft, env })}
           onBlur={() => commit(draft)}
         />
-      </FormRow>
-      <FormRow
-        label={t("launchSettings.preLaunch.label")}
-        htmlFor={id("pre-launch")}
-        hint={t("launchSettings.preLaunch.hint", { seconds: PRE_LAUNCH_TIMEOUT_SECONDS })}
-      >
-        <Input
-          id={id("pre-launch")}
-          maxLength={MAX_COMMAND_LENGTH}
-          value={draft.preLaunch}
-          disabled={disabled}
-          onChange={(e) => setDraft({ ...draft, preLaunch: e.target.value })}
-          onBlur={() => commit(draft)}
-        />
-        <Hint tone="warn" className="st-hint">{t("launchSettings.preLaunch.consent")}</Hint>
-      </FormRow>
-      <FormRow label={t("launchSettings.postExit.label")} htmlFor={id("post-exit")} hint={t("launchSettings.postExit.hint")}>
-        <Input
-          id={id("post-exit")}
-          maxLength={MAX_COMMAND_LENGTH}
-          value={draft.postExit}
-          disabled={disabled}
-          onChange={(e) => setDraft({ ...draft, postExit: e.target.value })}
-          onBlur={() => commit(draft)}
-        />
-        <Hint className="st-hint">{t("launchSettings.hooks.variables")}</Hint>
-      </FormRow>
-    </>
+      </div>
+      {children}
+      {COMMANDS.map(({ key, label, hint, example }) => (
+        <Option key={key} label={t(label)} hint={t(hint, { seconds: PRE_LAUNCH_TIMEOUT_SECONDS })}>
+          <TextField
+            className="launch-command"
+            aria-label={t(label)}
+            placeholder={inherited[key] ? t("instanceSettings.asLauncherValue", { value: inherited[key] }) : t("instanceSettings.env.example", { example })}
+            maxLength={MAX_COMMAND_LENGTH}
+            value={draft[key]}
+            disabled={disabled}
+            onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+            onBlur={() => commit(draft)}
+          />
+        </Option>
+      ))}
+      <p className="sub launch-variables">{t("launchSettings.hooks.variables")}</p>
+    </div>
   );
 }

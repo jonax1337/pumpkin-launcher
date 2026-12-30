@@ -1,0 +1,6 @@
+/* Zeilen der Kürzel-Übersicht: flacher als die Listenzeile, die letzte ohne Linie. */
+@layer components {
+  .shortcuts-row { min-height: 46px; padding: 6px 0; }
+  .shortcuts-row:last-child { border-bottom: 0; }
+  .shortcuts-row dd { margin: 0; font-weight: 700; white-space: nowrap; }
+}

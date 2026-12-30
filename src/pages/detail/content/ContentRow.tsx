@@ -1,248 +1,111 @@
-import { Fragment } from "react";
+import { memo } from "react";
 import { useI18n } from "@/i18n";
-import { Button, Cell, Checkbox, Chip, GhostRow, ListRow, ProjectIcon, RowTitle, Tip, TipLine, TipTitle, TileRow, type IconName } from "@/ui";
-import { TYPE_ONE_KEYS } from "@/lib/catalog";
-import { formatDate, formatSize } from "@/lib/format";
-import { SourceTag } from "@/components/catalog/SourceTag";
-import type { Mod } from "@/lib/types";
-import { KindTile } from "../KindTile";
-import { useContentModel } from "./ContentModel";
-import { EnabledCell, MoreMenu, UpdateCell } from "./RowCells";
-import type { Ghost, Row, Warn } from "./types";
+import { ContextMenu, Flag, Icon, IconButton, Menu, Progress, Row, Switch, Tip } from "@/ui";
+import { formatSize } from "@/lib/format";
+import { ContentIcon } from "./ContentIcon";
+import type { ContentEntry, Warn } from "./types";
+import type { ContentModel } from "./useInstanceContent";
+
+type RowProps = {
+  model: ContentModel;
+  entry: ContentEntry;
+  picked: boolean;
+  onPick: (id: string, on: boolean) => void;
+  /** Zeigt die Dateigröße, wenn die Liste nach ihr sortiert ist. */
+  showSize: boolean;
+};
 
 /**
- * Unter 720 px zweizeilig: oben der Name über die ganze Breite, darunter Hinweis, Update, Schalter und Menü; Auswahl und Bild
- * stehen links über beide Zeilen. Die Spalten setzt ContentList an der Liste, die Zeile legt hier ihr eigenes Raster darüber.
+ * Alles, was eine Zeile vom Modell liest, als Liste einfacher Werte. Ändert sich keiner, rendert sie nicht neu: bei Hunderten
+ * Inhalten kostet ein Tastendruck in der Suche oder ein Haken so nur die betroffenen Zeilen. Liest eine Zeile etwas Neues,
+ * gehört es hierher. Handlungen fehlen mit Absicht, sie haben eine feste Identität (`useInstanceContent`).
  */
-const NARROW = {
-  row: "le-720:grid-cols-[28px_40px_minmax(0,1fr)_auto_auto_36px] le-720:gap-y-0.5 le-720:py-1.5",
-  pick: "le-720:row-[1/3]",
-  title: "le-720:[grid-area:1/3/2/-1]",
-  warn: "le-720:[grid-area:2/3]",
-  update: "le-720:[grid-area:2/-4]",
-  enabled: "le-720:[grid-area:2/-3]",
-  more: "le-720:[grid-area:2/-2]",
-} as const;
-/** Abhängiger Inhalt: Name eingerückt, Winkel zur Zeile darüber. */
-const DEP_TITLE = "relative pl-[22px] before:absolute before:-top-1.5 before:left-1.5 before:h-[18px] before:w-2.5 before:content-[''] before:[box-shadow:inset_var(--px)_calc(var(--px)*-1)_0_var(--line-2)]";
-
-/** Symbol je Art, solange das Projekt kein eigenes Bild hat. */
-const KIND_ICONS = { mod: "mod", resourcepack: "resourcepack", shader: "shader" } as const satisfies Record<Mod["kind"], IconName>;
-
-function ContentIcon({ mod, url, box, className }: { mod: Mod; url: string | null | undefined; box?: 40 | 52; className?: string }) {
-  return <KindTile url={url} seed={mod.id} icon={KIND_ICONS[mod.kind]} box={box} className={className} />;
+function signature({ model, entry: { mod, owners }, picked, showSize }: RowProps): unknown[] {
+  const updating = model.isUpdating(mod);
+  return [
+    mod, owners.join("\n"), picked, showSize && model.sizeOf(mod), model.titleOf(mod), model.iconOf(mod), model.descriptionOf(mod),
+    model.isOn(mod), model.canSwitch(mod), model.locked, model.jobRunning, model.updateFor.get(mod.id), updating, updating && model.updatePercent,
+    model.packs.isIncompatible(mod), ...model.warnsOf(mod).map((w) => `${w.text}|${w.detail}|${w.actionLabel}`),
+  ];
 }
 
-/** Tooltip der Zeile: Name, Art und Version, wer den Inhalt braucht, Update, Hinweise, Beschreibung. */
-function RowTip({ row, warns }: { row: Row; warns: Warn[] }) {
+function sameRow(before: RowProps, after: RowProps) {
+  const [a, b] = [signature(before), signature(after)];
+  return a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
+}
+
+/** Leise Angaben hinter der Version: wessen Abhängigkeit, festgehalten, woher. */
+function useNotes({ model, entry: { mod, owners }, showSize }: RowProps) {
   const { t } = useI18n();
-  const model = useContentModel();
-  const { mod } = row;
+  const size = model.sizeOf(mod);
+  return [
+    mod.version,
+    owners.length > 0 && t("build.row.for", { names: owners.join(", ") }),
+    mod.pinned && t("build.row.pinned"),
+    model.instance.modpack && !mod.packManaged && !owners.length && mod.source.type !== "local" && t("build.row.own"),
+    mod.source.type === "local" && t("build.row.file"),
+    showSize && size !== undefined && formatSize(size),
+  ].filter((note): note is string => !!note);
+}
+
+/** Was ein Hinweis genauer sagt. */
+const detailOf = (warn: Warn) => warn.detail ?? warn.text;
+
+/** Der erste Hinweis, weitere als Zahl; genauer im Tooltip und beim Menüknopf. */
+function WarnText({ warns }: { warns: Warn[] }) {
+  const { t } = useI18n();
+  return (
+    <Tip label={warns.map((warn, i) => <p key={i}>{detailOf(warn)}</p>)}>
+      <span className="content-warn">
+        <Flag tone="warn" icon="warn"><span className="ell">{warns[0].text}</span>{warns.length > 1 && t("build.row.moreWarnings", { n: warns.length - 1 })}</Flag>
+      </span>
+    </Tip>
+  );
+}
+
+function UpdateButton({ model, entry: { mod } }: RowProps) {
+  const { t } = useI18n();
+  if (model.isUpdating(mod)) return <Progress value={model.updatePercent} label={t("detail.content.updating")} />;
   const update = model.updateFor.get(mod.id);
-  const description = model.descriptionOf(mod);
+  if (!update) return null;
   return (
-    <>
-      <TipTitle>{model.titleOf(mod)}</TipTitle>
-      <TipLine>
-        {t(TYPE_ONE_KEYS[mod.kind])} · {t("common.version")} {mod.version}
-        {mod.enabled ? "" : ` · ${t("detail.content.turnedOffInline")}`}
-      </TipLine>
-      {row.owners.length > 0 && <TipLine>{t("detail.content.requiredBy", { names: row.owners.join(", ") })}</TipLine>}
-      {mod.packManaged && <TipLine>{t("detail.content.packManagedTip")}</TipLine>}
-      {update && <TipLine tone="update">{t("detail.content.updateAvailable", { version: update.versionNumber })}</TipLine>}
-      {warns.map((w) => <TipLine key={w.text} tone="bad">{w.detail ?? w.text}</TipLine>)}
-      {description && <TipLine tone="desc">{description}</TipLine>}
-    </>
+    <button
+      type="button" className="up" disabled={model.locked || model.jobRunning}
+      title={mod.packManaged ? `${update.versionNumber}\n${t("detail.content.packManagedTip")}` : update.versionNumber}
+      aria-label={t("detail.content.updateTo", { name: model.titleOf(mod), version: update.versionNumber })} onClick={() => model.runUpdates([mod.id])}
+    >
+      <Icon name="update" size={16} /><span className="ell">{update.versionNumber}</span>
+    </button>
   );
 }
 
-/** Die Sätze als ein Text; ein Satz, der schon auf „.“ endet, bekommt keinen zweiten Punkt. */
-const joinSentences = (parts: (string | false | undefined)[]) =>
-  parts.filter((part): part is string => !!part).map((sentence) => sentence.replace(/\.+$/, "")).join(". ");
-
-/**
- * Was sonst nur im Tooltip steht, als Text für Screenreader (der Menüknopf der Zeile verweist darauf per aria-describedby).
- * Der lange Pack-Hinweis fehlt hier: er würde in jeder Zeile eines Packs vorgelesen.
- */
-function useReaderDescription(row: Row, warns: Warn[]) {
+/** Ein Inhalt: Bild (wählt ihn aus), Name, Version oder Hinweis, Menü, was zu tun ist, Schalter. */
+export const ContentRow = memo(function ContentRow(props: RowProps) {
   const { t } = useI18n();
-  const model = useContentModel();
-  const { mod } = row;
-  const update = model.updateFor.get(mod.id);
-  return joinSentences([
-    !mod.enabled && t("detail.content.offState"),
-    update && t("detail.content.updateAvailable", { version: update.versionNumber }),
-    mod.pinned && t("detail.content.pinned"),
-    mod.packManaged && t("detail.content.packManaged"),
-    ...warns.map((w) => w.detail ?? w.text),
-    model.descriptionOf(mod),
-  ]);
-}
-
-/** Unsichtbarer Text für Screenreader; leer, wenn es nichts zu sagen gibt. */
-function ReaderDescription({ row, text }: { row: Row; text: string }) {
-  const model = useContentModel();
-  return text && <span id={model.descriptionId(row.mod)} className="sr">{text}</span>;
-}
-
-/** Was die gewählte Sortierung ordnet, als Text zur Zeile (Datum oder Größe der Datei); sonst nichts. */
-function useSortDetail(mod: Mod) {
-  const { sort, factsOf } = useContentModel();
-  const facts = factsOf(mod);
-  if (!facts) return "";
-  if (sort === "date") return formatDate(facts.modifiedMs);
-  return sort === "size" ? formatSize(facts.sizeBytes) : "";
-}
-
-/** Zweite Zeile unter dem Namen: wer den Inhalt braucht, sonst seine Art, dazu Version, Herkunft vom Pack und was die Sortierung ordnet. */
-function useSubline(row: Row) {
-  const { t } = useI18n();
-  const { mod, owners } = row;
-  const kind = owners.length ? t("detail.content.requiredBy", { names: owners.join(", ") }) : t(TYPE_ONE_KEYS[mod.kind]);
-  return [kind, mod.version, mod.packManaged && t("detail.content.packManaged"), useSortDetail(mod)].filter(Boolean).join(" · ");
-}
-
-/** Woher der Inhalt kommt: Anbieter, Link oder eigene Datei. */
-function ModSourceTag({ mod }: { mod: Mod }) {
-  const { t } = useI18n();
-  const { source } = mod;
-  switch (source.type) {
-    case "modrinth":
-    case "curseforge":
-      return <SourceTag source={source.type} />;
-    case "url":
-      return <Chip size="s">{t("detail.content.sourceUrl")}</Chip>;
-    case "local":
-      return <Chip size="s">{t("detail.content.sourceLocal")}</Chip>;
-  }
-}
-
-/** Handlung eines Hinweises; der Name nennt den Hinweis mit, denn der Chip daneben entfällt in schmalen Fenstern. */
-function WarnAction({ warn }: { warn: Warn }) {
-  return (
-    <Button variant="ghost" size="s" tone="warn" aria-label={`${warn.actionLabel}: ${warn.text}`} onClick={warn.fix}>
-      {warn.actionLabel}
-    </Button>
-  );
-}
-
-/**
- * Der erste Hinweis, weitere als Zähler (die Zeile ist fest hoch, ihr Text im Tooltip), dann die Handlung.
- * Der Chip kürzt sich bei Platzmangel; `hideChip` blendet ihn unter 1040 px aus (die Handlung nennt den Hinweis mit).
- */
-function WarnCell({ warns, hideChip }: { warns: Warn[]; hideChip?: boolean }) {
-  if (!warns.length) return null;
-  const [first, ...more] = warns;
-  return (
-    <Fragment>
-      <Tip label={first.detail ?? first.text}>
-        <Chip size="s" tone="warn" className={hideChip ? "le-1040:hidden" : undefined}><span className="dc-warn-text">{first.text}</span></Chip>
-      </Tip>
-      {more.length > 0 && (
-        <Tip label={more.map((w) => w.detail ?? w.text).join(" ")}>
-          <Chip size="s" tone="warn">+{more.length}</Chip>
-        </Tip>
-      )}
-      <WarnAction warn={first} />
-    </Fragment>
-  );
-}
-
-function useRowPresentation(row: Row) {
-  const model = useContentModel();
-  const { mod } = row;
+  const { model, entry: { mod }, picked, onPick } = props;
+  const name = model.titleOf(mod);
+  const notes = useNotes(props);
+  const incompatible = model.packs.isIncompatible(mod);
   const warns = model.warnsOf(mod);
-  const picked = model.picked.has(mod.id);
-  const description = useReaderDescription(row, warns);
-  const subline = useSubline(row);
-  return { model, mod, warns, picked, description, subline };
-}
-
-/** Inhalt als Listenzeile: Auswahl, Symbol, Name, Herkunft, Hinweise, Update, An/Aus, Menü. */
-export function ContentRow({ row }: { row: Row }) {
-  const { t } = useI18n();
-  const { model, mod, warns, picked, description, subline } = useRowPresentation(row);
-  const dep = model.grouped && row.owners.length > 0;
+  const description = model.descriptionOf(mod);
+  const about = [...warns.map(detailOf), description].filter((text) => !!text).join(" ");
+  const menu = model.menuFor(mod);
   return (
-    <ListRow selected={picked} off={!mod.enabled} lazy className={NARROW.row}>
-      <Checkbox
-        className={NARROW.pick}
-        checked={picked}
-        onChange={(on) => model.togglePick(mod.id, on)}
-        label={t("detail.content.selectItem", { name: model.titleOf(mod) })}
-      />
-      <ContentIcon className={NARROW.pick} mod={mod} url={model.iconOf(mod)} />
-      <Tip label={<RowTip row={row} warns={warns} />}>
-        <div className={NARROW.title}>
-          <RowTitle title={model.titleOf(mod)} className={dep ? DEP_TITLE : undefined} meta={<><ModSourceTag mod={mod} /><span className="dc-sub">{subline}</span></>} trunc={false}><ReaderDescription row={row} text={description} /></RowTitle>
+    <ContextMenu items={menu}>
+      <Row className="content-row" off={!model.isOn(mod)} data-mod={mod.id}>
+        <button type="button" className="ico content-pick" role="checkbox" aria-checked={picked} aria-label={t("detail.content.selectItem", { name })} onClick={() => onPick(mod.id, !picked)}>
+          <ContentIcon mod={mod} url={model.iconOf(mod)} className="content-img" />
+          <span className="check"><Icon name="check" size={16} /></span>
+        </button>
+        <div className="main">
+          <b title={description ? `${name}\n${description}` : name}>{name}</b>
+          {warns.length ? <WarnText warns={warns} /> : incompatible ? <Flag tone="warn" icon="warn">{t("detail.packs.incompatible")}</Flag> : <small>{notes.map((note) => <span key={note}>{note}</span>)}</small>}
         </div>
-      </Tip>
-      {model.hasWarnings && <Cell flex className={NARROW.warn}><WarnCell warns={warns} hideChip /></Cell>}
-      <Cell flex align="end" className={NARROW.update}><UpdateCell mod={mod} layout="list" /></Cell>
-      <Cell flex align="end" className={NARROW.enabled}><EnabledCell mod={mod} layout="list" /></Cell>
-      <MoreMenu className={NARROW.more} mod={mod} describedBy={description ? model.descriptionId(mod) : undefined} />
-    </ListRow>
+        <Menu items={menu} trigger={<IconButton icon="more" className="more" tip={false} label={t("detail.content.moreAbout", { name })} aria-description={about} />} />
+        {warns[0] && <button type="button" className="up" disabled={model.locked} aria-label={`${warns[0].actionLabel}: ${name}, ${warns[0].text}`} onClick={warns[0].fix}>{warns[0].actionLabel}</button>}
+        <UpdateButton {...props} />
+        <Switch checked={model.isOn(mod)} disabled={!model.canSwitch(mod)} label={name} onChange={(on) => void model.setOn([mod], on)} />
+      </Row>
+    </ContextMenu>
   );
-}
-
-/**
- * Kachel, 88 px: Icon (Auswahlfeld darüber) · Name · rechts oben Schalter und Menü · eine Zeile Beschreibung bzw. Hinweis ·
- * rechts unten Update.
- */
-export function ContentTile({ row }: { row: Row }) {
-  const { t } = useI18n();
-  const { model, mod, warns, picked, description, subline } = useRowPresentation(row);
-  // Beschreibung steht schon im Screenreader-Text (ReaderDescription); Art/Version nur hier.
-  const about = row.owners.length ? "" : model.descriptionOf(mod) ?? "";
-  return (
-    <TileRow
-      selected={picked}
-      off={!mod.enabled}
-      lazy
-      media={<ContentIcon mod={mod} url={model.iconOf(mod)} box={52} />}
-      check={
-        <Checkbox
-          checked={picked}
-          onChange={(on) => model.togglePick(mod.id, on)}
-          label={t("detail.content.selectItem", { name: model.titleOf(mod) })}
-        />
-      }
-      title={
-        <Tip label={<RowTip row={row} warns={warns} />}>
-          <div><RowTitle title={model.titleOf(mod)} trunc={false}><ReaderDescription row={row} text={description} /></RowTitle></div>
-        </Tip>
-      }
-      actions={
-        <>
-          <EnabledCell mod={mod} layout="tile" />
-          <MoreMenu mod={mod} describedBy={description ? model.descriptionId(mod) : undefined} />
-        </>
-      }
-      meta={
-        warns.length
-          ? <WarnCell warns={warns} />
-          : about ? <span className="ell" aria-hidden>{about}</span> : <span className="ell">{subline}</span>
-      }
-      footer={<UpdateCell mod={mod} layout="tile" hideNoSource={warns.length > 0} />}
-    />
-  );
-}
-
-/** Platzhalter für einen entfernten Inhalt; nur die gewählte Hauptzeile bietet „Rückgängig“. */
-export function GhostEntry({ ghost }: { ghost: Ghost }) {
-  const { t } = useI18n();
-  const model = useContentModel();
-  const tile = model.mode === "grid";
-  return (
-    <GhostRow
-      variant={tile ? "tile" : "content"}
-      lazy
-      text={ghost.by && !tile
-        ? t("detail.content.removedGhostWith", { name: ghost.title, by: ghost.by })
-        : t("detail.content.removedGhost", { name: ghost.title })}
-      media={tile ? undefined : <ProjectIcon url={model.iconOf(ghost.mod)} seed={ghost.mod.id} />}
-      undoId={ghost.main ? ghost.group : undefined}
-      onUndo={ghost.main ? () => model.undo(ghost.group) : undefined}
-    />
-  );
-}
+}, sameRow);

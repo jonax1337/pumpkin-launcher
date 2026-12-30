@@ -1,27 +1,26 @@
 import { useState } from "react";
-import { Actions, Radio, Input } from "@/ui";
 import { useCommitOnUnmount } from "@/hooks/useCommitOnUnmount";
 import { useI18n } from "@/i18n";
+import { Select, TextField } from "@/ui";
 import { blurOnEnter } from "@/lib/dom";
 import type { GameWindow } from "@/lib/types";
+import "./window.css";
 
 type Size = { width: number; height: number };
 
 /** Vorschlag, wenn zum ersten Mal „Feste Größe“ gewählt wird. */
 const DEFAULT_SIZE: Size = { width: 1280, height: 720 };
-
-/** Breite des Zahlenfelds in px; fünf Stellen reichen für jede Auflösung. */
-const SIZE_FIELD_WIDTH = "w-24";
+/** Fünf Stellen reichen für jede Auflösung. */
 const SIZE_FIELD_MAX_DIGITS = 5;
 
 const validSize = ({ width, height }: Size) => Number.isInteger(width) && Number.isInteger(height) && width > 0 && height > 0;
 
 /**
- * Fenster beim Start: wie Minecraft es öffnet, feste Größe oder Vollbild. Die Felder für die Größe bleiben stehen
- * und sind nur gesperrt (wie der Pfad bei Java); sie speichern beim Verlassen des Felds oder der Seite, Ungültiges springt zurück.
+ * Fenster beim Start: wie Minecraft es öffnet (`defaultLabel` nennt das anders, wo eine Vorgabe des Launchers gilt), feste
+ * Größe oder Vollbild. Die Größe speichert beim Verlassen des Felds oder der Seite, Ungültiges springt zurück.
  */
-export function WindowChooser({ name, value, onChange, disabled }: {
-  name: string; value: GameWindow; onChange: (window: GameWindow, done?: string) => void; disabled?: boolean;
+export function WindowChooser({ value, onChange, defaultLabel, disabled }: {
+  name: string; value: GameWindow; onChange: (window: GameWindow) => void; defaultLabel?: string; disabled?: boolean;
 }) {
   const { t } = useI18n();
   const sized = value.type === "size";
@@ -35,22 +34,22 @@ export function WindowChooser({ name, value, onChange, disabled }: {
       setWidth(String(saved.width));
       setHeight(String(saved.height));
     } else if (draft.width !== saved.width || draft.height !== saved.height) {
-      onChange(draft, t("detail.settings.windowSizeSaved"));
+      onChange(draft);
     }
   }
 
-  // Nur bei fester Größe: sonst stünde im gesperrten Feld noch ein alter Entwurf, der beim Verlassen die Wahl überschriebe.
+  // Nur bei fester Größe: sonst überschriebe ein alter Entwurf beim Verlassen die Wahl.
   useCommitOnUnmount(() => {
     if (sized) commitSize();
   });
 
   const sizeField = (label: string, text: string, setText: (v: string) => void) => (
-    <Input
-      className={SIZE_FIELD_WIDTH}
+    <TextField
+      className="window-size"
       inputMode="numeric"
       maxLength={SIZE_FIELD_MAX_DIGITS}
       aria-label={label}
-      disabled={disabled || !sized}
+      disabled={disabled}
       value={text}
       onChange={(e) => setText(e.target.value)}
       onBlur={commitSize}
@@ -60,30 +59,24 @@ export function WindowChooser({ name, value, onChange, disabled }: {
 
   return (
     <>
-      <Radio name={name} checked={value.type === "default"} disabled={disabled} onChange={() => onChange({ type: "default" })}>
-        {t("format.memoryDefault")} <span className="st-muted">({t("detail.settings.windowAsMinecraft")})</span>
-      </Radio>
-      <Radio
-        name={name}
-        checked={sized}
+      {sized && (
+        <span className="flex items-center gap-1.5">
+          {sizeField(t("detail.settings.windowWidthAria"), width, setWidth)}
+          <span aria-hidden="true">×</span>
+          {sizeField(t("detail.settings.windowHeightAria"), height, setHeight)}
+        </span>
+      )}
+      <Select
+        ariaLabel={t("detail.settings.windowLabel")}
         disabled={disabled}
-        onChange={() => onChange(draft)}
-      >
-        {t("detail.settings.windowFixedSize")}
-      </Radio>
-      <Actions>
-        {sizeField(t("detail.settings.windowWidthAria"), width, setWidth)}
-        <span className="st-muted" aria-hidden>×</span>
-        {sizeField(t("detail.settings.windowHeightAria"), height, setHeight)}
-      </Actions>
-      <Radio
-        name={name}
-        checked={value.type === "fullscreen"}
-        disabled={disabled}
-        onChange={() => onChange({ type: "fullscreen" })}
-      >
-        {t("detail.settings.windowFullscreen")}
-      </Radio>
+        value={value.type}
+        options={[
+          { value: "default", label: defaultLabel ?? t("instanceSettings.window.asLastPlayed") },
+          { value: "size", label: t("detail.settings.windowFixedSize") },
+          { value: "fullscreen", label: t("detail.settings.windowFullscreen") },
+        ]}
+        onChange={(type) => onChange(type === "size" ? draft : { type })}
+      />
     </>
   );
 }

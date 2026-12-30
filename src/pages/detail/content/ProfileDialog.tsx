@@ -2,9 +2,9 @@ import { useState } from "react";
 import { NameDialog } from "@/components/NameDialog";
 import type { ModProfilesApi } from "@/hooks/useModProfiles";
 import { useI18n } from "@/i18n";
+import { ConfirmDialog } from "@/ui";
 import { MAX_PROFILE_NAME_LENGTH, profileNamed } from "@/lib/modProfiles";
 import type { Instance, ModProfile } from "@/lib/types";
-import { ConfirmDialog } from "@/ui";
 
 /** Welcher Dialog der Profile offen ist. */
 export type ProfileDialogTarget = { type: "save" } | { type: "rename"; profile: ModProfile } | { type: "delete"; profile: ModProfile };
@@ -36,7 +36,6 @@ function SaveDialog({ instance, profiles, onClose }: DialogProps & { instance: I
       <NameDialog
         title={t("modProfiles.saveTitle")}
         label={t("modProfiles.nameLabel")}
-        help={t("modProfiles.saveHelp")}
         initial=""
         maxLength={MAX_PROFILE_NAME_LENGTH}
         pending={profiles.save.isPending}
@@ -46,7 +45,7 @@ function SaveDialog({ instance, profiles, onClose }: DialogProps & { instance: I
       <ConfirmDialog
         open={overwriting !== null}
         onOpenChange={(open) => !open && setOverwriting(null)}
-        danger={false}
+        bad={false}
         title={t("modProfiles.overwriteTitle")}
         text={t("modProfiles.overwriteText", { name: overwriting ?? "" })}
         confirmLabel={t("modProfiles.overwrite")}

@@ -1,6 +1,7 @@
-import { FormRow, Hint } from "@/ui";
 import { useI18n, type TKey } from "@/i18n";
+import { Row, RowText } from "@/ui";
 import { TRUSTED_IMAGE_HOSTS } from "@/lib/image-hosts";
+import "./privacyNotice.css";
 
 interface Service {
   name: string;
@@ -37,27 +38,27 @@ const SERVICES: readonly Service[] = [
   { name: "mclo.gs", purpose: "components.privacy.mclogs", hosts: ["api.mclo.gs"] },
 ];
 
-function ServiceRow({ label, purpose, hosts }: { label: string; purpose: string; hosts: readonly string[] }) {
+function ServiceRow({ name, purpose, hosts }: { name: string; purpose: string; hosts: readonly string[] }) {
   return (
-    <FormRow divided className="py-3.5" label={label}>
-      <span>{purpose}</span>
-      <span className="font-mono text-ctl-s wrap-break-word text-(--fg-3)">{hosts.join(", ")}</span>
-    </FormRow>
+    <Row className="privacy-row">
+      <RowText title={name} sub={<>{purpose}<span className="code">{hosts.join(", ")}</span></>} />
+    </Row>
   );
 }
 
-/** Einstellungen › Über › Datenschutz: welche Hosts der Launcher kontaktiert und wofür. */
+/** Welche Hosts der Launcher kontaktiert und wofür. */
 export function PrivacyNotice() {
   const { t } = useI18n();
   return (
-    <>
-      <Hint icon="info">{t("components.privacy.intro")}</Hint>
+    <div className="privacy">
+      <p>{t("settings.privacy.intro")}</p>
       {SERVICES.map((service) => (
-        <ServiceRow key={service.name} label={service.name} purpose={t(service.purpose)} hosts={service.hosts} />
+        <ServiceRow key={service.name} name={service.name} purpose={t(service.purpose)} hosts={service.hosts} />
       ))}
-      <ServiceRow label="Discord" purpose={t("components.privacy.discord")} hosts={[t("components.privacy.discordWhere")]} />
-      <ServiceRow label={t("components.privacy.imagesName")} purpose={t("components.privacy.images")} hosts={TRUSTED_IMAGE_HOSTS} />
-      <Hint icon="info" className="mt-3.5">{t("components.security.noScan")}</Hint>
-    </>
+      <ServiceRow name="Discord" purpose={t("components.privacy.discord")} hosts={[t("components.privacy.discordWhere")]} />
+      <ServiceRow name={t("components.privacy.imagesName")} purpose={t("components.privacy.images")} hosts={TRUSTED_IMAGE_HOSTS} />
+      <p className="privacy-caution">{t("components.security.noScan")}</p>
+      <p className="sub">{t("pages.settings.aboutSources")}</p>
+    </div>
   );
 }

@@ -8,7 +8,7 @@ import { usePhase } from "./phase";
 const closeStopAsk = () => useStopAsk.setState({ instance: null });
 
 /**
- * Rückfrage vor dem harten Beenden („Minecraft beenden?“), einmal global eingehängt (Kontomenü, neben den Konto-Dialogen).
+ * Rückfrage vor dem harten Beenden („Minecraft beenden?“), einmal im Layout eingehängt.
  * Öffnen per `askStop(instance)`. ConfirmDialog: alertdialog, Fokus zuerst auf „Abbrechen“;
  * endet das Spiel von selbst, schließt sich die Frage.
  */

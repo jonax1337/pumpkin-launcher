@@ -2,32 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { t } from "@/i18n";
 import { api } from "@/lib/api";
-import { pixelSignature } from "@/lib/pixelSignature";
-import type { Cape, LibrarySkin, SkinVariant } from "@/lib/types";
+import type { LibrarySkin, SkinVariant } from "@/lib/types";
 import { skinKeys } from "./queryKeys";
 import { SKIN_PROFILE_STALE_MS } from "./staleTimes";
 
 export function useSkinLibrary() {
   return useQuery({ queryKey: skinKeys.library, queryFn: api.skinLibrary });
-}
-
-/** Textur eines Bibliotheks-Skins; die ID ist ihr SHA-1, die Datei ändert sich also nie. */
-export function useSkinTexture(id: string) {
-  return useQuery({ queryKey: skinKeys.texture(id), queryFn: () => api.skinTexture(id), staleTime: Infinity }).data;
-}
-
-/**
- * Pixel-Fingerabdruck einer Textur: so erkennt die Seite, welcher Skin der Bibliothek gerade getragen wird, obwohl
- * Minecraft die Datei neu packt. `key` benennt die Textur (ändert sich nie), `src` ist ihre Adresse.
- */
-export function useSkinSignature(key: string | undefined, src: string | undefined) {
-  return useQuery({
-    queryKey: skinKeys.signature(key ?? ""),
-    queryFn: () => pixelSignature(src!),
-    enabled: key != null && src != null,
-    staleTime: Infinity,
-    retry: false,
-  }).data;
 }
 
 /** Aktueller Skin und Umhänge eines Microsoft-Kontos; ohne Konto keine Anfrage. */
@@ -78,17 +58,6 @@ function useProfileChange<V extends { accountId: string }>(change: (v: V) => Pro
   });
 }
 
-export const useUploadSkin = () =>
-  useProfileChange(
-    ({ accountId, skin }: { accountId: string; skin: LibrarySkin }) => api.skinUpload(accountId, skin.id),
-    ({ skin }) => t("hooks.skin.nowWearing", { name: skin.name }),
-  );
-
 export const useResetSkin = () =>
   useProfileChange(({ accountId }: { accountId: string }) => api.skinReset(accountId), () => t("hooks.skin.wearingDefault"));
 
-export const useSetCape = () =>
-  useProfileChange(
-    ({ accountId, cape }: { accountId: string; cape: Cape | null }) => api.skinCape(accountId, cape?.id ?? null),
-    ({ cape }) => (cape ? t("hooks.skin.nowWearingCape", { name: cape.alias }) : t("hooks.skin.capeRemoved")),
-  );

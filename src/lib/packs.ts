@@ -7,8 +7,6 @@ const FILE_PREFIX = "file/";
 /** Eintrag eines Ressourcenpakets in `options.txt`. */
 export const packId = (mod: Mod) => `${FILE_PREFIX}${mod.fileName}`;
 
-export type MoveDirection = "up" | "down";
-
 /** Die gewählten Pakete der Inhaltsliste, wichtigstes zuerst (so zeigt auch das Spiel sie an). */
 export function activePacks(selection: string[], packs: Mod[]): Mod[] {
   const byId = new Map(packs.map((mod) => [packId(mod), mod]));
@@ -21,18 +19,14 @@ export const activate = (selection: string[], id: string): string[] => (selectio
 export const deactivate = (selection: string[], id: string): string[] => selection.filter((entry) => entry !== id);
 
 /**
- * Paket in der Anzeige (wichtigstes zuerst) um eine Stelle verschieben: es tauscht mit dem nächsten Paket aus
- * `managed`. Am Rand oder bei einem Paket, das nicht gewählt ist, bleibt die Liste, wie sie ist.
+ * Paket in der Anzeige (wichtigstes zuerst) auf den Platz `place` setzen, 0 = oberstes; darüber hinaus gilt der Rand. Nur Pakete
+ * aus `managed` tauschen die Plätze untereinander, alle anderen Einträge bleiben stehen.
  */
-export function move(selection: string[], id: string, direction: MoveDirection, managed: (id: string) => boolean): string[] {
-  const from = selection.indexOf(id);
-  if (from < 0) return selection;
-  // Oben = wichtiger = weiter hinten in der Datei.
-  const step = direction === "up" ? 1 : -1;
-  let to = from + step;
-  while (to >= 0 && to < selection.length && !managed(selection[to])) to += step;
-  if (to < 0 || to >= selection.length) return selection;
-  const next = [...selection];
-  [next[from], next[to]] = [next[to], next[from]];
-  return next;
+export function moveTo(selection: string[], id: string, place: number, managed: (id: string) => boolean): string[] {
+  const shown = selection.filter(managed).reverse();
+  const from = shown.indexOf(id);
+  const to = Math.max(0, Math.min(shown.length - 1, place));
+  if (from < 0 || from === to) return selection;
+  shown.splice(to, 0, ...shown.splice(from, 1));
+  return selection.map((entry) => (managed(entry) ? shown.pop()! : entry));
 }

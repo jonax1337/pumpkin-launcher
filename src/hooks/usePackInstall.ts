@@ -55,7 +55,7 @@ export function useInstallPack({ pack, source, onDone }: PackInstallOptions) {
   }
 
   function reportReady(instance: Instance) {
-    toast.success(t("components.pack.readyToast", { name: instance.name }), {
+    toast.success(t("discover.packReady", { name: instance.name }), {
       action: { label: t("common.open"), onClick: () => navigate(instanceUrl(instance.id)) },
     });
     onDone?.(instance);

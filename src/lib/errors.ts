@@ -6,7 +6,7 @@ import { errors } from "../i18n/de/errors.ts";
 const CANCELLED_CODE = "cancelled";
 
 /** Fehlercode des Backends (`coded!`); jeder hat eine deutsche und eine englische Übersetzung. */
-export type ErrorKey = keyof typeof errors;
+type ErrorKey = keyof typeof errors;
 
 type BackendErrorOptions = ErrorOptions & { key?: ErrorKey };
 

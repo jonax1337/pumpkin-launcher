@@ -4,7 +4,7 @@ import type { ConfirmDialog } from "@/ui";
 type ConfirmProps = ComponentProps<typeof ConfirmDialog>;
 
 /** Was die Rückfrage zu einem Ziel sagt und tut; `close` schließt sie nach getaner Arbeit. */
-export type ConfirmSpec<T> = {
+type ConfirmSpec<T> = {
   title: (target: T) => string;
   text?: (target: T) => ReactNode;
   confirmLabel?: string;

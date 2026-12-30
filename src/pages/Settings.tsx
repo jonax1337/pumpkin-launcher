@@ -1,94 +1,103 @@
-import { useState } from "react";
-import { useLocation, useSearchParams } from "react-router";
-import { useI18n } from "@/i18n";
-import { useView } from "@/app/Layout";
-import { AccountAddButtons, AccountsSection } from "@/components/accounts/AccountsSection";
+import { useIsFetching } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router";
+import { Screen } from "@/app/Screen";
 import { showShortcuts } from "@/components/ShortcutsDialog";
-import { Button, ContextMenu, Form, Heading, Page, PageHeader, TabPanel, Workspace, WorkspaceContent, WorkspaceRail, WorkspaceTabs, type MenuEntry } from "@/ui";
-import { AboutTab } from "./settings/AboutTab";
-import { AppearanceTab } from "./settings/AppearanceTab";
-import { GameTab } from "./settings/GameTab";
-import { PanelActions, PanelActionsProvider } from "./settings/PanelActions";
-import { StorageTab } from "./settings/StorageTab";
-import { SECTIONS, sectionOf, type SectionId } from "./settings/sections";
+import { appKeys } from "@/hooks/queryKeys";
+import { useI18n } from "@/i18n";
+import { Column, ContextMenu, Icon, SearchField, Sheet, SheetScroll, type MenuEntry } from "@/ui";
+import { readSettingsOption, readSettingsSection, settingsUrl } from "@/lib/routes";
+import { useSettings } from "@/store/settings";
+import { SECTIONS } from "./settings/areas";
+import { useRoomStage } from "./settings/roomStage";
+import { SearchResults, SectionContent } from "./settings/SettingsContent";
+import { StorageStage } from "./settings/StorageArea";
+import "./settings/settings.css";
 
-/** Inhalt des gewählten Abschnitts. */
-function SectionBody({ id }: { id: SectionId }) {
-  switch (id) {
-    case "konten":
-      return (
-        <>
-          <PanelActions><AccountAddButtons /></PanelActions>
-          <AccountsSection />
-        </>
-      );
-    case "spiel":
-      return <GameTab />;
-    case "speicher":
-      return <StorageTab />;
-    case "darstellung":
-      return <AppearanceTab />;
-    case "ueber":
-      return <AboutTab />;
+/** „Zeigen“ aus der Suche: rollt zur Zeile und setzt den Fokus auf ihr Bedienelement; der Fokusring hebt sie hervor. */
+function showSetting(option: string) {
+  const row = document.querySelector<HTMLElement>(`[data-setting="${CSS.escape(option)}"]`);
+  if (!row) return;
+  row.scrollIntoView({ block: "center" });
+  let target = row.querySelector<HTMLElement>("[aria-checked=true]:enabled") ?? row.querySelector<HTMLElement>("button:enabled, input:enabled");
+  // Ist noch alles gesperrt (lädt, offline), bekommt die Zeile selbst den Fokus.
+  if (!target) {
+    row.tabIndex = -1;
+    target = row;
   }
+  target.focus({ focusVisible: true });
 }
 
+/** Einstellungen: links die Suche und die Bereiche, darunter das Modell zum Thema, rechts der gewählte Bereich. */
 export function SettingsPage() {
   const { t } = useI18n();
-  const view = useView();
-  const { hash } = useLocation();
-  // Platz für die Aktionen der Reiter im Kopf der Inhaltsplatte (PanelActions)
-  const [actionsTarget, setActionsTarget] = useState<HTMLElement | null>(null);
   const [params, setParams] = useSearchParams();
-  // ?tab=… gewinnt; #konten (aus dem Kontomenü) und die anderen Abschnitts-Anker öffnen ihren Abschnitt.
-  const section = sectionOf(params.get("tab")) ?? sectionOf(decodeURIComponent(hash.slice(1))) ?? SECTIONS[0];
-  // Abschnitts-Beschriftungen erst hier auflösen, damit ein Sprachwechsel sofort greift.
-  const sections = SECTIONS.map(({ value, key, icon }) => ({ value, label: t(key), icon }));
-  const selectSection = (id: SectionId) => {
-    setParams({ tab: id }, { replace: true });
-    view.current?.scrollTo({ top: 0 });
-  };
+  const section = readSettingsSection(params);
+  const option = readSettingsOption(params);
+  const { key } = useLocation();
+  // Die erste Belegung schiebt die Ordner-Zeilen nach unten und gibt ihre Knöpfe frei: danach noch einmal zeigen.
+  const measuring = useIsFetching({ queryKey: appKeys.storage, predicate: (storage) => storage.state.data === undefined }) > 0;
+  const [query, setQuery] = useState("");
+  const [shownInstance, setShownInstance] = useState<string | null>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const nav = useRef<HTMLElement>(null);
+  const navElement = () => nav.current;
+  // Die Textgröße verschiebt die Liste, unter der das Modell steht: neu zeichnen, damit es folgt.
+  useSettings((s) => s.textSize);
+  const stage = useRoomStage(section, navElement);
+  // Auch dieselbe Einstellung ein zweites Mal zu zeigen, ist eine neue Adresse (`key`).
+  useEffect(() => {
+    if (!option) return;
+    setQuery("");
+    // Erst nach dem Schließen der Befehlspalette, die den Fokus sonst zurückholt.
+    const timer = setTimeout(() => showSetting(option));
+    return () => clearTimeout(timer);
+  }, [option, key, measuring]);
+  const searching = query.trim() !== "";
+  const current = SECTIONS.find(({ id }) => id === section)!;
+
   const menu: MenuEntry[] = [
-    ...sections.map(({ value, label }) => ({
-      id: value, text: label, checked: value === section.value, onSelect: () => selectSection(value),
+    ...SECTIONS.map(({ id, label, icon }) => ({
+      id,
+      text: t(label),
+      icon,
+      checked: !searching && id === section,
+      onSelect: () => {
+        setQuery("");
+        setParams({ section: id }, { replace: true });
+      },
     })),
     "-",
     { id: "shortcuts", text: t("pages.settings.shortcutsButton"), onSelect: showShortcuts },
   ];
+  const clearSearch = () => {
+    setQuery("");
+    search.current?.focus();
+  };
 
   return (
-    <ContextMenu items={menu}>
-      <Page>
-        <PageHeader title={t("common.settings")}>
-          <Button onClick={showShortcuts}>{t("pages.settings.shortcutsButton")}</Button>
-        </PageHeader>
-        <Workspace rail={
-          <WorkspaceRail>
-            <WorkspaceTabs
-              idBase="settings"
-              label={t("pages.settings.tabsLabel")}
-              items={sections}
-              value={section.value}
-              onChange={selectSection}
-              onActivate={() => view.current?.scrollTo({ top: 0 })}
-            />
-          </WorkspaceRail>
-        }>
-          <WorkspaceContent id="settings-content" className="@container/settings-content min-h-[480px]">
-            <TabPanel idBase="settings" value={section.value} tabIndex={0}>
-              <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-                <Heading level="section" className="mr-auto">{t(section.key)}</Heading>
-                <div className="contents" ref={setActionsTarget} />
-              </header>
-              <PanelActionsProvider value={actionsTarget}>
-                <Form flat key={section.value}>
-                  <SectionBody id={section.value} />
-                </Form>
-              </PanelActionsProvider>
-            </TabPanel>
-          </WorkspaceContent>
-        </Workspace>
-      </Page>
-    </ContextMenu>
+    <Screen layout="sheet" stage={stage}>
+      <h1 className="sr">{t("common.settings")}</h1>
+      <Column className="settings-column">
+        <SearchField ref={search} value={query} onChange={setQuery} label={t("settings.search")} />
+        <nav ref={nav} aria-label={t("settings.areasLabel")}>
+          {SECTIONS.map(({ id, label, icon }) => (
+            <Link key={id} to={settingsUrl(id)} replace aria-current={!searching && id === section ? "page" : undefined} onClick={() => setQuery("")}>
+              <Icon name={icon} />
+              {t(label)}
+            </Link>
+          ))}
+        </nav>
+      </Column>
+      <ContextMenu items={menu}>
+        <Sheet aria-label={t(current.label)}>
+          {/* Eigener Schlüssel je Bereich: Jeder beginnt oben. */}
+          <SheetScroll key={searching ? "search" : section} className="settings-list">
+            {searching ? <SearchResults query={query.trim()} onClear={clearSearch} /> : <SectionContent section={section} onShow={setShownInstance} />}
+          </SheetScroll>
+        </Sheet>
+      </ContextMenu>
+      {section === "storage" && <StorageStage shownId={shownInstance} nav={navElement} />}
+    </Screen>
   );
 }

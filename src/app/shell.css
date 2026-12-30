@@ -1,0 +1,65 @@
+/* Gerüst: Titelleiste, Bühne, Seitenfläche, Name und Spielen. Bauteile: ui/ui.css. */
+body:not([data-ready]) #root { visibility: hidden; }
+.view { position: fixed; inset: var(--top) 0 0; }
+.view:focus, h1:focus { outline: 0; }
+/* Die leere Fläche lässt Klicks zum Modell dahinter durch. */
+.view, .screen { pointer-events: none; }
+.screen { position: absolute; inset: 0; }
+.screen > * { pointer-events: auto; }
+.skip { position: fixed; z-index: 100; left: 12px; top: 8px; transform: translateY(-80px); }
+.skip:focus { transform: none; }
+
+/* ---------- Titelleiste ---------- */
+.top { position: fixed; inset: 0 0 auto; z-index: 50; height: var(--top); display: flex; align-items: center; -webkit-app-region: drag; }
+.mark { margin-right: 26px; padding-left: var(--edge); display: flex; align-items: center; gap: 10px; font-size: var(--t-l); font-weight: 800; font-stretch: 112%; letter-spacing: -.01em; }
+.mark svg, .mark img { width: 32px; height: 32px; }
+.nav { height: 100%; display: flex; }
+.nav a { position: relative; height: 100%; padding: 0 14px; display: flex; align-items: center; font-weight: 600; color: var(--quiet); }
+.nav a:hover, .nav a[aria-current] { color: var(--ink); }
+.nav a[aria-current]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 11px; height: 3px; background: var(--ink); }
+.nav a:focus-visible { outline-offset: -6px; }
+.tools { height: 100%; margin-left: auto; display: flex; align-items: center; }
+.tool { position: relative; height: 40px; min-width: 40px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r); font-weight: 600; white-space: nowrap; }
+.tool:is(button, a):hover, .tool[aria-expanded="true"] { background: var(--tint); }
+.tool[aria-current]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 3px; height: 3px; background: var(--ink); }
+.tool em { font-style: normal; font-weight: 700; }
+.face { display: block; width: 24px; height: 24px; flex: none; border-radius: 2px; background: var(--tint2); image-rendering: pixelated; }
+.win { height: 100%; margin-left: 14px; display: flex; }
+.win button { width: 46px; height: 100%; display: grid; place-items: center; }
+.win button:hover { background: var(--tint); }
+.win button:last-child:hover { background: #C42B1C; color: #fff; }
+.win button:focus-visible { outline-offset: -4px; }
+@media (max-width: 1080px) { .mark { margin-right: 12px; } .nav a { padding: 0 10px; } .nav a[aria-current]::after { left: 10px; right: 10px; } }
+
+/* ---------- Name und Spielen: dieselbe Ecke auf dem Start und in der Instanz ---------- */
+.who { position: absolute; left: var(--edge); bottom: 44px; width: min(640px, calc(100% - 420px)); }
+[data-layout="sheet"] > .who { width: calc(100% - var(--sheet-w) - var(--edge) - 28px); container-type: inline-size; }
+.name { margin-left: -.03em; padding-bottom: .08em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: var(--t-name-l); font-weight: 800; font-stretch: 114%; letter-spacing: -.025em; line-height: .98; }
+.name[data-fit="1"] { font-size: var(--t-name-m); }
+.name[data-fit="2"] { font-size: var(--t-name-s); line-height: 1.02; }
+.facts { min-height: 21px; margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; font-weight: 550; color: var(--quiet); }
+.facts .link { font-weight: 700; color: var(--ink); }
+.status { margin-bottom: 10px; display: flex; align-items: center; gap: 9px; font-weight: 650; }
+.status[data-tone="bad"] { color: var(--bad); }
+.acts { width: max-content; height: 67px; margin-top: 20px; padding-bottom: 7px; display: flex; align-items: stretch; gap: 10px; }
+.acts .btn { height: 60px; padding: 0 18px; }
+.acts .btn.square { width: 52px; padding: 0; }
+.play { position: relative; min-width: 204px; padding: 0 26px 0 18px; display: flex; align-items: center; gap: 10px; flex: none; overflow: hidden; border-radius: var(--r); background: var(--play); color: var(--play-ink); box-shadow: 0 7px 0 var(--play-side); font-size: 24px; font-weight: 800; font-stretch: 108%; letter-spacing: -.01em; white-space: nowrap; transition: transform var(--fast), box-shadow var(--fast); }
+.play:hover:not(:disabled) { background: var(--play-hover); }
+.play:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 2px 0 var(--play-side); }
+.play > span { line-height: 1.1; }
+.play small { display: block; font-size: 13px; font-weight: 600; font-stretch: 100%; letter-spacing: 0; }
+.play:is([data-look="run"], [data-look="wait"]) { background: var(--ink); color: var(--room); box-shadow: 0 7px 0 color-mix(in oklab, var(--ink) 70%, var(--room)); }
+.play[data-look="run"]:hover:not(:disabled) { background: color-mix(in oklab, var(--ink) 86%, var(--room)); }
+.play[data-look="wait"] > :is(span, svg, em) { z-index: 1; }
+.play em { margin-left: 12px; font-size: 18px; font-style: normal; }
+.play i { position: absolute; inset: 0 auto 0 0; background: color-mix(in oklab, var(--ink) 72%, var(--room)); transition: width .2s linear; }
+@container (max-width: 360px) { .play[data-long] { padding: 0 16px 0 12px; gap: 8px; font-size: 18px; } .play[data-long] em { margin-left: 4px; font-size: 16px; } }
+@media (forced-colors: active) { .play { border: 2px solid ButtonText; } .nav a[aria-current]::after, .tool[aria-current]::after { background: Highlight; } }
+
+.back { position: absolute; left: calc(var(--edge) - 14px); top: 10px; }
+
+/* ---------- Meldungen: mittig über dem Bogen und über seinem Fuß. Sonners eigenes CSS liegt in keiner Ebene, daher !important. ---------- */
+body:has([data-layout="sheet"]) [data-sonner-toaster] { left: calc(100% - var(--sheet-w) / 2) !important; --width: min(560px, calc(var(--sheet-w) - 64px)) !important; }
+body:has([data-layout="wide"]) [data-sonner-toaster] { left: calc(50% + var(--column-w) / 2) !important; }
+body:has(.sheet .foot) [data-sonner-toaster][data-y-position="bottom"] { bottom: 88px !important; }

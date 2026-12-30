@@ -1,0 +1,27 @@
+/* Reiter „Protokoll“: Suche, Zeilen und Fußzeile. */
+@layer components {
+  .log-find output { font-size: var(--t-s); color: var(--quiet); white-space: nowrap; }
+  .log-find .btn { width: 28px; height: 28px; }
+  .log-find .btn + .btn { margin-left: -8px; }
+  .log-level { display: flex; align-items: center; gap: 7px; }
+
+  .log-view { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .log-lines { padding-top: 4px; -webkit-user-select: text; user-select: text; }
+  .log-lines:focus-visible { outline-offset: -3px; }
+  .log-lines li { display: grid; grid-template-columns: calc(68px * var(--tz)) 26px minmax(0, 1fr); padding: 2px 0; font: 400 var(--t-s)/20px ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0; content-visibility: auto; contain-intrinsic-size: auto 24px; }
+  .log-lines time { color: var(--quiet); white-space: nowrap; -webkit-user-select: none; user-select: none; }
+  .log-lines i { padding-top: 2px; }
+  .log-lines p { overflow-wrap: anywhere; white-space: pre-wrap; tab-size: 2; }
+  .log-lines p span { display: block; padding-left: 20px; color: var(--quiet); }
+  /* Attribut statt Klasse: `.error` gehört im Kit der Meldung am Eingabefeld. */
+  .log-lines [data-level="warn"] { color: var(--warn); }
+  .log-lines [data-level="error"] { color: var(--bad); }
+  .log-lines [data-level="error"] p { font-weight: 600; }
+  .log-lines [data-level="error"] p span { font-weight: 400; color: inherit; }
+  .log-lines mark { background: var(--tint2); color: inherit; box-shadow: 0 0 0 1px var(--tint2); }
+  .log-lines mark.now { background: var(--ink); color: var(--sheet); }
+  .log-lines .found { scroll-margin-top: 48px; background: var(--tint); box-shadow: -8px 0 0 var(--tint); }
+  .log-to-end { position: absolute; right: 32px; bottom: 12px; }
+
+  .log-foot .log-copy { margin-left: auto; }
+}

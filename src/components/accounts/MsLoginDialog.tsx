@@ -1,190 +1,198 @@
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useI18n } from "@/i18n";
-import { Button, Dialog, DialogActions, Hint, Panel, Progress, Skel, Surface } from "@/ui";
-import { ErrorBox } from "@/components/ErrorBox";
-import { copyWithToast } from "@/lib/clipboard";
-import { openPage } from "@/lib/links";
+import { Button, Dialog, DialogActions, DialogClose, Progress, Skel } from "@/ui";
+import { formatClock } from "@/lib/format";
+import { JAVA_EDITION_URL, openPage } from "@/lib/links";
 import type { MsLoginStart } from "@/lib/types";
 import { closeMsLogin, startMsLogin, useAccountUi, useMsLogin, type LoginState } from "@/store/accountUi";
 import { useOfflineAllowed } from "@/store/offline";
-import { AccountAvatar } from "./AccountAvatar";
-import { ThenSub } from "./ThenSub";
-
-/** So viele ganze Minuten läuft die Anmeldung noch, mindestens eine. */
-const validMinutes = (info: MsLoginStart) => Math.max(1, Math.round(info.expiresIn / 60));
+import { ThenLine } from "./ThenLine";
+import "./accounts.css";
 
 /** Die Adresse, wie der Browser sie zeigt: ohne „https://“, „www.“ und ohne Query (die Anmelde-URL trägt PKCE-Parameter). */
 const addressOf = (info: MsLoginStart) => info.verificationUri.replace(/^https?:\/\/(www\.)?/, "").replace(/[?#].*$/, "");
 
-const JAVA_EDITION_URL = "https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc";
 
-/** Microsoft-Anmeldung: ein Dialog für Kontomenü, Einstellungen und Onboarding. */
+/** Welcher Ausweg nach einem Fehler hilft. Der Anmeldestore hält nur den übersetzten Text, daran wird der Fall erkannt. */
+type Failure = "notOwned" | "codeExpired" | "other";
+
+/** Fertig angemeldet ist nichts mehr zu entscheiden: Meldung statt eines weiteren Schritts. */
+function useDoneToast(state: LoginState) {
+  const { t } = useI18n();
+  useEffect(() => {
+    if (state.step !== "done") return;
+    toast.success(t("components.account.loggedInAs", { name: state.name }), { id: "ms-login" });
+    closeMsLogin();
+  }, [state, t]);
+}
+
+/** Microsoft-Anmeldung: ein Dialog für Kontomenü, Einstellungen, ersten Start und „Spielen“ ohne Konto. */
 export function MsLoginDialog() {
   const { t } = useI18n();
   const state = useMsLogin();
   const then = useAccountUi((s) => s.then);
+  // Die Anmeldung, deren Code kopiert wurde bzw. für die „Browser öffnen“ gedrückt wurde; ein neuer Versuch beginnt wieder bei null.
+  const [copied, setCopied] = useState<MsLoginStart | null>(null);
+  const [opened, setOpened] = useState<MsLoginStart | null>(null);
+  useDoneToast(state);
+
+  const failure: Failure | null =
+    state.step !== "error" ? null
+      : state.key === "errors.app.auth.notOwned" ? "notOwned"
+        : state.key === "errors.app.auth.codeExpired" ? "codeExpired"
+          : "other";
+  const title =
+    failure === "notOwned" ? t("accounts.login.notOwnedTitle")
+      : failure === "codeExpired" ? t("accounts.login.expiredTitle")
+        : failure ? t("components.ms.loginFailed")
+          : t("components.account.msLogin");
+
+  function copy(info: MsLoginStart) {
+    void navigator.clipboard.writeText(info.userCode).then(
+      () => setCopied(info),
+      () => toast.error(t("components.common.copyFailed")),
+    );
+  }
+
+  function openBrowser(info: MsLoginStart) {
+    if (info.mode === "device") {
+      copy(info);
+      setOpened(info);
+    }
+    openPage(info.verificationUri);
+  }
+
   return (
     <Dialog
-      open={state.step !== "idle"}
+      open={state.step !== "idle" && state.step !== "done"}
       onOpenChange={(open) => !open && closeMsLogin()}
-      title={t("components.account.msLogin")}
-      sub={then && state.step !== "done" ? <ThenSub label={then.label} /> : undefined}
-      height={state.step === "done" ? undefined : "m"}
-      footer={<MsLoginFooter state={state} />}
+      title={title}
+      // Im Browser-Verfahren stehen drei Knöpfe im Fuß.
+      width={state.step === "code" && state.info.mode === "browser" ? 600 : 560}
+      className="accounts-dialog"
+      footer={
+        failure ? <FailureActions failure={failure} />
+          : state.step === "code" ? <CodeActions info={state.info} onOpen={() => openBrowser(state.info)} />
+            : <DialogClose>{t("common.cancel")}</DialogClose>
+      }
     >
-      <div className="ms-body">
-        <MsLoginStep state={state} />
-        {state.step !== "done" && <MsLoginInfo />}
-      </div>
+      {then && <ThenLine label={then.label} />}
+      {state.step === "starting" && <Starting />}
+      {state.step === "code" && (
+        <>
+          {state.info.mode === "device" ? (
+            <DeviceCode info={state.info} copied={copied === state.info} onCopy={() => copy(state.info)} />
+          ) : (
+            <>
+              <p>{t("components.ms.browserOpened")}</p>
+              <p>{t("components.ms.checkAddress")} <b className="accounts-address">{addressOf(state.info)}</b></p>
+            </>
+          )}
+          <Waiting info={state.info} opened={opened === state.info} />
+          <p className="sub">{t("accounts.login.requirement")}</p>
+        </>
+      )}
+      {state.step === "error" && failure && <FailureText failure={failure} message={state.message} />}
     </Dialog>
   );
 }
 
-function MsLoginFooter({ state }: { state: LoginState }) {
-  const { t } = useI18n();
-  if (state.step === "done") return <DialogActions confirm={{ label: t("common.done"), className: "w-[124px]", autoFocus: true, onClick: closeMsLogin }} />;
+function Starting() {
   return (
-    <>
-      {state.step === "code" && state.info.mode === "browser" && (
-        <Button variant="ghost" onClick={() => void startMsLogin("device")}>{t("components.ms.useCodeInstead")}</Button>
-      )}
-      <DialogActions
-        cancel={{ label: state.step === "error" ? t("common.close") : t("common.cancel"), className: "w-[124px]" }}
-        confirm={state.step === "code" ? { label: t("components.ms.openPage"), icon: "external", onClick: () => openPage(state.info.verificationUri) } : undefined}
-      />
-    </>
-  );
-}
-
-function MsLoginStep({ state }: { state: LoginState }) {
-  switch (state.step) {
-    case "idle":
-      return null;
-    case "starting":
-      return <StartingStep />;
-    case "code":
-      return state.info.mode === "browser" ? <BrowserStep info={state.info} /> : <DeviceStep info={state.info} />;
-    case "done":
-      return <DoneStep id={state.id} name={state.name} />;
-    case "error":
-      return <ErrorStep message={state.message} />;
-  }
-}
-
-/** Was vor der Anmeldung zu wissen hilft: welches Konto es sein muss und was mit den Zugangsdaten passiert. */
-function MsLoginInfo() {
-  const { t } = useI18n();
-  return (
-    <Panel level="sunk" className="ms-info p-4">
-      <div className="ms-info-head">
-        <b>{t("components.ms.javaTitle")}</b>
-        <Button variant="ghost" size="s" icon="external" bleed="end" onClick={() => openPage(JAVA_EDITION_URL)}>
-          {t("components.ms.javaGet")}
-        </Button>
-      </div>
-      <p>{t("components.ms.javaText")}</p>
-      <Hint icon="shield">{t("components.ms.trust")}</Hint>
-    </Panel>
-  );
-}
-
-function StartingStep() {
-  return (
-    <div className="ms-starting" aria-busy>
+    <div className="grid gap-3" aria-busy>
       <Skel className="h-5 w-4/5" />
-      <Skel className="h-16 w-[280px]" />
+      <Skel className="h-14 w-72" />
       <Skel className="h-4 w-3/5" />
     </div>
   );
 }
 
-/** „Wartet auf die Anmeldung“: Balken in eigener Zeile, darunter ein Satz, wie lange es noch gilt. */
-function WaitingRow({ hint }: { hint: string }) {
-  const { t } = useI18n();
-  return (
-    <div className="ms-waiting" aria-live="polite">
-      <Progress label={t("components.ms.waiting")} />
-      <Hint>{hint}</Hint>
-    </div>
-  );
-}
-
-function BrowserStep({ info }: { info: MsLoginStart }) {
-  const { t } = useI18n();
-  return (
-    <>
-      <p>{t("components.ms.browserOpened")}</p>
-      <p>{t("components.ms.checkAddress")} <b className="ms-address">{addressOf(info)}</b></p>
-      <WaitingRow hint={t("components.ms.windowWaits", { min: validMinutes(info) })} />
-      <Hint>{t("components.ms.nothingHappens")}</Hint>
-    </>
-  );
-}
-
-/** Schritt der Geräteanmeldung: Ziffer in einem kleinen Slot (Pixelschrift, Kupfer), daneben der Text. */
-const STEP = "flex items-center gap-3";
-
-function StepNumber({ n }: { n: number }) {
-  return (
-    <Surface kind="slot" as="span" className="grid size-7 flex-none place-items-center text-[18px] leading-none font-normal font-(family-name:--f-px) text-(--copper)">
-      {n}
-    </Surface>
-  );
-}
-
-function DeviceStep({ info }: { info: MsLoginStart }) {
+function DeviceCode({ info, copied, onCopy }: { info: MsLoginStart; copied: boolean; onCopy: () => void }) {
   const { t, tAround } = useI18n();
-  const [openBefore, openAfter] = tAround("components.ms.stepOpen", "address");
+  const [before, after] = tAround("accounts.login.enterCode", "address");
   return (
     <>
-      {/* Code-Anzeige: große Pixelschrift in eingelassenem Slot, Kopieren daneben */}
-      <div className="grid gap-2">
-        <span className="text-[length:calc(12px*var(--tz))] font-semibold tracking-[.06em] text-(--fg-3) uppercase">{t("components.ms.yourCode")}</span>
-        <Surface kind="slot" className="flex min-w-0 items-center justify-between gap-3.5 py-2.5 pr-2.5 pl-[18px]">
-          <b className="text-[44px] leading-none font-normal font-(family-name:--f-px) tracking-[.14em] whitespace-nowrap text-(--copper) select-all [text-shadow:var(--tsh)]" aria-label={t("components.ms.codeSpaced", { code: info.userCode.split("").join(" ") })}>
-            {info.userCode}
-          </b>
-          <Button icon="copy" onClick={() => copyWithToast(info.userCode, t("components.ms.codeCopied"))}>{t("common.copy")}</Button>
-        </Surface>
+      <p>{before}<b className="accounts-address">{addressOf(info)}</b>{after}</p>
+      <div className="accounts-code">
+        <output aria-label={t("components.ms.codeSpaced", { code: info.userCode.split("").join(" ") })}>{info.userCode}</output>
+        <Button icon={copied ? "check" : "copy"} onClick={onCopy}>{copied ? t("accounts.login.copied") : t("common.copy")}</Button>
       </div>
-      <ol className="m-0 grid list-none gap-2.5 p-0">
-        <li className={STEP}>
-          <StepNumber n={1} />
-          <span>{openBefore}<b className="ms-address">{addressOf(info)}</b>{openAfter}</span>
-        </li>
-        <li className={STEP}>
-          <StepNumber n={2} />
-          <span>{t("components.ms.stepCode")}</span>
-        </li>
-        <li className={STEP}>
-          <StepNumber n={3} />
-          <span>{t("components.ms.stepAccount")}</span>
-        </li>
-      </ol>
-      <WaitingRow hint={t("components.ms.codeValid", { min: validMinutes(info) })} />
     </>
   );
 }
 
-function DoneStep({ id, name }: { id: string; name: string }) {
+/** Sekunden, die die Anmeldung noch gilt. Ist die Zeit um, meldet das Backend den Ablauf selbst. */
+function useSecondsLeft(expiresIn: number) {
+  const [deadline] = useState(() => Date.now() + expiresIn * 1000);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return Math.max(0, Math.min(expiresIn, Math.round((deadline - now) / 1000)));
+}
+
+/** Wartet auf die Anmeldung: was gerade gilt, die Restzeit und ihr Balken. */
+function Waiting({ info, opened }: { info: MsLoginStart; opened: boolean }) {
   const { t } = useI18n();
+  const left = useSecondsLeft(info.expiresIn);
+  const device = info.mode === "device";
+  const status = !device ? t("accounts.login.waiting") : opened ? t("accounts.login.copiedWaiting") : t("accounts.login.notYet");
   return (
-    <div className="ms-done">
-      <AccountAvatar account={{ kind: "microsoft", id, username: name }} />
-      <div>
-        <Hint tone="ok">{t("components.account.loggedInAs", { name })}</Hint>
-        <p>{t("components.ms.accountActive")}</p>
+    <>
+      <div className="accounts-wait">
+        <span role="status">{status}</span>
+        <time>{t(device ? "accounts.login.codeLeft" : "accounts.login.timeLeft", { time: formatClock(left * 1000) })}</time>
       </div>
-    </div>
+      <Progress value={(left / info.expiresIn) * 100} label={t("components.ms.waiting")} />
+    </>
   );
 }
 
-function ErrorStep({ message }: { message: string }) {
+function CodeActions({ info, onOpen }: { info: MsLoginStart; onOpen: () => void }) {
+  const { t } = useI18n();
+  return (
+    <>
+      {info.mode === "browser" && (
+        <Button look="bare" className="mr-auto" onClick={() => void startMsLogin("device")}>{t("components.ms.useCodeInstead")}</Button>
+      )}
+      <DialogClose>{t("common.cancel")}</DialogClose>
+      {/* Erscheint erst nach dem Laden; der Fokus soll dann hier stehen, nicht auf „Abbrechen“. */}
+      <Button key="open" look="strong" autoFocus onClick={onOpen}>{t("accounts.login.openBrowser")}</Button>
+    </>
+  );
+}
+
+function FailureText({ failure, message }: { failure: Failure; message: string }) {
   const { t } = useI18n();
   const offlineAllowed = useOfflineAllowed((s) => s.allowed);
+  if (failure === "notOwned") return <p>{t("accounts.login.notOwnedText")}</p>;
+  if (failure === "codeExpired") return <p>{t("accounts.login.expiredText")}</p>;
   return (
     <>
-      <ErrorBox title={t("components.ms.loginFailed")} error={message} onRetry={() => void startMsLogin()} />
-      {offlineAllowed && <p className="ms-offline">{t("components.ms.offlinePossible")}</p>}
+      <p role="alert">{message}</p>
+      {offlineAllowed && <p className="sub">{t("components.ms.offlinePossible")}</p>}
     </>
+  );
+}
+
+function FailureActions({ failure }: { failure: Failure }) {
+  const { t } = useI18n();
+  if (failure === "notOwned") {
+    return (
+      <>
+        <DialogClose>{t("common.cancel")}</DialogClose>
+        <Button onClick={() => openPage(JAVA_EDITION_URL)}>{t("accounts.login.buy")}</Button>
+        <Button look="strong" autoFocus onClick={() => void startMsLogin()}>{t("accounts.login.otherAccount")}</Button>
+      </>
+    );
+  }
+  const expired = failure === "codeExpired";
+  return (
+    <DialogActions
+      confirm={t(expired ? "accounts.login.newCode" : "common.retry")}
+      onConfirm={() => void startMsLogin(expired ? "device" : undefined)}
+    />
   );
 }

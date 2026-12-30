@@ -1,253 +1,245 @@
-import { useLayoutEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef } from "react";
+import { useSearchParams } from "react-router";
+import { toast } from "sonner";
+import { Screen } from "@/app/Screen";
 import { Description } from "@/components/Description";
+import { ErrorBox } from "@/components/ErrorBox";
+import { useStepKeys } from "@/components/useStepKeys";
 import { useAnnouncements } from "@/hooks/useAnnouncements";
+import { useOnline } from "@/hooks/useOnline";
 import { useI18n } from "@/i18n";
+import { Button, Column, Empty, Icon, IconButton, Note, Sheet, SheetScroll, Skel, toastUndo } from "@/ui";
 import { ANNOUNCEMENTS_URL, type Announcement } from "@/lib/announcements";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { errorMessage } from "@/lib/errors";
 import { openPage } from "@/lib/links";
 import { useAnnouncementReadStore } from "@/store/announcementRead";
-import { EmptyState } from "@/components/EmptyState";
-import { ErrorBox } from "@/components/ErrorBox";
-import { Actions, Button, Chip, Heading, List, ListRow, Page, PageHeader, Panel, RowTitle, Skel, Workspace, WorkspaceRail } from "@/ui";
 import "./announcements.css";
 
+/** So lange auf einem Beitrag, und er gilt als gelesen. */
+const READ_AFTER_MS = 1500;
+/** Wer den Launcher macht: Nur Beiträge anderer nennen ihren Autor. */
+const MAINTAINER = "jonax1337";
+const STEP_KEYS = { ArrowDown: 1, ArrowUp: -1 } as const;
+const SKELETON_POSTS = [0, 1, 2, 3];
+
+type Feed = ReturnType<typeof useAnnouncements>;
+
+/** Verschiebt ein neuer Beitrag die Seiten, steht ein alter zweimal darin: Es zählt der erste. */
 function uniqueAnnouncements(pages: Announcement[][]): Announcement[] {
   const seen = new Set<string>();
-  return pages.flat().filter((announcement) => {
-    if (seen.has(announcement.id)) return false;
-    seen.add(announcement.id);
+  return pages.flat().filter((post) => {
+    if (seen.has(post.id)) return false;
+    seen.add(post.id);
     return true;
   });
 }
 
-/** Länge des Auszugs in der Vorschau. */
-const EXCERPT_LENGTH = 280;
+/** „28. Dezember“; das Jahr steht nur dabei, wenn es nicht das laufende ist. */
+function postDate(published: string, language: string) {
+  const date = new Date(published);
+  const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
+  return new Intl.DateTimeFormat(language, { day: "numeric", month: "long", year }).format(date);
+}
 
-/** Beitragstext ohne Markup, auf `EXCERPT_LENGTH` Zeichen gekürzt (DOMParser führt nichts aus). */
-function excerpt(html: string): string {
-  const text = (new DOMParser().parseFromString(html, "text/html").body.textContent ?? "").replace(/\s+/g, " ").trim();
-  return text.length > EXCERPT_LENGTH ? `${text.slice(0, EXCERPT_LENGTH).trimEnd()} …` : text;
+/** Liest den Beitrag, sobald er eine Weile offen ist; gibt zurück, wie man das abbricht. */
+function useReadAfterMoment(id: string | undefined) {
+  const markRead = useAnnouncementReadStore((state) => state.markRead);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => {
+    if (!id) return;
+    timer.current = setTimeout(() => markRead(id), READ_AFTER_MS);
+    return () => clearTimeout(timer.current);
+  }, [id, markRead]);
+  return () => clearTimeout(timer.current);
 }
 
 export function AnnouncementsPage() {
   const { t } = useI18n();
   const feed = useAnnouncements();
+  const online = useOnline();
+  const [params, setParams] = useSearchParams();
+  const posts = uniqueAnnouncements(feed.data?.pages ?? []);
+  const open = posts.find((post) => post.id === params.get("post")) ?? posts[0];
+  const keepUnread = useReadAfterMoment(open?.id);
+  const show = (id: string) => setParams({ post: id }, { replace: true });
+
+  /** Offline hielte react-query die Anfrage nur an: Der Klick bliebe ohne Antwort. */
+  async function refresh() {
+    if (!online) return void toast(t("news.stillOffline"));
+    const known = new Set(posts.map((post) => post.id));
+    const { data, isError } = await feed.refetch();
+    if (!isError && uniqueAnnouncements(data?.pages ?? []).every((post) => known.has(post.id))) toast(t("news.nothingNew"));
+  }
+
+  if (!feed.data && !online) return <Offline onRetry={() => void refresh()} />;
+  if (!feed.data && feed.isError)
+    return (
+      <FullSheet>
+        <ErrorBox title={t("pages.announcements.loadError")} error={feed.error} onRetry={() => void refresh()} />
+      </FullSheet>
+    );
+  if (feed.data && !posts.length)
+    return (
+      <FullSheet>
+        <Empty title={t("pages.announcements.emptyTitle")} action={<Button icon="link" onClick={() => openPage(ANNOUNCEMENTS_URL)}>{t("pages.announcements.category")}</Button>}>
+          {t("pages.announcements.emptyBody")}
+        </Empty>
+      </FullSheet>
+    );
+
+  return (
+    <Screen layout="wide">
+      <p role="status" className="sr">
+        {feed.isPending ? t("pages.announcements.loading") : feed.isRefetching && !feed.isFetchingNextPage ? t("pages.announcements.refreshing") : ""}
+      </p>
+      <NewsColumn feed={feed} posts={posts} openId={open?.id} onShow={show} onRefresh={() => void refresh()} onMarkAll={keepUnread} />
+      <Sheet>
+        {feed.isError && !feed.isFetchNextPageError && (
+          <Note tone="bad" role="alert" actions={<Button icon="refresh" disabled={feed.isFetching} onClick={() => void refresh()}>{t("common.retry")}</Button>}>
+            <b>{t("pages.announcements.refreshError")}</b> {errorMessage(feed.error)}
+          </Note>
+        )}
+        <SheetScroll key={open?.id} className="news-article-scroll">
+          {open ? <Article post={open} onToggleRead={keepUnread} /> : <ArticleSkeleton />}
+        </SheetScroll>
+      </Sheet>
+    </Screen>
+  );
+}
+
+/** Ohne Beiträge gibt es nichts auszuwählen: eine Fläche über die ganze Breite. */
+function FullSheet({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <Screen layout="none">
+      <h1 className="sr">{t("ui.nav.announcements")}</h1>
+      <Sheet className="news-full">
+        <SheetScroll>{children}</SheetScroll>
+      </Sheet>
+    </Screen>
+  );
+}
+
+function Offline({ onRetry }: { onRetry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <FullSheet>
+      <div className="empty">
+        <Icon name="offline" size={32} />
+        <h2>{t("news.offlineTitle")}</h2>
+        <p>{t("news.offlineText")}</p>
+        <Button look="strong" onClick={onRetry}>{t("common.retry")}</Button>
+      </div>
+    </FullSheet>
+  );
+}
+
+/** Werkzeuge und die Beiträge; ↑ und ↓ blättern durch sie. */
+function NewsColumn({ feed, posts, openId, onShow, onRefresh, onMarkAll }: {
+  feed: Feed; posts: Announcement[]; openId: string | undefined; onShow: (id: string) => void; onRefresh: () => void; onMarkAll: () => void;
+}) {
+  const { t } = useI18n();
   const readIds = useAnnouncementReadStore((state) => state.readIds);
-  const markRead = useAnnouncementReadStore((state) => state.markRead);
   const markAllRead = useAnnouncementReadStore((state) => state.markAllRead);
-  const [selection, setSelection] = useState<Announcement | null>(null);
-  const articleHeading = useRef<HTMLHeadingElement>(null);
-  const announcements = uniqueAnnouncements(feed.data?.pages ?? []);
-  const readSet = new Set(readIds);
-  const unreadCount = announcements.filter((announcement) => !readSet.has(announcement.id)).length;
-  const selected = announcements.find((announcement) => announcement.id === selection?.id) ?? selection;
+  const markUnread = useAnnouncementReadStore((state) => state.markUnread);
+  const list = useRef<HTMLElement>(null);
+  const unread = posts.filter((post) => !readIds.includes(post.id)).map((post) => post.id);
 
-  // Only a deliberate selection moves focus, never a feed refresh or a read-state change.
-  useLayoutEffect(() => {
-    if (selection) articleHeading.current?.focus();
-  }, [selection]);
+  useStepKeys(STEP_KEYS, (by) => {
+    const index = posts.findIndex((post) => post.id === openId) + by;
+    if (!posts[index]) return false;
+    onShow(posts[index].id);
+    list.current?.querySelectorAll<HTMLElement>("[data-post]")[index]?.focus();
+    return true;
+  }, ".news-article-scroll");
 
-  function selectAnnouncement(announcement: Announcement) {
-    markRead(announcement.id);
-    setSelection(announcement);
-    if (selection === announcement) articleHeading.current?.focus();
+  function readAll() {
+    onMarkAll();
+    markAllRead(unread);
+    toastUndo(t("news.allRead"), () => unread.forEach(markUnread));
   }
 
   return (
-    <Page className="announcements-page">
-      <PageHeader title={t("ui.nav.announcements")}>
-        <Actions wrap>
-          <Button wrap icon="refresh" disabled={feed.isFetching} onClick={() => void feed.refetch()}>
-            {t("ui.context.refresh")}
-          </Button>
-          <Button wrap icon="external" onClick={() => openPage(ANNOUNCEMENTS_URL)}>
-            {t("pages.announcements.category")}
-          </Button>
-        </Actions>
-      </PageHeader>
-      <p role="status" className="announcements-status announcements-fetch-status">
-        {feed.isFetchingNextPage ? t("pages.announcements.loadingMore")
-          : feed.isFetching && feed.data ? t("pages.announcements.refreshing")
-          : feed.isPending ? t("pages.announcements.loading") : ""}
-      </p>
-      {feed.isPending && <Skel className="h-80" />}
-      {feed.isError && !feed.isFetchNextPageError && (
-        <ErrorBox
-          title={t(feed.data ? "pages.announcements.refreshError" : "pages.announcements.loadError")}
-          error={feed.error}
-          onRetry={feed.isFetching ? undefined : () => void feed.refetch()}
-        />
-      )}
-      {feed.data && announcements.length === 0 && !feed.isError && (
-        <EmptyState title={t("pages.announcements.emptyTitle")}>
-          {t("pages.announcements.emptyBody")}
-        </EmptyState>
-      )}
-      {announcements.length > 0 && (
-        <Workspace rail={
-          <WorkspaceRail className="announcements-rail" aria-labelledby="announcements-list-title">
-            <div className="announcements-rail-header">
-              <div className="announcements-rail-title">
-                <Heading level="section" id="announcements-list-title">{t("pages.announcements.listTitle")}</Heading>
-                {unreadCount > 0 && (
-                  <Chip tone="acc" role="status">
-                    {t("pages.announcements.unreadCount", { count: unreadCount })}
-                  </Chip>
-                )}
-              </div>
-              <Button
-                wrap
-                size="s"
-                variant="ghost"
-                icon="check"
-                disabled={unreadCount === 0}
-                onClick={() => markAllRead(announcements.map((announcement) => announcement.id))}
-              >
-                {t("pages.announcements.markLoadedRead")}
-              </Button>
-            </div>
-            <AnnouncementList
-              announcements={announcements}
-              readIds={readSet}
-              selectedId={selected?.id}
-              onSelect={selectAnnouncement}
-            />
-            {(feed.hasNextPage || feed.isFetchNextPageError) && (
-              <div className="announcements-rail-footer">
-                {feed.isFetchNextPageError && (
-                  <ErrorBox
-                    title={t("pages.announcements.moreError")}
-                    error={feed.error}
-                    onRetry={feed.isFetching ? undefined : () => void feed.fetchNextPage()}
-                  />
-                )}
-                {feed.hasNextPage && !feed.isFetchNextPageError && (
-                  <Button wrap className="w-full" disabled={feed.isFetching} onClick={() => void feed.fetchNextPage()}>
-                    {t(feed.isFetchingNextPage ? "pages.announcements.loadingMore" : "pages.announcements.loadMore")}
-                  </Button>
-                )}
-              </div>
-            )}
-          </WorkspaceRail>
-        }>
-          {selected ? (
-            <AnnouncementArticle announcement={selected} headingRef={articleHeading} />
-          ) : (
-            <AnnouncementPreview latest={announcements[0]!} onSelect={selectAnnouncement} />
-          )}
-        </Workspace>
-      )}
-    </Page>
+    <Column className="news-column">
+      <div className="news-tools">
+        <Button icon="check" disabled={!unread.length} onClick={readAll}>{t("news.markAllRead")}</Button>
+        <IconButton icon="refresh" look="plain" label={t("ui.context.refresh")} disabled={feed.isFetching} onClick={onRefresh} />
+      </div>
+      <nav ref={list} aria-label={t("news.posts")}>
+        {feed.isPending && SKELETON_POSTS.map((i) => <Skel key={i} className="mb-2 ml-3.5 h-[52px]" />)}
+        {posts.map((post) => (
+          <PostButton key={post.id} post={post} open={post.id === openId} unread={!readIds.includes(post.id)} onShow={onShow} />
+        ))}
+        <OlderPosts feed={feed} />
+        <button type="button" className="news-row" onClick={() => openPage(ANNOUNCEMENTS_URL)}><Icon name="link" />{t("pages.announcements.category")}</button>
+      </nav>
+    </Column>
   );
 }
 
-function AnnouncementList({ announcements, readIds, selectedId, onSelect }: {
-  announcements: Announcement[];
-  readIds: ReadonlySet<string>;
-  selectedId: string | undefined;
-  onSelect: (announcement: Announcement) => void;
-}) {
-  const { t } = useI18n();
+function PostButton({ post, open, unread, onShow }: { post: Announcement; open: boolean; unread: boolean; onShow: (id: string) => void }) {
+  const { t, resolved } = useI18n();
   return (
-    <div className="max-h-[max(280px,calc(100dvh_-_360px))] overflow-y-auto overscroll-y-contain le-960:max-h-[260px]">
-      <List feed aria-label={t("pages.announcements.listTitle")}>
-        {announcements.map((announcement) => {
-          const isRead = readIds.has(announcement.id);
-          const isSelected = selectedId === announcement.id;
-          return (
-            <ListRow key={announcement.id} hit={{ onClick: () => onSelect(announcement), label: `${announcement.title}, ${t(isRead ? "pages.announcements.read" : "pages.announcements.unread")}` }} selected={isSelected} current={isSelected}>
-              <RowTitle
-                size="display"
-                eyebrow={
-                  <>
-                    <time dateTime={announcement.published}>{formatDate(Date.parse(announcement.published))}</time>
-                    {isRead ? <span className="sr">{t("pages.announcements.read")}</span> : <Chip size="s" tone="acc">{t("pages.announcements.unread")}</Chip>}
-                  </>
-                }
-                title={announcement.title}
-                sub={t("pages.announcements.author", { author: announcement.author })}
-              />
-            </ListRow>
-          );
-        })}
-      </List>
+    <button type="button" data-post="" data-unread={unread ? "" : undefined} aria-current={open ? "page" : undefined} onClick={() => onShow(post.id)}>
+      <span className="min-w-0">
+        <b>{post.title}</b>
+        <small>
+          <time dateTime={post.published}>{postDate(post.published, resolved)}</time>
+          {unread && <em>{t("pages.announcements.unread")}</em>}
+        </small>
+      </span>
+    </button>
+  );
+}
+
+/** Nachladen am Ende der Liste; ging es schief, ist derselbe Knopf der nächste Versuch. */
+function OlderPosts({ feed }: { feed: Feed }) {
+  const { t } = useI18n();
+  if (!feed.hasNextPage) return null;
+  const label = feed.isFetchingNextPage ? "pages.announcements.loadingMore" : feed.isFetchNextPageError ? "common.retry" : "news.olderPosts";
+  return (
+    <>
+      {feed.isFetchNextPageError && (
+        <p role="alert" className="error news-more-error">
+          <Icon name="error" size={16} />{t("pages.announcements.moreError")}
+        </p>
+      )}
+      <button type="button" className="news-row" disabled={feed.isFetching} onClick={() => void feed.fetchNextPage()}>{t(label)}</button>
+    </>
+  );
+}
+
+function ArticleSkeleton() {
+  return (
+    <div className="news-article" aria-busy>
+      <Skel className="mb-5 h-10 w-3/4" />
+      <Skel className="mb-3 h-5 w-full" />
+      <Skel className="mb-3 h-5 w-11/12" />
+      <Skel className="h-5 w-2/3" />
     </div>
   );
 }
 
-function AnnouncementPreview({ latest, onSelect }: {
-  latest: Announcement;
-  onSelect: (announcement: Announcement) => void;
-}) {
+function Article({ post, onToggleRead }: { post: Announcement; onToggleRead: () => void }) {
   const { t } = useI18n();
-  return (
-    <Panel as="section" className="announcements-preview" aria-labelledby="announcements-preview-title">
-      <div className="announcements-latest">
-        <p className="announcements-eyebrow">{t("pages.announcements.latest")}</p>
-        <Heading level="section" id="announcements-preview-title" className="text-hd-hero leading-[1.1] max-w-[32ch] [overflow-wrap:anywhere]">{latest.title}</Heading>
-        <AnnouncementMeta announcement={latest} />
-        <p className="announcements-excerpt">{excerpt(latest.body)}</p>
-        <Button wrap variant="primary" className="mt-6" onClick={() => onSelect(latest)}>
-          {t("pages.announcements.readAnnouncement")}
-        </Button>
-      </div>
-    </Panel>
-  );
-}
-
-/** Titel des Beitrags: Größe der Szene, bekommt nach der Auswahl den Fokus und zeigt ihn als Umriss (kein Bedienelement, aber Ziel des Fokus). */
-const ARTICLE_TITLE = [
-  "text-hd-hero leading-[1.1] w-fit max-w-[min(100%,32ch)] scroll-mt-6 [overflow-wrap:anywhere]",
-  "focus-visible:outline-(length:--px) focus-visible:outline-solid focus-visible:outline-(color:--focus) focus-visible:outline-offset-2 forced-colors:focus-visible:outline-[Highlight]",
-].join(" ");
-
-function AnnouncementArticle({ announcement, headingRef }: {
-  announcement: Announcement;
-  headingRef: Ref<HTMLHeadingElement>;
-}) {
-  const { t } = useI18n();
-  const isRead = useAnnouncementReadStore((state) => state.readIds.includes(announcement.id));
+  const isRead = useAnnouncementReadStore((state) => state.readIds.includes(post.id));
   const markRead = useAnnouncementReadStore((state) => state.markRead);
   const markUnread = useAnnouncementReadStore((state) => state.markUnread);
 
-  return (
-    <Panel as="article" className="announcement-article" aria-labelledby="announcement-title">
-      <header className="announcement-article-header">
-        <div className="announcement-article-actions">
-          <Chip tone={isRead ? "run" : "acc"} icon={isRead ? "check" : undefined} role="status">
-            {t(isRead ? "pages.announcements.read" : "pages.announcements.unread")}
-          </Chip>
-          <Button
-            wrap
-            variant="ghost"
-            size="s"
-            onClick={() => isRead ? markUnread(announcement.id) : markRead(announcement.id)}
-          >
-            {t(isRead ? "pages.announcements.markUnread" : "pages.announcements.markRead")}
-          </Button>
-        </div>
-        <Heading level="section" id="announcement-title" className={ARTICLE_TITLE} ref={headingRef} tabIndex={-1}>
-          {announcement.title}
-        </Heading>
-        <AnnouncementMeta announcement={announcement} />
-        <Button wrap variant="ghost" size="s" icon="external" className="mt-3.5" onClick={() => openPage(announcement.url)}>
-          {t("pages.announcements.discussion")}
-        </Button>
-      </header>
-      <Description key={announcement.id} body={announcement.body} format="html" />
-    </Panel>
-  );
-}
+  function toggleRead() {
+    onToggleRead();
+    (isRead ? markUnread : markRead)(post.id);
+  }
 
-function AnnouncementMeta({ announcement }: { announcement: Announcement }) {
-  const { t } = useI18n();
-  const published = Date.parse(announcement.published);
   return (
-    <div className="announcement-meta">
-      <span>{t("pages.announcements.author", { author: announcement.author })}</span>
-      {Number.isFinite(published) && (
-        <time dateTime={announcement.published}>{formatDateTime(published)}</time>
-      )}
-    </div>
+    <article className="news-article">
+      <h1>{post.title}</h1>
+      {post.author !== MAINTAINER && <p className="sub">{t("news.guestPost", { author: post.author })}</p>}
+      <Description body={post.body} format="html" className="prose" />
+      <footer>
+        <Button icon="link" onClick={() => openPage(post.url)}>{t("news.discuss")}</Button>
+        <Button look="bare" onClick={toggleRead}>{t(isRead ? "pages.announcements.markUnread" : "pages.announcements.markRead")}</Button>
+      </footer>
+    </article>
   );
 }

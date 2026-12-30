@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 import { useNavigate, type NavigateFunction } from "react-router";
 import { showShortcuts } from "@/components/ShortcutsDialog";
+import { clickUndo } from "@/ui";
 import { platform } from "@/lib/platform";
-import { newInstanceUrl } from "@/lib/routes";
+import { newInstanceUrl, settingsUrl, type InstanceOrigin } from "@/lib/routes";
 import { dialogOpen } from "./dialogOpen";
 import { TABS } from "./mainTabs";
 import { openPalette } from "./palette/CommandPalette";
@@ -32,7 +33,7 @@ const plainKey = (e: KeyboardEvent) => !e.ctrlKey && !e.metaKey && !e.altKey;
 
 const isShown = (el: HTMLElement) => el.getClientRects().length > 0 && getComputedStyle(el).visibility === "visible";
 
-/** Die sichtbare erste Fundstelle unter `.view` (die Seite; Dialoge und Seitenleiste zählen nicht). */
+/** Die sichtbare erste Fundstelle unter `.view` (die Seite; Dialoge und Titelleiste zählen nicht). */
 const visibleInPage = <E extends HTMLElement>(selector: string) =>
   [...document.querySelectorAll<E>(`.view ${selector}`)].find(isShown);
 
@@ -50,9 +51,19 @@ function clickMainPlay() {
   return !!button;
 }
 
+/** Eine Ebene zurück: „Zurück“ der Seite, sonst der letzte Schritt, ganz am Anfang der Start. */
+function goBack(pathname: string, navigate: NavigateFunction) {
+  if (pathname === "/") return false;
+  const link = visibleInPage<HTMLElement>("[data-back]");
+  if (link) link.click();
+  else if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1);
+  else navigate("/");
+  return true;
+}
+
 /**
  * Befehle mit Befehlstaste. In Textfeldern gelten nur Strg+Zahl, Strg+F und Strg+K (die Palette lässt das Feld unberührt):
- * Strg+Enter ist dort eine Eingabegeste, Strg+N und Strg+, ließen beim Wegnavigieren Getipptes verloren gehen.
+ * Strg+Enter ist dort eine Eingabegeste, Strg+Z nimmt Getipptes zurück, Strg+N und Strg+, ließen beim Wegnavigieren Getipptes verloren gehen.
  * `true`, wenn die Taste etwas ausgelöst hat.
  */
 function runCommand(key: string, navigate: NavigateFunction, inField: boolean) {
@@ -62,28 +73,31 @@ function runCommand(key: string, navigate: NavigateFunction, inField: boolean) {
     return true;
   }
   const command = key.toLowerCase();
-  if (command === "f") return focusPageSearch();
-  if (command === "k") {
+  if (command === "k" || (command === "f" && !focusPageSearch())) {
     openPalette();
     return true;
   }
+  if (command === "f") return true;
   if (inField) return false;
   switch (command) {
     case ",":
-      navigate("/settings");
+      navigate(settingsUrl());
       return true;
     case "n":
-      navigate(newInstanceUrl());
+      navigate(newInstanceUrl(), location.pathname === "/" ? { state: { from: "home" } satisfies InstanceOrigin } : undefined);
       return true;
     case "enter":
       return clickMainPlay();
+    case "z":
+      return clickUndo();
     default:
       return false;
   }
 }
 
 /** Einzeltasten; sie gelten nur, wo nicht getippt wird. */
-function runPlainKey(key: string) {
+function runPlainKey(key: string, navigate: NavigateFunction) {
+  if (key === "Escape") return goBack(window.location.pathname, navigate);
   if (key === SEARCH_KEY) return focusPageSearch();
   if (key !== HELP_KEY) return false;
   showShortcuts();
@@ -92,7 +106,8 @@ function runPlainKey(key: string) {
 
 /**
  * Strg+1…n wechselt den Bereich, Strg+K öffnet die Befehlspalette, Strg+, die Einstellungen, Strg+N „Neue Instanz“,
- * Strg+Enter „Spielen“, Strg+F und "/" fokussieren die Suche der Seite, "?" zeigt die Übersicht (macOS: Cmd statt Strg).
+ * Strg+Enter „Spielen“, Strg+F und "/" fokussieren die Suche der Seite, "?" zeigt die Übersicht, Strg+Z nimmt zurück,
+ * was eine Meldung noch anbietet, Escape geht zurück (macOS: Cmd statt Strg).
  * Bei offenem Dialog nichts (sonst gingen Eingaben verloren, und die Palette öffnet sich nie über einem anderen Dialog);
  * Einzeltasten nur außerhalb von Textfeldern und Menüs, Befehle in Textfeldern nur Strg+Zahl, Strg+F und Strg+K.
  */
@@ -104,7 +119,7 @@ export function useShortcuts() {
       const focused = document.activeElement;
       const handled = commandOnly(e)
         ? runCommand(e.key, navigate, typing(focused))
-        : plainKey(e) && !typing(focused) && !inPopup(focused) && runPlainKey(e.key);
+        : plainKey(e) && !typing(focused) && !inPopup(focused) && runPlainKey(e.key, navigate);
       if (handled) e.preventDefault();
     }
     window.addEventListener("keydown", onKey);

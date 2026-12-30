@@ -1,0 +1,146 @@
+@layer components {
+  /* ---------- Spalte: das Modell steht über dem Namen der Instanz, für die gesucht wird ---------- */
+  .aim { margin: 222px 0 32px; }
+  .has-back .aim { margin-top: 250px; }
+  .aim small { display: block; font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
+  .aim-name { display: block; max-width: 100%; min-height: 29px; font-size: var(--t-xl); font-weight: 800; font-stretch: 108%; letter-spacing: -.02em; line-height: 1.1; text-align: left; overflow-wrap: anywhere; }
+  .aim-name .icon { display: inline; vertical-align: -3px; }
+  button.aim-name:hover span, .aim-world:hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .aim-name.long { display: flex; align-items: flex-end; gap: 4px; font-size: var(--t-l); line-height: 1.2; }
+  .aim-name.long span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .aim p { margin-top: 4px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aim-world { max-width: 100%; margin-top: 8px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .aim-world span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu.aim-menu { width: 380px; max-width: none; display: flex; flex-direction: column; overflow: hidden; }
+  .aim-menu > * { flex: none; }
+  .aim-menu > .aim-list { flex: 0 1 440px; min-height: 0; overflow: auto; }
+  .aim-list > div { display: flex; }
+  .aim-list .tick { width: 38px; flex: none; padding: 0 0 0 10px; }
+  .aim-list .menu-item:last-child { flex: 1; min-width: 0; padding-left: 6px; }
+  .aim-list img { width: 36px; height: 30px; flex: none; }
+  /* Text und leise Angabe in einem Eintrag */
+  .menu-item > .ell:has(> .disc-entry) { flex: 1; }
+  .disc-entry { display: flex; align-items: center; }
+  .disc-entry > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+  .disc .column nav { min-height: 0; margin: 0 -14px; padding: 0 14px; overflow: auto; }
+  /* Niedrige Fenster: kleineres Modell (MODEL in pages/Discover.tsx), damit alle Arten Platz haben. */
+  @media (max-height: 700px) {
+    .aim { margin: 160px 0 20px; }
+    .has-back .aim { margin-top: 190px; }
+  }
+
+  /* ---------- Liste ---------- */
+  .disc .panes { flex: 1; min-height: 0; display: flex; }
+  .offer { gap: 16px; }
+  .offer-open { flex: 1; min-width: 0; height: 80px; display: flex; align-items: center; gap: 16px; }
+  .offer .ico { width: 56px; height: 56px; }
+  .offer .main { flex: 1; min-width: 0; }
+  .offer-title { display: flex; align-items: baseline; gap: 10px; }
+  .offer-title b { flex: 0 1 auto; min-width: 0; }
+  .offer-title small { flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .offer-text { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--quiet); }
+  .offer-open:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .offer-loads { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; font-weight: 550; color: var(--quiet); white-space: nowrap; }
+  .offer .offer-loads { width: 104px; }
+  .offer-add { flex: none; display: flex; justify-content: flex-end; }
+  .offer .offer-add { width: 134px; }
+  .offers[data-type="shader"] .offer-add { width: 186px; }
+  .offer-add .btn { position: relative; overflow: hidden; }
+  .offer .offer-add .btn { min-width: 118px; }
+  .offer .offer-add .btn > .icon:first-of-type { display: none; }
+  .offer-add .btn > * { position: relative; }
+  .offer-add .btn > i { position: absolute; inset: 0 auto 0 0; background: var(--tint2); transition: width .1s linear; }
+  .offer-add .btn.strong > i { background: color-mix(in oklab, var(--sheet) 18%, transparent); }
+  .disc .btn[aria-disabled="true"] { cursor: default; }
+  .offer-reason { font-size: var(--t-s); font-weight: 600; color: var(--quiet); text-align: right; }
+  .disc .after { padding: 18px 0 4px; }
+  .misfit { padding: 24px 0 12px; gap: 14px; color: var(--quiet); }
+  .misfit .link { padding: 4px 0; color: var(--ink); }
+  .empty-choices { width: max-content; margin-top: 18px; display: flex; gap: 8px; }
+  .empty-choices .btn { margin-top: 0; }
+  .disc .empty > .icon { margin-bottom: 14px; }
+  .offer-ghost { min-height: 81px; }
+  .offer-ghost i { background: var(--tint); }
+  .offer-ghost .main i { display: block; width: 180px; height: 13px; border-radius: 2px; }
+  .offer-ghost .main i + i { width: min(420px, 70%); margin-top: 10px; }
+  .offer-ghost:nth-child(3n) .main i + i { width: min(320px, 60%); }
+  .offer-ghost:nth-child(2n) .main i:first-child { width: 130px; }
+  @container sheet (min-width: 1400px) {
+    .sheet:not(.has-project) .offers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
+  }
+  /* Ab vier Filtern bekommt die Suche in kleinen Fenstern eine eigene Zeile. */
+  @container sheet (max-width: 860px) {
+    .disc .head:has(> :nth-child(5)) { height: auto; flex-wrap: wrap; row-gap: 8px; }
+    .disc .head:has(> :nth-child(5)) > :first-child { flex: 1 0 100%; }
+  }
+
+  /* ---------- Ein Projekt neben der Liste ---------- */
+  .has-project .head { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+  .has-project .offer-list { flex: 0 0 clamp(372px, 35%, 540px); padding-right: 0; border-right: 1px solid var(--line); }
+  .has-project .offer { gap: 8px; margin: 0 0 0 -32px; padding: 0 12px 0 32px; }
+  .has-project .offer[aria-current] { background: var(--tint); }
+  .has-project .offer :is(.offer-loads, .offer-title small) { display: none; }
+  .has-project .offer-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: var(--t-s); line-height: 1.35; white-space: normal; }
+  .has-project .offers .offer .offer-add { width: 40px; }
+  .has-project .offer .offer-add .btn { min-width: 0; width: 40px; padding: 0; }
+  .has-project .offer .offer-add :is(.btn > span, .flag > span, .btn > .icon ~ .icon) { display: none; }
+  .has-project .offer .offer-add .btn > .icon:first-of-type { display: block; }
+  .has-project .offer .offer-add .flag { width: 40px; justify-content: center; }
+  .has-project .offers .offer .offer-reason { width: 104px; }
+
+  .project { position: relative; container: project / inline-size; padding-top: 24px; -webkit-user-select: text; user-select: text; }
+  .project > header { padding-right: 40px; display: flex; align-items: center; gap: 18px; }
+  .project > header .ico { width: 88px; height: 88px; }
+  .project > header .main { flex: 1; min-width: 0; }
+  .project h1 { font-size: var(--t-xl); font-weight: 800; font-stretch: 108%; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
+  .project h1:focus-visible { outline-offset: 4px; }
+  .project-shut { position: absolute; top: 24px; right: 10px; }
+  .project .facts { margin-top: 4px; gap: 0 18px; }
+  .project .facts button { padding: 3px 0; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+  .project .facts button:hover { text-decoration-thickness: 4px; }
+  .project-back { display: none; margin: 0 0 12px -14px; }
+  .project-do { margin: 18px 0 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .project-do .btn { min-width: 148px; }
+  .project-do .flag { min-height: 40px; font-size: var(--t-m); }
+  .project-do > .flag { flex-basis: 100%; min-height: 0; }
+  .project-lead { margin-bottom: 18px; font-size: var(--t-l); font-weight: 600; line-height: 1.4; letter-spacing: -.005em; overflow-wrap: anywhere; }
+  .project-body h2 { margin: 30px 0 6px; }
+  .project-body > * { min-width: 0; }
+  .project-shots { margin-bottom: 20px; display: grid; grid-template-columns: calc((100% - 6px) * var(--n) / (var(--n) + 1)) 1fr; gap: 6px; }
+  .project-shots button { position: relative; min-height: 0; overflow: hidden; border-radius: var(--r); }
+  .project-shots img { display: block; width: 100%; height: 100%; object-fit: cover; aspect-ratio: 16 / 9; }
+  .project-shots button:first-child { grid-row: span var(--n); }
+  .project-shots button:hover img { filter: brightness(1.08); }
+  .project-shots button > span { position: absolute; right: 6px; bottom: 6px; padding: 2px 8px; border-radius: 2px; background: var(--ink); color: var(--room); font-size: var(--t-s); font-weight: 700; }
+  .project-shots[data-count="1"] { grid-template-columns: 1fr; }
+  .project-shots[data-count="1"] img { aspect-ratio: 21 / 9; }
+  .project-hint { padding-bottom: 6px; line-height: 1.5; color: var(--quiet); }
+  .project-safety { margin-top: 22px; line-height: 1.45; }
+  .project-need:not(:last-child) { margin-right: 14px; }
+  .disc-facts > div { padding: 10px 0; display: flex; gap: 16px; border-bottom: 1px solid var(--line); }
+  .disc-facts dt { width: 130px; flex: none; color: var(--quiet); }
+  .disc-facts dd { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  @container project (min-width: 900px) {
+    .project-body { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 0 48px; }
+    .project-body h2:first-child { margin-top: 0; }
+  }
+  @media (max-width: 1299px) {
+    .has-project :is(.offer-list, .head, .note), .project-shut { display: none; }
+    .project-back { display: inline-flex; }
+    .project { padding-top: 16px; }
+    .project > header { padding-right: 0; }
+  }
+
+  /* ---------- Versionen ---------- */
+  .disc-version { border-bottom: 1px solid var(--line); }
+  .disc-version > button { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; }
+  .disc-version .main { flex: 1; min-width: 0; padding: 9px 0; }
+  .disc-version-name { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; }
+  .disc-version b { font-weight: 650; overflow-wrap: anywhere; }
+  .disc-version small { font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
+  .disc-version .main > small { display: block; margin-top: 2px; line-height: 1.35; }
+  .disc-version-body { padding: 0 0 14px; }
+  .disc-version-body > :first-child { max-height: 240px; margin-bottom: 12px; padding-right: 12px; overflow: auto; }
+  .disc-more { display: block; margin-top: 14px; }
+}

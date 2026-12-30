@@ -1,0 +1,68 @@
+/* Reiter „Aufbau“: Beschriftungen am Modell und Listen der Inhalte. Bauteile: ui/ui.css. */
+@layer components {
+  /* Liegt neben dem Bogen über dem freien Raum; das Modell darunter bleibt anfassbar. */
+  .content-layers { --label: 54px; position: absolute; right: 100%; top: 0; bottom: 0; width: calc(100vw - var(--sheet-w)); pointer-events: none; }
+  .content-layers > svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 1.5; }
+  .content-layers > svg path { opacity: .35; }
+  .content-layers > svg path[data-on] { opacity: 1; stroke-width: 2.5; }
+  .content-layers nav { position: absolute; right: 0; top: 16px; width: 164px; }
+  /* Ohne Bühne stehen die Beschriftungen einfach untereinander; sonst setzt LayerLabels.tsx ihre Höhe. */
+  .content-layers button { position: absolute; left: 0; right: 0; top: calc(var(--i) * (var(--label) + 4px)); height: var(--label); padding: 0 12px 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 6px; border-radius: var(--r) 0 0 var(--r); background: var(--tint); pointer-events: auto; transition: background-color var(--fast); }
+  :root[data-theme="night"] .content-layers button:not([aria-current], :hover) { background: none; }
+  .content-layers button:hover { background: var(--tint2); }
+  .content-layers button[aria-current] { background: var(--sheet); }
+  .content-layers button > span:first-child { min-width: 0; }
+  .content-layers :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .content-layers b { font-weight: 700; }
+  .content-layers small { font-size: var(--t-s); line-height: 20px; font-weight: 500; color: var(--quiet); }
+
+  /* Niedrige Fenster: Über einem zweizeiligen Namen mit Statuszeile haben sonst nicht alle fünf Platz. */
+  @media (max-height: 660px) { .content-layers { --label: 45px; } }
+
+  .content-picked { flex: 1 0 auto; display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+
+  @container sheet (max-width: 860px) { .content-picked .slim { display: none; } }
+
+  .content-row small { display: flex; gap: 12px; }
+  .content-row small span { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .content-row small span:first-child { flex: 0 1 auto; }
+  .content-row .flag { max-width: 100%; }
+  .content-warn { display: flex; width: fit-content; max-width: 100%; }
+  .content-row .up { max-width: 168px; }
+  .content-row > .progress { width: 88px; flex: none; }
+  /* Hunderte Zeilen: Was nicht im Bild ist, wird nicht gezeichnet. */
+  .dense .content-row { content-visibility: auto; contain-intrinsic-size: auto 44px; }
+  .content-pick { position: relative; }
+  .content-pick > * { grid-area: 1 / 1; }
+  .content-pick > :first-child { width: 100%; height: 100%; }
+  .content-pick > .check { opacity: 0; background: var(--sheet); }
+  :is(.content-pick:hover, .content-pick:focus-visible, .content-pick[aria-checked="true"]) > .check { opacity: 1; }
+  .content-pick[aria-checked="true"] > .check { background: var(--ink); }
+  .content-img { display: grid; place-items: center; border-radius: var(--r); object-fit: cover; }
+  span.content-img { background: var(--tint); }
+
+  .content-none { padding: 8px 0; }
+  .content-grip { width: 24px; height: 40px; margin: 0 -4px 0 -6px; display: grid; place-items: center; flex: none; color: var(--quiet); cursor: grab; touch-action: none; }
+  .content-grip:hover { color: var(--ink); }
+  .content-grip:disabled { opacity: 0; cursor: default; }
+  .content-pack { background: var(--sheet); transition: transform .16s; }
+  .content-pack small { line-height: 20px; }
+  .content-pack[data-held] { z-index: 2; transition: none; box-shadow: 0 0 0 1px var(--line), 0 8px 20px #0000002e; }
+  .content-pack[data-held] .content-grip { cursor: grabbing; }
+
+  .content-drop { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: color-mix(in oklab, var(--sheet) 92%, transparent); pointer-events: none; }
+  .content-kind { padding: 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .content-kind > b { min-width: 0; overflow-wrap: anywhere; }
+
+  .content-update { border-bottom: 1px solid var(--line); }
+  .content-update > .row { border-bottom: 0; }
+  .content-update > .row > :is(.sub, .content-new) { max-width: 128px; }
+  .content-new { flex: none; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .content-toggle { transition: transform var(--fast); }
+  .content-toggle[aria-expanded="true"] { transform: rotate(180deg); }
+  .content-versions { max-height: min(326px, 40vh); overflow: auto; margin: 0 -12px; padding: 0 12px; }
+  .content-versions .row { gap: 16px; }
+  .content-versions .row:focus-visible { outline-offset: -3px; }
+  .content-changes { max-height: 240px; overflow: auto; padding: 4px 0 14px; }
+  .content-hint { padding-top: 12px; }
+}

@@ -5,8 +5,10 @@ import { EMPTY_LAUNCH } from "@/lib/launchSettings";
 import type { JvmPreset } from "@/lib/jvm";
 import type { GameWindow, LaunchSettings } from "@/lib/types";
 
-export type PxSize = "s" | "m" | "l";
 export type TextSize = "m" | "l" | "xl";
+
+/** Tag, Nacht oder wie das Betriebssystem. */
+export type Theme = "system" | "day" | "night";
 
 /** Was der Launcher beim Spielstart mit seinem Fenster tut. */
 export type LauncherOnPlay = "keep" | "minimize" | "close";
@@ -33,11 +35,10 @@ interface SettingsState {
   launcherOnPlay: LauncherOnPlay;
   active: ActiveAccount | null;
   offlineAccounts: string[];
-  /** Pixelgröße: 2/3/4 CSS-Pixel bei 100 % Skalierung. */
-  pxSize: PxSize;
+  theme: Theme;
   /** Textgröße der ganzen Oberfläche: normal, groß, größer (Faktoren: app/useAppearance.ts). */
   textSize: TextSize;
-  /** Bewegte Szenen (Sterne, Wolken, Glut); pausieren ohnehin, solange Minecraft läuft. */
+  /** Übergänge und das Aufklappen der Modelle; aus: alles steht sofort an seinem Platz. */
   motion: boolean;
   /** Das laufende Spiel in Discord zeigen (Version und Loader, sonst nichts); aus, bis der Spieler es einschaltet. */
   discordPresence: boolean;
@@ -61,7 +62,7 @@ interface SettingsState {
 type SettingsPatch = Partial<
   Pick<
     SettingsState,
-    "javaPath" | "memoryMb" | "minMemoryMb" | "jvmPreset" | "jvmArgs" | "launch" | "window" | "launcherOnPlay" | "pxSize" | "textSize" | "motion" | "discordPresence" | "language"
+    "javaPath" | "memoryMb" | "minMemoryMb" | "jvmPreset" | "jvmArgs" | "launch" | "window" | "launcherOnPlay" | "theme" | "textSize" | "motion" | "discordPresence" | "language"
   >
 >;
 
@@ -81,7 +82,7 @@ const DEFAULT_SETTINGS = {
   ...RESETTABLE_DEFAULTS,
   active: null,
   offlineAccounts: [],
-  pxSize: "m",
+  theme: "system",
   textSize: "m",
   motion: true,
   discordPresence: false,
@@ -104,7 +105,7 @@ const offline = (name: string | undefined): ActiveAccount | null => (name ? { ki
 type Stored = Record<string, unknown>;
 
 /** Version des gespeicherten Formats; jede Änderung braucht einen Schritt in `migrate`. */
-const SETTINGS_VERSION = 7;
+const SETTINGS_VERSION = 8;
 
 /** v1 kannte nur einen Offline-Namen, v2 eine Liste mit `offlineName` als aktivem Namen; ab v3 gilt `active` mit `offlineAccounts`. */
 function migrateAccounts(old: Stored, version: number): Stored {
@@ -132,8 +133,8 @@ function withoutClientId(old: Stored): Stored {
 function migrate(persisted: unknown, version: number): SettingsState {
   let state = persisted as Stored;
   if (version < 3) state = migrateAccounts(state, version);
-  // v3 hatte noch die Seitenleiste; Pixelgröße und Bewegung kamen mit Pixelkino.
-  if (version < 4) state = { ...state, pxSize: DEFAULT_SETTINGS.pxSize, motion: DEFAULT_SETTINGS.motion };
+  // v3 kannte den Schalter für Bewegung noch nicht.
+  if (version < 4) state = { ...state, motion: DEFAULT_SETTINGS.motion };
   if (version < 5) state = withoutClientId(state);
   // v5 kannte noch keine Sprachwahl; „system“ (Browsersprache folgen) ist der neue Standard.
   if (version < 6) state = { ...state, language: DEFAULT_SETTINGS.language };
@@ -141,6 +142,11 @@ function migrate(persisted: unknown, version: number): SettingsState {
   if (version < 7) {
     const { pumpkin: _removed, ...rest } = state;
     state = rest;
+  }
+  // Seit v8 gibt es Tag und Nacht; die Pixelgröße der alten Szenen entfällt.
+  if (version < 8) {
+    const { pxSize: _removed, ...rest } = state;
+    state = { ...rest, theme: DEFAULT_SETTINGS.theme };
   }
   return state as unknown as SettingsState;
 }

@@ -16,10 +16,11 @@ const BACKUP_SIZE_SHARE = 0.6;
 /** Ordner einer Welt im vorgetäuschten Launcher. */
 const savePath = (id: string) => `C:\\Pumpkin Launcher\\saves\\${id}`;
 
-const WORLDS: [id: string, name: string, mode: GameMode, hardcore: boolean, days: number, mb: number][] = [
-  ["Neue Welt", "Kürbisinsel", "survival", false, 0.1, 182],
-  ["Bauplatz", "Kreativ-Bauplatz", "creative", false, 6, 64],
-  ["Hardcore 3", "Hardcore, dritter Versuch", "survival", true, 40, 12],
+/** `dayTime`: Tag, Abend und Nacht, damit jede Tageszeit zu sehen ist. */
+const WORLDS: [id: string, name: string, mode: GameMode, hardcore: boolean, days: number, mb: number, dayTime: number][] = [
+  ["Neue Welt", "Kürbisinsel", "survival", false, 0.1, 182, 6000],
+  ["Bauplatz", "Kreativ-Bauplatz", "creative", false, 6, 64, 12500],
+  ["Hardcore 3", "Hardcore, dritter Versuch", "survival", true, 40, 12, 18000],
 ];
 
 const SERVERS: Server[] = [
@@ -50,11 +51,12 @@ export function createWorldMock({ db, emit }: MockContext) {
 
   const worldsOf = (instanceId: string) => {
     if (!worlds.has(instanceId)) {
-      worlds.set(instanceId, WORLDS.map(([id, name, gameMode, hardcore, days, mb]) => ({
+      worlds.set(instanceId, WORLDS.map(([id, name, gameMode, hardcore, days, mb, dayTime]) => ({
         id,
         name,
         gameMode,
         hardcore,
+        dayTime,
         lastPlayed: now - days * DAY,
         version: findInstance(db, instanceId).minecraftVersion,
         sizeBytes: mb * MB,
@@ -129,6 +131,7 @@ export function createWorldMock({ db, emit }: MockContext) {
         lastPlayed: source.createdAt,
         gameMode: "survival",
         hardcore: false,
+        dayTime: null,
         version: null,
         sizeBytes: source.sizeBytes,
         icon: null,
@@ -160,7 +163,7 @@ export function createWorldMock({ db, emit }: MockContext) {
       let id = name;
       for (let n = 2; list.some((w) => w.id === id); n++) id = `${name} (${n})`;
       const imported: World = {
-        id, name: id, lastPlayed: null, gameMode: null, hardcore: false, version: null, sizeBytes: 48 * MB, icon: null, path: savePath(id),
+        id, name: id, lastPlayed: null, gameMode: null, hardcore: false, dayTime: null, version: null, sizeBytes: 48 * MB, icon: null, path: savePath(id),
       };
       list.unshift(imported);
       return clone(imported);

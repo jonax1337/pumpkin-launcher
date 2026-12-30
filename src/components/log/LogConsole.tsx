@@ -1,131 +1,283 @@
-import { useEffect, useState } from "react";
-import { useI18n } from "@/i18n";
-import { Actions, Button, SearchField, SectionHeader, Segmented, Select, Spacer, Toolbar } from "@/ui";
-import { askShareLog, DebugInfoButton } from "@/components/support";
+import { useMemo, useState } from "react";
+import { useLocation, useSearchParams } from "react-router";
+import { create } from "zustand";
+import { TOP } from "@/app/Screen";
+import { CrashFindings } from "@/components/crash/CrashFindings";
+import { useCrashFix } from "@/components/crash/useCrashFix";
+import { ErrorBox } from "@/components/ErrorBox";
+import { askShareLog } from "@/components/support";
 import { useLogDigest } from "@/hooks/useLogDigest";
-import { useLogSessions } from "@/hooks/useLogSessions";
+import { useCopyDebugInfo } from "@/hooks/useSupport";
+import { useI18n } from "@/i18n";
+import { Button, Empty, Icon, IconButton, Menu, PickButton, Segments, SheetFoot, SheetHead, SheetScroll, Skel, TextField, toastUndo, type MenuEntry } from "@/ui";
+import { api } from "@/lib/api";
 import { copyWithToast } from "@/lib/clipboard";
-import { formatDateTime } from "@/lib/format";
-import { openLocalPath } from "@/lib/links";
-import type { Instance, LogSession } from "@/lib/types";
+import { revealLocalPath } from "@/lib/links";
+import { instanceParams } from "@/lib/routes";
+import { toastError } from "@/lib/toast";
+import type { Instance } from "@/lib/types";
+import { freeWidth, InstanceStage, stageFloor } from "@/pages/detail/InstanceStage";
+import type { Layer } from "@/stage/landscapes";
 import { useGame, type LogLine } from "@/store/game";
-import { LOG_FILTERS, useFilteredLines, type LogFilter } from "./filter";
-import { LogStat } from "./LogStat";
-import { useSessionLines } from "./session";
-import { LogView } from "./LogView";
+import { buildEntries, findEntry, searchPattern, type LogEntry, type LogLevel } from "./logModel";
+import { hitIndex, LogView } from "./LogView";
+import { useSessionChoices, useSessionLines, type SessionChoice } from "./sessions";
+import "./log.css";
 
-/** Wert der Sitzungsauswahl für die laufende Sitzung. */
-const CURRENT_SESSION = "current";
+type LevelFilter = "all" | Exclude<LogLevel, "info">;
+
+const STATE_LABELS = { running: "log.running", crashed: "log.crashed", whole: "log.wholeFile" } as const;
+
+/** „Leeren“ blendet nur aus: je Sitzung die letzte ausgeblendete Zeile. Außerhalb, damit ein Reiterwechsel nichts zurückholt. */
+const useCleared = create<Record<string, number>>(() => ({}));
+
+/** Die Zeilen der Sitzung ohne die geleerten, und wie man sie leert und zurückholt. */
+function useClearable(key: string, lines: LogLine[]) {
+  const upTo = useCleared((s) => s[key]);
+  const visible = useMemo(() => (upTo === undefined ? lines : lines.filter((line) => line.id > upTo)), [lines, upTo]);
+  const hideUpTo = (id: number | undefined) => useCleared.setState({ [key]: id });
+  return { visible, clear: () => hideUpTo(lines.at(-1)?.id), restore: () => hideUpTo(undefined) };
+}
 
 /**
- * Ausgabe des Spiels mit Filter, Suche und Mitscrollen (solange man unten ist): live, oder eine gesicherte frühere
- * Sitzung. Ein neuer Start wechselt zurück zur laufenden. Nach einem Absturz steht der Absturzassistent darüber;
- * `onAddContent` öffnet dessen Suche nach fehlenden Mods.
+ * Reiter „Protokoll“: die Ausgabe der laufenden oder einer gesicherten Sitzung mit Suche, Stufen und Mitlaufen. Nach einem
+ * Absturz stehen darüber die Befunde, und das Modell zeigt die betroffene Schicht.
  */
-export function LogConsole({ instance, onAddContent }: { instance: Instance; onAddContent: (query: string) => void }) {
+export function LogConsole({ instance }: { instance: Instance }) {
   const { t } = useI18n();
-  const live = useGame((s) => s.logs[instance.id]);
-  const startedAt = useGame((s) => s.started[instance.id]);
-  const [chosenSession, setChosenSession] = useState<string | null>(null);
-  const sessions = useLogSessions(instance.id).data ?? [];
-  // Eine Sitzung, die aus der Liste gefallen ist (Rotation), gilt nicht mehr als gewählt.
-  const sessionId = sessions.some((session) => session.id === chosenSession) ? chosenSession : null;
-  const lines = useSessionLines(instance.id, sessionId) ?? (sessionId ? undefined : live);
-  const [filter, setFilter] = useState<LogFilter>("all");
+  const { state } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const { choices, sessions } = useSessionChoices(instance);
+  const chosen = choices.find((choice) => choice.id === params.get("session")) ?? choices[0];
+  const key = `${instance.id}:${chosen?.id ?? "buffer"}`;
+  const { lines, pending, error, refetch } = useSessionLines(instance.id, chosen?.id ?? null);
+  const { visible, clear, restore } = useClearable(key, lines);
+  const entries = useMemo(() => buildEntries(visible), [visible]);
+  const allEntries = useMemo(() => (visible === lines ? entries : buildEntries(lines)), [lines, visible, entries]);
+  const digest = useLogDigest(chosen?.id == null ? lines : undefined);
+  const fix = useCrashFix(instance);
+  const [level, setLevel] = useState<LevelFilter>("all");
   const [query, setQuery] = useState("");
-  const { shown, highlight } = useFilteredLines(lines, filter, query);
-  const digest = useLogDigest(sessionId ? undefined : live);
-  useEffect(() => {
-    if (startedAt != null) setChosenSession(null);
-  }, [startedAt]);
+  const [hit, setHit] = useState(0);
+  const [jump, setJump] = useState(0);
+  const [hits, setHits] = useState(0);
+  const [found, setFound] = useState<{ id: number } | null>(null);
+  const highlight = useMemo(() => searchPattern(query), [query]);
+  const shown = useMemo(() => (level === "all" ? entries : entries.filter((entry) => entry.level === level)), [entries, level]);
+
+  /** Befunde und Modell gehören zum letzten Spiel, nicht zu einer älteren Sitzung. */
+  const latest = !chosen || chosen === choices[0] || chosen.state === "whole";
+
+  const search = (next: string) => {
+    setQuery(next);
+    setHit(0);
+    setJump((n) => n + 1);
+  };
+  const step = (by: number) => {
+    setHit((n) => hitIndex(n + by, hits));
+    setJump((n) => n + 1);
+  };
+  const choose = (choice: SessionChoice) => {
+    setFound(null);
+    setParams({ ...instanceParams("console"), ...(choice !== choices[0] && choice.id !== null && { session: choice.id }) }, { replace: true, state });
+  };
+  const spotOf = (excerpts: string[]) => {
+    const entry = findEntry(allEntries, excerpts);
+    return entry && (() => {
+      setLevel("all");
+      setQuery("");
+      restore();
+      setFound({ id: entry.id });
+    });
+  };
 
   return (
-    <div className="log-tab">
-      <SectionHeader title={t("components.log.ariaLabel")} actions={<LogFileActions instance={instance} lines={lines} />} />
-      <LogStat instance={instance} session={sessions.find((session) => session.id === sessionId)} onAddContent={onAddContent} />
-      <LogToolbar
-        instance={instance}
-        lines={lines}
-        filter={filter}
-        onFilter={setFilter}
-        query={query}
-        onQuery={setQuery}
-        sessions={sessions}
-        sessionId={sessionId}
-        onSession={setChosenSession}
-      />
-      <LogView lines={lines} shown={shown} highlight={highlight} />
+    <>
+      {latest && <CrashFindings instance={instance} spotOf={spotOf} />}
+      {latest && fix && <CrashStage instance={instance} layer={fix.layer} />}
+      {chosen ? (
+        <>
+          <SheetHead>
+            <FindField query={query} onQuery={search} hit={hitIndex(hit, hits)} hits={hits} onStep={step} />
+            <LevelSwitch value={level} onChange={setLevel} entries={entries} />
+          </SheetHead>
+          <LogView
+            key={key}
+            label={t("log.sessionAria", { name: chosen.name })}
+            entries={shown}
+            highlight={highlight}
+            hit={hit}
+            jump={jump}
+            onHits={setHits}
+            found={found}
+            empty={
+              error ? <ErrorBox title={t("log.loadError")} error={error} onRetry={() => void refetch()} />
+              : pending ? <LoadingLines />
+              : <Empty title={t(level === "warn" ? "log.noWarnings" : level === "error" ? "log.noErrors" : visible === lines ? "log.noLines" : "log.cleared")} />
+            }
+          />
+          <LogFoot
+            instance={instance}
+            choices={choices}
+            chosen={chosen}
+            onChoose={choose}
+            lines={visible}
+            hidden={visible.length < lines.length}
+            onClear={() => {
+              clear();
+              toastUndo(t("log.clearedToast"), restore);
+            }}
+            onRestore={restore}
+          />
+        </>
+      ) : (
+        <SheetScroll>
+          {sessions.error ? <ErrorBox title={t("log.loadError")} error={sessions.error} onRetry={() => void sessions.refetch()} />
+            : sessions.isPending ? <LoadingLines />
+            : <NoLog instance={instance} />}
+        </SheetScroll>
+      )}
       <span className="sr" role="status">{digest}</span>
-    </div>
+    </>
   );
 }
 
-type LogToolbarProps = {
+/** Das Modell steht wie im Aufbau offen, die betroffene Schicht herausgezogen. */
+function CrashStage({ instance, layer }: { instance: Instance; layer: Layer | null }) {
+  /** Höhe, die unter Zurück und über Name und Spielen bleibt. */
+  const high = (h: number) => stageFloor(h) - TOP - 60;
+  return (
+    <InstanceStage
+      instance={instance}
+      open={1}
+      active={layer}
+      fault={layer}
+      y={(_w, h) => TOP + 36 + high(h) / 2}
+      size={(w, h) => Math.min((freeWidth(w) - 80) / 0.76, high(h) / 1.2)}
+    />
+  );
+}
+
+const LoadingLines = () => <div className="grid gap-2 py-3">{["w-4/5", "w-3/5", "w-11/12", "w-1/2"].map((width) => <Skel key={width} className={`h-4 ${width}`} />)}</div>;
+
+function FindField({ query, onQuery, hit, hits, onStep }: { query: string; onQuery: (query: string) => void; hit: number; hits: number; onStep: (by: number) => void }) {
+  const { t } = useI18n();
+  const label = t("components.log.searchPlaceholder");
+  return (
+    <TextField
+      icon="search"
+      type="search"
+      className="log-find"
+      aria-label={label}
+      placeholder={label}
+      value={query}
+      onChange={(e) => onQuery(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") onStep(e.shiftKey ? -1 : 1);
+        if (e.key === "Escape" && query) {
+          e.preventDefault();
+          e.stopPropagation();
+          onQuery("");
+        }
+      }}
+      end={query && (
+        <>
+          <output role="status">{hits ? t("log.find.count", { n: hit + 1, total: hits }) : t("log.find.none")}</output>
+          <IconButton icon="up" iconSize={18} label={t("log.find.prev")} disabled={hits < 2} onClick={() => onStep(-1)} />
+          <IconButton icon="down" iconSize={18} label={t("log.find.next")} disabled={hits < 2} onClick={() => onStep(1)} />
+        </>
+      )}
+    />
+  );
+}
+
+function LevelSwitch({ value, onChange, entries }: { value: LevelFilter; onChange: (value: LevelFilter) => void; entries: LogEntry[] }) {
+  const { t } = useI18n();
+  const item = (level: "warn" | "error", name: string) => {
+    const count = entries.filter((entry) => entry.level === level).length;
+    return {
+      value: level,
+      ariaLabel: `${name} (${count})`,
+      label: <span className="log-level" title={name}><Icon name={level} size={16} /><span className="word">{name}</span><span>{count}</span></span>,
+    };
+  };
+  return (
+    <Segments
+      label={t("log.level")}
+      value={value}
+      onChange={onChange}
+      items={[{ value: "all", label: t("log.all") }, item("warn", t("components.log.filterWarn")), item("error", t("common.error"))]}
+    />
+  );
+}
+
+type LogFootProps = {
   instance: Instance;
-  lines: LogLine[] | undefined;
-  filter: LogFilter;
-  onFilter: (filter: LogFilter) => void;
-  query: string;
-  onQuery: (query: string) => void;
-  sessions: LogSession[];
-  /** Gewählte gesicherte Sitzung; `null` = die laufende. */
-  sessionId: string | null;
-  onSession: (sessionId: string | null) => void;
+  choices: SessionChoice[];
+  chosen: SessionChoice;
+  onChoose: (choice: SessionChoice) => void;
+  /** Die nicht geleerten Zeilen. */
+  lines: LogLine[];
+  hidden: boolean;
+  onClear: () => void;
+  onRestore: () => void;
 };
 
-/** Kopieren und Logordner: Handgriffe am Protokoll selbst, daher im Kopf des Reiters. */
-function LogFileActions({ instance, lines }: { instance: Instance; lines: LogLine[] | undefined }) {
+/** Sitzung wählen, kopieren, teilen und Seltenes im Menü. */
+function LogFoot({ instance, choices, chosen, onChoose, lines, hidden, onClear, onRestore }: LogFootProps) {
   const { t } = useI18n();
-  const logFile = useGame((s) => s.crashes[instance.id])?.logFile;
-  const copy = () => copyWithToast((lines ?? []).map((l) => l.line).join("\n"), t("components.log.copySuccess"));
+  const crash = useGame((s) => s.crashes[instance.id]);
+  const debugInfo = useCopyDebugInfo(instance.id);
+  // Hochgeladen wird die Datei des letzten Starts: eine ältere Sitzung lässt sich nicht teilen.
+  const shareable = chosen === choices[0] || chosen.state === "whole";
+
+  const sessionItems: MenuEntry[] = choices.map((choice) => ({
+    id: choice.id ?? "buffer",
+    text: choice.name,
+    sub: choice.state && t(STATE_LABELS[choice.state]),
+    checked: choice === chosen,
+    onSelect: () => onChoose(choice),
+  }));
+  const showLogFile = () =>
+    api.instanceDir(instance.id).then((game) => revealLocalPath(crash?.logFile ?? [game, "logs", "latest.log"].join(game.includes("\\") ? "\\" : "/")), toastError);
+  const moreItems: MenuEntry[] = [
+    { id: "clear", text: t("components.log.clear"), icon: "trash", disabled: !lines.length, onSelect: onClear },
+    ...(hidden ? [{ id: "restore", text: t("log.showCleared"), icon: "list" as const, onSelect: onRestore }] : []),
+    "-",
+    ...(api.capabilities.revealPath ? [{ id: "file", text: t("log.showFile"), icon: "folder" as const, onSelect: () => void showLogFile() }] : []),
+    { id: "system", text: t("log.systemInfo"), icon: "info", onSelect: () => debugInfo.mutate() },
+  ];
+
   return (
-    <Actions>
-      <Button size="s" icon="copy" disabled={!lines?.length} onClick={copy}>{t("common.copy")}</Button>
-      {logFile && <Button size="s" icon="folder" onClick={() => openLocalPath(logFile)}>{t("components.log.logFile")}</Button>}
-    </Actions>
+    <SheetFoot className="log-foot">
+      <Menu align="start" items={sessionItems} trigger={<PickButton label={t("settings.log.session")} value={chosen.name} />} />
+      <Button className="log-copy" icon="copy" disabled={!lines.length} onClick={() => copyWithToast(lines.map((l) => l.line).join("\n"), t("components.log.copySuccess"))}>
+        {t("common.copy")}
+      </Button>
+      <Button icon="share" disabled={!shareable} title={shareable ? undefined : t("log.shareOlder")} onClick={() => askShareLog(instance.id, crash)}>
+        {t("log.share.action")}
+      </Button>
+      <Menu items={moreItems} trigger={<IconButton icon="more" look="plain" label={t("log.more")} />} />
+    </SheetFoot>
   );
 }
 
-function LogToolbar({ instance, lines, filter, onFilter, query, onQuery, sessions, sessionId, onSession }: LogToolbarProps) {
+function NoLog({ instance }: { instance: Instance }) {
   const { t } = useI18n();
-  const clearLog = useGame((s) => s.clearLog);
   const crash = useGame((s) => s.crashes[instance.id]);
-  const hasLines = !!lines?.length;
-  const archived = sessionId != null;
-  const sessionOptions = [
-    { value: CURRENT_SESSION, label: t("settings.log.current") },
-    ...sessions.map((session) => ({ value: session.id, label: formatDateTime(session.startedAt) })),
-  ];
-  // Hochgeladen wird die Logdatei auf dem Datenträger: es gibt sie nach einem Absturz oder sobald die Instanz einmal lief.
-  const hasLogToShare = hasLines || !!crash || instance.lastPlayedAt != null;
-
+  const debugInfo = useCopyDebugInfo(instance.id);
+  const played = instance.lastPlayedAt != null;
   return (
-    <Toolbar height={32} search="s">
-      <SearchField size="s" value={query} onChange={onQuery} placeholder={t("components.log.searchPlaceholder")} />
-      <Segmented
-        size="s"
-        label={t("components.log.filter")}
-        value={filter}
-        onChange={onFilter}
-        items={LOG_FILTERS.map(({ value, label }) => ({ value, label: t(label) }))}
-      />
-      {sessions.length > 0 && (
-        <Select
-          size="s"
-          ariaLabel={t("settings.log.session")}
-          value={sessionId ?? CURRENT_SESSION}
-          options={sessionOptions}
-          onChange={(value) => onSession(value === CURRENT_SESSION ? null : value)}
-        />
-      )}
-      <Spacer />
-      <Button size="s" icon="share" disabled={archived || !hasLogToShare} onClick={() => askShareLog(instance.id, crash)}>
-        {t("components.game.shareLog")}
-      </Button>
-      <DebugInfoButton size="s" icon="info" instanceId={instance.id} />
-      <Button size="s" icon="trash" disabled={!hasLines || archived} onClick={() => clearLog(instance.id)}>
-        {t("components.log.clear")}
-      </Button>
-    </Toolbar>
+    <Empty
+      title={t("log.emptyTitle")}
+      action={
+        <div className="flex flex-wrap gap-2">
+          {played && <Button icon="share" onClick={() => askShareLog(instance.id, crash)}>{t("log.shareLast")}</Button>}
+          <Button look="bare" icon="info" disabled={debugInfo.isPending} onClick={() => debugInfo.mutate()}>{t("log.systemInfo")}</Button>
+        </div>
+      }
+    >
+      {t(played ? "log.emptyPlayed" : "log.emptyBody")}
+    </Empty>
   );
 }

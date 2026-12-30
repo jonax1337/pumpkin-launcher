@@ -7,7 +7,7 @@ import { toastError } from "@/lib/toast";
 import { useFileDrop } from "./useFileDrop";
 
 /**
- * Zeigt den Import-Dialog der Bibliothek für eine `.mrpack`-Datei, mit der der Launcher geöffnet wurde
+ * Öffnet „Neue Instanz“ für eine `.mrpack`-Datei, mit der der Launcher geöffnet wurde
  * (Doppelklick, „Öffnen mit“, zweiter Start): einmal beim Start und bei jeder weiteren Datei.
  */
 export function useOpenedPack() {
@@ -22,7 +22,7 @@ export function useOpenedPack() {
   }, []);
 }
 
-/** Eine aufs Fenster gezogene `.mrpack`-Datei führt zum Import-Dialog der Bibliothek (dort selbst nimmt ihn der Dialog an). */
+/** Eine aufs Fenster gezogene `.mrpack`-Datei führt zu „Neue Instanz“ (dort selbst nimmt sie die Seite an). */
 export function useDropPackToImport() {
   const navigate = useNavigate();
   useFileDrop(true, (paths) => {

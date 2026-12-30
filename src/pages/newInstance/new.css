@@ -1,0 +1,75 @@
+/* Neue Instanz: Der Name ist ein Feld an der Stelle und in der Schrift des Namens, der Bogen zeigt eine Entscheidung auf einmal. */
+@layer components {
+  /* ---------- Name ---------- */
+  .new-name { position: relative; }
+  .new-name input { display: block; width: 100%; height: 1.06em; text-overflow: ellipsis; }
+  .name[data-fit="3"] { font-size: 24px; }
+  .new-name input:focus-visible { outline: 0; }
+  .new-name::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; background: color-mix(in oklab, var(--ink) 30%, var(--room)); pointer-events: none; }
+  .new-name:is(:hover, :focus-within)::after { background: var(--ink); }
+  .new-name:has(:disabled)::after { background: none; }
+  .new-who .play:disabled:not([data-look="wait"]) { opacity: .5; }
+
+  /* ---------- Schichten mit ihren Entscheidungen; Maße auch in LayerRail.tsx ---------- */
+  .new-layers { position: absolute; right: var(--sheet-w); top: 16px; width: 164px; }
+  .new-layers button { position: absolute; left: 0; right: 0; height: 54px; padding: 0 12px 0 14px; display: flex; align-items: center; border-radius: var(--r) 0 0 var(--r); background: var(--tint); transition: background-color var(--fast); }
+  :root[data-theme="night"] .new-layers button:not([aria-current], :hover) { background: none; }
+  .new-layers button:hover:not(:disabled, [aria-current]) { background: var(--tint2); }
+  .new-layers button[aria-current] { background: var(--sheet); }
+  .new-layers b { display: block; font-weight: 700; }
+  .new-layers small { display: block; font-size: var(--t-s); font-weight: 500; line-height: 20px; color: var(--quiet); }
+  /* Muss vor der Fläche des Modells liegen, ohne es zu verdecken. */
+  .screen > .new-wires { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 1.5; pointer-events: none; }
+  .new-wires path { opacity: .35; }
+  .new-wires path[data-on] { opacity: 1; stroke-width: 2.5; }
+
+  /* ---------- Mehrere Instanzen auf einmal ---------- */
+  .new-taken { position: absolute; left: var(--edge); right: calc(var(--sheet-w) + 28px); top: 56px; bottom: 260px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 20px 24px; }
+  .new-taken[data-count="2"] { bottom: 35%; }
+  .new-taken figure { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .new-taken img { flex: 1; min-height: 0; width: 100%; object-position: 0 100%; }
+  .new-taken figcaption { font-weight: 650; }
+  .new-taken p { align-self: end; font-weight: 650; }
+
+  /* ---------- Bogen ---------- */
+  .new-aside { padding-left: 12px; display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .new-near { padding-top: 8px; }
+  .new-panel .choice { gap: 16px; min-height: 64px; }
+  .new-panel .dense .choice { min-height: 44px; }
+  .new-panel .choice small { display: block; }
+  .new-panel .choice:disabled { padding-block: 10px; opacity: 1; }
+  .choice:disabled b { font-weight: 500; color: var(--quiet); }
+  .choice:disabled > .check { opacity: .35; }
+  /* Mehrfachauswahl zeigt sich nur im Kästchen, ohne Fläche. */
+  .new-panel .choice[role="checkbox"] { width: 100%; margin: 0; padding-inline: 0; border-radius: 0; background: none; }
+  .new-version { display: flex; align-items: baseline; gap: 12px; }
+  .new-version b { width: 92px; flex: none; }
+  .new-version span { font-weight: 500; color: var(--quiet); }
+  .new-date { width: calc(124px * var(--tz)); text-align: right; }
+  .new-memory { flex: none; padding: 0 32px; border-top: 1px solid var(--line); }
+  .new-memory .opt { min-height: 60px; border: 0; }
+  .new-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .new-put { padding: 56px 0 24px; }
+  .new-put h2 { margin-bottom: 20px; font-size: var(--t-xl); font-weight: 800; font-stretch: 108%; letter-spacing: -.02em; }
+  .new-put p { margin-top: 16px; }
+  .new-file { padding-top: 20px; }
+  .new-file p + p { margin-top: 12px; }
+  .row .new-type { width: 92px; flex: none; }
+  .new-with-more { position: relative; }
+  .new-with-more .choice { padding-right: 60px; }
+  .new-panel .new-with-more .choice[role="checkbox"] { padding-right: 48px; }
+  .new-with-more > .btn { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+
+  @media (max-width: 1240px) {
+    [data-layout="sheet"] > .new-who { width: calc(100% - var(--sheet-w) - var(--edge) - 16px); }
+    .new-who .play { min-width: 0; padding: 0 16px 0 10px; gap: 6px; font-size: 18px; }
+    .new-who .acts .btn { padding: 0 14px; }
+    .new-version b { width: 84px; }
+  }
+  /* Beide Knöpfe passen nicht mehr nebeneinander: „Nur anlegen“ rückt unter Spielen. */
+  @media (max-width: 1060px) {
+    [data-layout="sheet"] > .new-who:has(.play) { bottom: 66px; }
+    .new-who .play + .btn { position: absolute; left: 0; bottom: -54px; height: 40px; }
+    .new-who h1.name { font-size: var(--t-name-s); }
+  }
+}

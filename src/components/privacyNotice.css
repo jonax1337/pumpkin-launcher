@@ -1,0 +1,7 @@
+@layer components {
+  .privacy > p:first-child { margin-bottom: 8px; }
+  .privacy-row { padding: 8px 0; }
+  .privacy-row small { display: block; }
+  .privacy-row .code { display: block; margin-top: 2px; overflow-wrap: anywhere; user-select: text; }
+  .privacy-caution { margin: 16px 0 8px; font-weight: 600; }
+}

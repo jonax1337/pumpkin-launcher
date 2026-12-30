@@ -1,6 +1,6 @@
 // Run: node src/lib/serverAddress.check.mjs (Node with TypeScript stripping).
 import assert from 'node:assert/strict';
-import { isValidServerAddress, serverNameFromAddress } from './serverAddress.ts';
+import { cleanServerAddress, isValidServerAddress, serverNameFromAddress } from './serverAddress.ts';
 
 // Dieselben Fälle prüft das Backend in servers.rs.
 for (const address of [
@@ -23,5 +23,12 @@ assert.equal(serverNameFromAddress(' play.example.net:25565 '), 'play.example.ne
 assert.equal(serverNameFromAddress('play.exa'), 'play.exa');
 assert.equal(serverNameFromAddress('play.example.net:'), 'play.example.net');
 assert.equal(serverNameFromAddress(''), '');
+
+// Eingefügtes wird bereinigt, der Rest bleibt, auch was danach als ungültig auffällt.
+assert.equal(cleanServerAddress('  minecraft://play.example.net:25570/ '), 'play.example.net:25570');
+assert.equal(cleanServerAddress('HTTPS://Play.Example.net//'), 'Play.Example.net');
+assert.equal(cleanServerAddress('[::1]:25565'), '[::1]:25565');
+assert.equal(cleanServerAddress('play.example.net/karte'), 'play.example.net/karte');
+assert.equal(cleanServerAddress('https://'), '');
 
 console.log('serverAddress.check ok');

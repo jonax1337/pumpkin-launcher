@@ -4,6 +4,7 @@ import {
   autoMemoryMb, dayLabel, dayStart, formatCount, formatDate, formatPlaytime, formatSize, maxMemoryMb, memoryAdvice, memoryTooHigh,
 } from './format.ts';
 import { setCurrentLanguage } from '../i18n/core.ts';
+import { lightOfDayTime } from './time.ts';
 
 assert.equal(autoMemoryMb(16384), 8192);
 assert.equal(autoMemoryMb(32768), 8192, 'höchstens 8 GB');
@@ -51,4 +52,10 @@ assert.equal(formatDate(noon), 'Mar 30, 2026');
 assert.equal(dayLabel(new Date(2026, 2, 30).getTime(), noon), 'Today');
 assert.equal(dayLabel(new Date(2026, 2, 29).getTime(), noon), 'Yesterday');
 assert.equal(dayLabel(new Date(2026, 2, 28).getTime(), noon), 'Mar 28, 2026');
+
+// Licht einer Welt nach ihrer Tageszeit, an beiden Seiten jeder Grenze.
+assert.deepEqual([0, 6000, 10999, 23000, 23999].map(lightOfDayTime), ['day', 'day', 'day', 'day', 'day']);
+assert.deepEqual([11000, 12999].map(lightOfDayTime), ['evening', 'evening']);
+assert.deepEqual([13000, 18000, 22999].map(lightOfDayTime), ['night', 'night', 'night']);
+assert.equal(lightOfDayTime(null), null);
 console.log('format ok');

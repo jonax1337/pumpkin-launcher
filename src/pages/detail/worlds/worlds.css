@@ -1,0 +1,34 @@
+/* Reiter „Welten“: Welten und Server in einer Liste. Bauteile: ui/ui.css. */
+@layer components {
+  .worlds-places .part { padding-top: 16px; }
+  .worlds-places .part .end { gap: 4px; }
+  .worlds-places > section + section > .part { padding-top: 32px; }
+  .worlds-none { padding: 8px 0; }
+  .worlds-row { min-height: 88px; gap: 16px; }
+  /* Luft zu den Trennlinien, wenn ein langer Name umbricht. */
+  .worlds-row > .main { padding-block: 8px; }
+  .worlds-row > .main b { font-size: var(--t-l); line-height: 1.2; font-weight: 700; letter-spacing: -.01em; white-space: normal; overflow-wrap: anywhere; }
+  .worlds-row .main small, .worlds-backup small, .worlds-pack small { display: flex; gap: 12px; }
+  .worlds-row .main small span, .worlds-pack small span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .worlds-row > img { width: 96px; height: 90px; margin: -4px -4px -4px -10px; flex: none; }
+  .worlds-row > .btn:not(.square) { width: 152px; padding: 0; margin-left: -8px; }
+  .worlds-crest { width: 82px; flex: none; }
+  .worlds-crest > .ico { width: 64px; height: 64px; }
+  .worlds-when { width: 136px; flex: none; }
+  .worlds-when > span:first-child { display: block; font-weight: 550; }
+  .worlds-when > .flag:first-child { display: flex; font-weight: 600; }
+  .worlds-when .progress { margin-top: 4px; }
+  @container sheet (max-width: 680px) {
+    .worlds-row { gap: 12px; }
+    .worlds-row > img { width: 80px; height: 75px; margin: -4px -7px -4px -9px; }
+    .worlds-crest { width: 64px; }
+    .worlds-crest > .ico { width: 52px; height: 52px; }
+    .worlds-when { width: 128px; }
+    .worlds-row > .btn:not(.square) { width: 116px; }
+    .worlds-row > .btn[data-probe] > svg { display: none; }
+  }
+  /* Die Anzahl steht am Ende des Menüeintrags, dessen Text sonst nur so breit ist wie sein Wort. */
+  .menu-item .ell:has(> .worlds-count) { flex: 1; display: flex; align-items: center; }
+  .worlds-lead { margin-bottom: 8px; color: var(--quiet); font-weight: 500; }
+  .worlds-drop { padding: 40px 0; text-align: center; font-weight: 650; box-shadow: inset 0 0 0 2px var(--line); border-radius: var(--r); }
+}
