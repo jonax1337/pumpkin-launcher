@@ -11,31 +11,34 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parent
 REPOSITORY = ROOT.parents[1]
 sys.path.insert(0, str(ROOT / 'source'))
+import pumpkin
 import voxels
 import wordmark
 
 COLORS = json.loads((ROOT / 'source/colors.json').read_text(encoding='utf-8'))
 DAY_ROOM, DAY_INK = COLORS['landscapes']['village']['day']
 NIGHT_INK = COLORS['landscapes']['village']['night'][1]
-MARK, SMALL = voxels.SOURCE['mark'], voxels.SOURCE['small']
+MARK = voxels.placed(pumpkin.carved(), canvas=100, margin=2.75)
 SHADOW_COLOR, SHADOW_OPACITY = '#0A1A14', 0.18
 # How far the shadow moves on the ground per block of height, towards the back right.
 SHADOW_REACH = (0.55, -0.3)
 ILLUSTRATIONS = {
-    'pumpkin': dict(MARK, canvas=128, origin=[44, 64]),
-    'pumpkin-open': dict(voxels.SOURCE['open'], canvas=128, origin=[40, 71]),
+    'pumpkin': dict(MARK, canvas=128, origin=(44, 64)),
+    'pumpkin-open': dict(voxels.placed(pumpkin.opened(), canvas=100, margin=2.75), canvas=128, origin=(40, 71)),
 }
-# The exploded view of the brand board: two empty layers between the layers of the mark.
-EMPTY_LAYER = ['.....'] * 5
-LAYERS_APART = dict(MARK, canvas=204, origin=[102, 154.5],
-                    layers=[part for layer in MARK['layers'] for part in (layer, EMPTY_LAYER, EMPTY_LAYER)][:-2])
 
 ICO_SIZES = (16, 24, 32, 48, 64, 128, 256)
 FAVICON_SIZES = (16, 32, 48)
 ICNS_SIZES = (32, 64, 128, 256, 512, 1024)
 PNG_FILES = {'16x16.png': 16, '24x24.png': 24, '32x32.png': 32, '128x128.png': 128, '128x128@2x.png': 256, '512x512.png': 512}
-# Up to this size the full mark blurs, so the version with fewer, larger blocks takes over.
-SMALL_UP_TO = 32
+# In these sizes one cell is one pixel wide, so every rib has sharp edges; the full mark would blur.
+PIXEL_EXACT = {
+    16: pumpkin.painted(pumpkin.RIBS_16, stem_width=1, shaft=1, cap=1, bend=0),
+    24: pumpkin.painted(pumpkin.RIBS_24, stem_width=2, shaft=1, cap=1, bend=1),
+    32: pumpkin.painted(pumpkin.RIBS_32, stem_width=4, shaft=1, cap=1, bend=1),
+}
+SMALL = {size: {'cells': cells, 'canvas': size, 'cell': (1, 0.5), 'origin': (size / 2, size / 2)} for size, cells in PIXEL_EXACT.items()}
+MONO = dict(MARK, cells=pumpkin.painted(pumpkin.RIBS, stem_width=4, shaft=1, cap=2, bend=2))
 # The title bar of the app sets the mark at 32 px beside 18 px letters with a 10 px gap.
 LOCKUP_FONT_SIZE, LOCKUP_GAP = 100 * 18 / 32, 100 * 10 / 32
 
@@ -66,14 +69,14 @@ def lockup_svg(mark, color):
     metrics = wordmark.instance()['hhea']
     baseline = 50 + (metrics.ascent + metrics.descent) / 2 / 1000 * LOCKUP_FONT_SIZE
     x = 100 + LOCKUP_GAP
-    left, top, bottom = 13.63, 2.75, 97.25
+    left, top, _, bottom = voxels.bounds(MARK)
     right = wordmark.bounds(LOCKUP_FONT_SIZE, x, baseline)[2]
     letters = f'<path fill="{color}" d="{wordmark.outline(LOCKUP_FONT_SIZE, x, baseline)}"/>'
     return svg(mark + letters, (left, top, right - left, bottom - top))
 
 
 def icon_frame(size):
-    return voxels.raster(SMALL if size <= SMALL_UP_TO else MARK, size)
+    return voxels.raster(SMALL.get(size, MARK), size)
 
 
 def mac_frame(size):
@@ -84,7 +87,7 @@ def mac_frame(size):
     inside = (axis[None, :] ** 5 + axis[:, None] ** 5 <= 1).reshape(size, samples, size, samples)
     tile = Image.new('RGBA', (size, size), DAY_ROOM)
     tile.putalpha(Image.fromarray(np.round(inside.mean(axis=(1, 3)) * 255).astype(np.uint8)))
-    mark = voxels.raster(SMALL, size // 2) if size <= 64 else voxels.raster(MARK, round(size * 0.56))
+    mark = voxels.raster(SMALL[size // 2], size // 2) if size // 2 in SMALL else voxels.raster(MARK, round(size * 0.56))
     offset = (size - mark.width) // 2
     tile.alpha_composite(mark, (offset, offset))
     return tile
@@ -109,8 +112,8 @@ def installer_sidebar():
     size = 54
     left, top, _, _ = wordmark.bounds(size, 0, 0)
     wordmark.raster(canvas, size, 40 - left, 48 - top, DAY_INK)
-    pumpkin = illustration(ILLUSTRATIONS['pumpkin'], 350)
-    canvas.paste(pumpkin, (18, 262), pumpkin)
+    pumpkin = illustration(ILLUSTRATIONS['pumpkin'], 325)
+    canvas.paste(pumpkin, (14, 284), pumpkin)
     return canvas
 
 
@@ -135,17 +138,17 @@ def multi_size(frames, file_format, **options):
 def exports():
     """Path below branding/pumpkin-launcher to file content."""
     frames = {size: icon_frame(size) for size in {*ICO_SIZES, *PNG_FILES.values()}}
-    colored, single = voxels.mark_paths(MARK), voxels.mono_paths(MARK, gap=2.6)
+    colored, single = voxels.mark_paths(MARK), voxels.mono_paths(MONO, gap=2.4, groove=pumpkin.GROOVE)
     files = {
         'assets/mark.svg': mark_svg(MARK),
-        'assets/mark-small.svg': mark_svg(SMALL),
+        'assets/mark-small.svg': mark_svg(SMALL[16]),
         'assets/mark-mono.svg': svg(single, (0, 0, 100, 100), ' fill="currentColor"'),
         'assets/lockup.svg': lockup_svg(colored, DAY_INK),
         'assets/lockup-light.svg': lockup_svg(colored, NIGHT_INK),
         'assets/lockup-mono.svg': lockup_svg(single, 'currentColor'),
         'wordmark/dark.svg': wordmark_svg(DAY_INK),
         'wordmark/light.svg': wordmark_svg(NIGHT_INK),
-        'web/favicon.svg': mark_svg(SMALL),
+        'web/favicon.svg': mark_svg(SMALL[16]),
         'web/favicon.ico': multi_size([frames[s] for s in FAVICON_SIZES], 'ICO', sizes=[(s, s) for s in FAVICON_SIZES]),
         'assets/icon.ico': multi_size([frames[s] for s in ICO_SIZES], 'ICO', sizes=[(s, s) for s in ICO_SIZES]),
         'assets/icon.icns': multi_size([mac_frame(s) for s in ICNS_SIZES], 'ICNS'),
@@ -153,7 +156,7 @@ def exports():
         'installer/header.bmp': encoded(installer_header(), 'BMP'),
     }
     files |= {f'illustration/{name}.svg': illustration_svg(model) for name, model in ILLUSTRATIONS.items()}
-    files['illustration/pumpkin-layers.svg'] = mark_svg(LAYERS_APART)
+    files['illustration/pumpkin-layers.svg'] = mark_svg(voxels.placed(pumpkin.sliced(), canvas=204, margin=4))
     files['illustration/mac-icon.png'] = encoded(mac_frame(512), 'PNG')
     files |= {f'assets/{name}': encoded(frames[size], 'PNG') for name, size in PNG_FILES.items()}
     return dict(sorted(files.items()))
@@ -167,7 +170,7 @@ def manifest(files):
         'lockup': 'assets/lockup.svg',
         'wordmark': {'text': wordmark.TEXT, 'font': 'Pumpkin Sans', 'weight': wordmark.INSTANCE['wght'],
                      'width': wordmark.INSTANCE['wdth'], 'letterSpacing': wordmark.LETTER_SPACING},
-        'palette': {'materials': voxels.SOURCE['materials'], **COLORS},
+        'palette': COLORS,
         'files': {path: {'bytes': len(data), 'sha256': sha256(data).hexdigest()} for path, data in files.items()},
     }
     return (json.dumps(content, indent=2) + '\n').encode()

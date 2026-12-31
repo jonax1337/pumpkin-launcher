@@ -21,8 +21,11 @@ for (const [path, info] of Object.entries(manifest.files)) {
 for (const path of Object.keys(manifest.files).filter(name => name.endsWith('.svg'))) {
   assert.doesNotMatch(readBrand(path).toString(), /<(?!\/?(?:svg|path)\b)|font-family|filter=/, path);
 }
-const { materials, play, landscapes } = manifest.palette;
-assert.deepEqual([materials.a, materials.b, materials.s], ['#FF9326', '#F47F15', '#4FA35A']);
+const { mark: tones, play, landscapes } = manifest.palette;
+const markColors = new Set(Object.values(tones).flatMap(faces => Object.values(faces)).flat());
+for (const path of ['assets/mark.svg', 'assets/mark-small.svg']) {
+  for (const [, color] of readBrand(path).toString().matchAll(/fill="([^"]+)"/g)) assert.ok(markColors.has(color), `${path}: ${color} is not in source/colors.json`);
+}
 assert.deepEqual(landscapes, ROOMS, 'source/colors.json must follow src/stage/rooms.ts');
 const board = readBrand('brandkit.html').toString();
 for (const color of [...Object.values(play), ...Object.values(landscapes).flatMap(({ day, night }) => [...day, ...night])]) {

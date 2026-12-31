@@ -1,4 +1,14 @@
 {
+  "mark": {
+    "r": {
+      "top": ["#FFC352", "#FFB43C", "#FCA22B", "#F18E1C", "#C9640F"],
+      "left": ["#FFA034", "#FA8F20", "#F07F14", "#E06D0C", "#AF4A07"],
+      "right": ["#EA7C14", "#DC6D0D", "#CB5E08", "#B95006", "#873403"]
+    },
+    "s": { "top": ["#93BA55", "#82A848"], "left": ["#6D9741", "#5E8538"], "right": ["#4D7231", "#416228"] },
+    "f": { "top": ["#FFDB8C"], "left": ["#F6BE62"], "right": ["#D99540"] },
+    "g": { "top": ["#FFE48A", "#FFCF52"], "left": ["#FFE07A", "#FFC83C"], "right": ["#FFD25A", "#F2AE28"] }
+  },
   "play": { "face": "#FF8220", "edge": "#B94D02", "ink": "#2A1200" },
   "landscapes": {
     "village": { "day": ["#B9DDF0", "#143A26"], "night": ["#13222F", "#DCEBE2"] },

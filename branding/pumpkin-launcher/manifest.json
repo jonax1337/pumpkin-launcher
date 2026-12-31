@@ -11,11 +11,69 @@
     "letterSpacing": -0.01
   },
   "palette": {
-    "materials": {
-      "a": "#FF9326",
-      "b": "#F47F15",
-      "s": "#4FA35A",
-      "c": "#FFC56E"
+    "mark": {
+      "r": {
+        "top": [
+          "#FFC352",
+          "#FFB43C",
+          "#FCA22B",
+          "#F18E1C",
+          "#C9640F"
+        ],
+        "left": [
+          "#FFA034",
+          "#FA8F20",
+          "#F07F14",
+          "#E06D0C",
+          "#AF4A07"
+        ],
+        "right": [
+          "#EA7C14",
+          "#DC6D0D",
+          "#CB5E08",
+          "#B95006",
+          "#873403"
+        ]
+      },
+      "s": {
+        "top": [
+          "#93BA55",
+          "#82A848"
+        ],
+        "left": [
+          "#6D9741",
+          "#5E8538"
+        ],
+        "right": [
+          "#4D7231",
+          "#416228"
+        ]
+      },
+      "f": {
+        "top": [
+          "#FFDB8C"
+        ],
+        "left": [
+          "#F6BE62"
+        ],
+        "right": [
+          "#D99540"
+        ]
+      },
+      "g": {
+        "top": [
+          "#FFE48A",
+          "#FFCF52"
+        ],
+        "left": [
+          "#FFE07A",
+          "#FFC83C"
+        ],
+        "right": [
+          "#FFD25A",
+          "#F2AE28"
+        ]
+      }
     },
     "play": {
       "face": "#FF8220",
@@ -147,92 +205,92 @@
   },
   "files": {
     "assets/128x128.png": {
-      "bytes": 4604,
-      "sha256": "32998ffd7aaad939414b70894d1c7ec2b159281489cb5c2155e07938a08c34d1"
+      "bytes": 6459,
+      "sha256": "6d57bbdeec7e2fd6d4c67317ff02df26e06367fedcffa11460cecbfb5742139d"
     },
     "assets/128x128@2x.png": {
-      "bytes": 9348,
-      "sha256": "bea40b5f4bfb41ee52f927cc1f46775a6eef8c5bc90a9878cf1278b2e5ede5bb"
+      "bytes": 12408,
+      "sha256": "51fdd73f6469d92a4aee535fb71cb09a2b5470d2323996c1385ca93e1e688490"
     },
     "assets/16x16.png": {
-      "bytes": 419,
-      "sha256": "2698e67d3829d12d82256d92b18be598f9bbaefb6ef6af7a7da326cea064a304"
+      "bytes": 429,
+      "sha256": "ac7a17ef6b49ee01f635ff47c145420f8cc3a19779c85870473db571621bfe02"
     },
     "assets/24x24.png": {
-      "bytes": 623,
-      "sha256": "d973a2610242d0f02dcf731144f91e41d6ab5688ed1d8a6b887c6d960a68856e"
+      "bytes": 653,
+      "sha256": "0487418b0548aeb052e27cdd5949d8fbb10c48633c50e3535994fdd7acfba362"
     },
     "assets/32x32.png": {
-      "bytes": 643,
-      "sha256": "8794e10b2215d5c8da61568a40f480340e9da11c0af221d8b0eb993f75d058ab"
+      "bytes": 974,
+      "sha256": "7440074917f4be25f213498ed7a9940895c72470cd681c174c9240df1bf7818f"
     },
     "assets/512x512.png": {
-      "bytes": 19290,
-      "sha256": "dd3cec2b5dd19d670e8d9352ee9c858e02caed32df44f6fd699a48475c628830"
+      "bytes": 27172,
+      "sha256": "7853dc824c0e37c2d49d032b811c02b4874194c13437c41a27ac2248f30baeb8"
     },
     "assets/icon.icns": {
-      "bytes": 92181,
-      "sha256": "d987313a40a13c9cff42ff76ef59cb33f561e53052ea6c2edf5f842eae3d4244"
+      "bytes": 115569,
+      "sha256": "bdd6179876ab696934ee24557c2c80a452c47a62b9e2e284cf95ac06d6046bf7"
     },
     "assets/icon.ico": {
-      "bytes": 19982,
-      "sha256": "7825004800d6f93be550a84f738b02c6a1894b76a9c86f65d885d6963fe88377"
+      "bytes": 26212,
+      "sha256": "3a7204865a1da2cf570bfa7f1ad246fe34e0af7f151059bbd76eaf860f5d2e45"
     },
     "assets/lockup-light.svg": {
-      "bytes": 4862,
-      "sha256": "c1bf139375d05fd59957b1457bbf7f364f09bda0507a6a20c67114a476da8e2a"
+      "bytes": 8140,
+      "sha256": "89435cbb2db376089576aa52f7cee1a05d29545620e99e903adb9b552c8ebf3e"
     },
     "assets/lockup-mono.svg": {
-      "bytes": 3647,
-      "sha256": "12d75bfb8556758fe24c485ce5ae4068de41e69fc089ad1da5d1b5200fa4d844"
+      "bytes": 3688,
+      "sha256": "efcaa177d3481791f54c1152c77d2c8035b24c4cf7e80ee7546500182564d87d"
     },
     "assets/lockup.svg": {
-      "bytes": 4862,
-      "sha256": "9b3e69c5ccc0ce6ca3d346064962d37d4b5c25beeca48c849fe2d830a0b93dd3"
+      "bytes": 8140,
+      "sha256": "d53898481246810338d711cd887d6d1219b0dacf5020050bc87a77218f65b7e2"
     },
     "assets/mark-mono.svg": {
-      "bytes": 843,
-      "sha256": "8b9864d89b4c225e5cd85df541b5e0469217c80cbff53255bacf107e86c357af"
+      "bytes": 885,
+      "sha256": "768219e8251b25b40417339d0860bcc6d389d5ca6d7df1f47c03a1cfdcd6c966"
     },
     "assets/mark-small.svg": {
-      "bytes": 950,
-      "sha256": "86cd7705b1f58c824b69dd71e72a60f0b8ecfe32b49b5facc1724c55e1800248"
+      "bytes": 1532,
+      "sha256": "2bda2a126ce0b85cd5b7c851021303085b23fcab76957b5e9c3712e0e89dcc0b"
     },
     "assets/mark.svg": {
-      "bytes": 2043,
-      "sha256": "29c6d2cfdb5fd5e8eb4a105950bbba03aa2f406596c611996163a52e9012d5ac"
+      "bytes": 5322,
+      "sha256": "e8333566cb18fe7a1d98a6942b8a158b326aae7f9f42f4d9636ae8af14451d2f"
     },
     "illustration/mac-icon.png": {
-      "bytes": 16866,
-      "sha256": "cf584f27744abc13a203e998bac51e235dff5f30b126da833c086de1bb7914be"
+      "bytes": 21148,
+      "sha256": "9203e340d93521769f0b39edecfa77f417653696bb9715a3cbe3d465d2ef1b35"
     },
     "illustration/pumpkin-layers.svg": {
-      "bytes": 5435,
-      "sha256": "086f6daff58d3913af9c857e9181c12cfef8a0feb27f52453eb63cbdec91f782"
+      "bytes": 12966,
+      "sha256": "432e7eedf02357ad9646c12d621caa2b6d6b0db8afd7679ab00825d78e1dbbb3"
     },
     "illustration/pumpkin-open.svg": {
-      "bytes": 4627,
-      "sha256": "c88f9059d932e0554705e66c0016c30e2b81a9dc8e8bc06e68db2274b2309dcd"
+      "bytes": 11565,
+      "sha256": "5e1cae532647d50fe9631f815cb435f204d0182fdd773479f9095deae2cc6fc7"
     },
     "illustration/pumpkin.svg": {
-      "bytes": 3613,
-      "sha256": "28afa591951fb1ac9510a790e090d5e6dc8b6a94044a02e952947073311175c2"
+      "bytes": 7485,
+      "sha256": "4d186033f07c7475ae62bab4a662f22e90e030fd7ddc23557b755fd87708b931"
     },
     "installer/header.bmp": {
       "bytes": 102654,
-      "sha256": "fd356f11c20dace170d0e72f75d41be50c8e41077bcf33146f799c07e5158b20"
+      "sha256": "8d2b8a7fcf9a257436ba8edea515306c7924c86e052dfdf0ca1b76d1ad5ebede"
     },
     "installer/sidebar.bmp": {
       "bytes": 618006,
-      "sha256": "024047d7e6ade5fd9300adb326f9ee663a0218a08f4ff9de02186d4652d88d2b"
+      "sha256": "55a8e384d7c4e372d816cec39a1abbd1170cfa35412f9b0fae6d054800e6a75b"
     },
     "web/favicon.ico": {
-      "bytes": 2928,
-      "sha256": "f1740512d6eef27da86ca7f6c775d7c90c79246265898111e6f9857c7b3a190b"
+      "bytes": 3614,
+      "sha256": "054cf91404a07980cc6749e69fd867136f0cfbd6eeff47c662cdc9d2344e777d"
     },
     "web/favicon.svg": {
-      "bytes": 950,
-      "sha256": "86cd7705b1f58c824b69dd71e72a60f0b8ecfe32b49b5facc1724c55e1800248"
+      "bytes": 1532,
+      "sha256": "2bda2a126ce0b85cd5b7c851021303085b23fcab76957b5e9c3712e0e89dcc0b"
     },
     "wordmark/dark.svg": {
       "bytes": 2824,

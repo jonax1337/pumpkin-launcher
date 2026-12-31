@@ -1,19 +1,20 @@
-"""Turn the block lists of pumpkin.json into flat shapes, SVG paths and pixels.
+"""Turn the cells of pumpkin.py into flat shapes, SVG paths and pixels.
 
-Blocks are projected onto a triangular lattice: every block covers a hexagon of six
-triangles, two per visible face. Painting the blocks back to front leaves exactly one
+Cells are projected onto a triangular lattice: every cell covers a hexagon of six
+triangles, two per visible face. Painting the cells back to front leaves exactly one
 owner per triangle, so the exported shapes never overlap and hidden faces disappear.
+
+A model is a dict of its `cells` and where they stand: `canvas` (side of the square picture),
+`origin` (the point (0, 0, 0)) and `cell` (half the width and half the height of a top face).
 """
 import json
-from math import floor
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-SOURCE = json.loads((Path(__file__).parent / 'pumpkin.json').read_text(encoding='utf-8'))
-# Light falls from the top left: brightness of the top, left and right face of a block.
-SHADES = {'top': 1.12, 'left': 0.9, 'right': 0.66}
+# Light falls from the top left. Every face has its own tones, so shaded orange turns red instead of brown.
+TONES = json.loads((Path(__file__).parent / 'colors.json').read_text(encoding='utf-8'))['mark']
 # Lattice triangles of the three visible faces, relative to the centre of the hexagon, all with the same orientation.
 FACES = {
     'top': (((0, 0), (-1, -1), (0, -2)), ((0, 0), (0, -2), (1, -1))),
@@ -22,25 +23,35 @@ FACES = {
 }
 
 
-def blocks(model):
-    """[x, y, z, material] of a model whose layers are written from top to bottom, rows from back to front."""
-    height = len(model['layers'])
-    return [(x, y, height - 1 - depth, cell)
-            for depth, layer in enumerate(model['layers'])
-            for y, row in enumerate(layer)
-            for x, cell in enumerate(row) if cell != '.']
-
-
 def shade(material, face):
-    color = SOURCE['materials'][material]
-    channels = (int(color[i:i + 2], 16) for i in (1, 3, 5))
-    return '#' + ''.join(f'{min(255, floor(c * SHADES[face] + 0.5)):02x}' for c in channels)
+    return TONES[material[0]][face][int(material[1])]
+
+
+def lattice_bounds(cells):
+    us, vs = [x - y for x, y, _ in cells], [x + y - 2 * z for x, y, z in cells]
+    return min(us) - 1, min(vs) - 2, max(us) + 1, max(vs) + 2
+
+
+def bounds(model):
+    """Left, top, right and bottom edge of the model on its canvas."""
+    left, top, right, bottom = lattice_bounds(model['cells'])
+    return [value for corner in project(model, [(left, top), (right, bottom)]) for value in corner]
+
+
+def placed(cells, canvas, margin):
+    """The model as large as the canvas allows, in its middle."""
+    left, top, right, bottom = lattice_bounds(cells)
+    # True isometry: a top face is sqrt(3) times as wide as high.
+    height = (canvas - 2 * margin) / max((right - left) * 3 ** 0.5, bottom - top)
+    width = height * 3 ** 0.5
+    return {'cells': cells, 'canvas': canvas, 'cell': (width, height),
+            'origin': (canvas / 2 - (left + right) / 2 * width, canvas / 2 - (top + bottom) / 2 * height)}
 
 
 def visible_triangles(model):
-    """Map each visible lattice triangle to (material, face, plane) of the block in front."""
+    """Map each visible lattice triangle to (material, face, plane) of the cell in front."""
     owner = {}
-    for x, y, z, material in sorted(blocks(model), key=lambda b: b[0] + b[1] + b[2]):
+    for (x, y, z), material in sorted(model['cells'].items(), key=lambda cell: sum(cell[0])):
         u, v = x - y, x + y - 2 * z
         planes = {'top': z, 'left': y, 'right': x}
         for face, pair in FACES.items():
@@ -94,7 +105,7 @@ def outlines(triangles):
 
 
 def project(model, loop):
-    (cx, cy), (w, h) = model['origin'], model['block']
+    (cx, cy), (w, h) = model['origin'], model['cell']
     return [(cx + u * w, cy + v * h) for u, v in loop]
 
 
@@ -112,6 +123,10 @@ def inset(loop, distance):
     return result
 
 
+def area(loop):
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(loop, loop[1:] + loop[:1]))) / 2
+
+
 def path_data(loops):
     number = lambda n: f'{n:.2f}'.rstrip('0').rstrip('.')
     return ''.join('M' + 'L'.join(f'{number(x)} {number(y)}' for x, y in loop) + 'Z' for loop in loops)
@@ -121,31 +136,47 @@ def mark_paths(model):
     """Coloured paths; a silhouette below them keeps hairlines between neighbouring shapes closed."""
     triangles = visible_triangles(model)
     path = lambda color, corners: f'<path fill="{color}" d="{path_data([project(model, l) for l in outlines(corners)])}"/>'
-    stem = lambda material, face, plane: material == 's'
-    under = group(triangles, stem)
+    under = group(triangles, lambda material, face, plane: 's0' if material[0] == 's' else 'r2')
     tones = group(triangles, lambda material, face, plane: shade(material, face))
-    return ''.join([path(shade('s' if is_stem else 'b', 'left'), corners) for is_stem, corners in under.items()]
+    return ''.join([path(shade(material, 'left'), corners) for material, corners in under.items()]
                    + [path(color, corners) for color, corners in tones.items()])
 
 
-def mono_paths(model, gap):
-    """One colour: every plane is a solid shape, only the gaps between the planes draw the blocks."""
-    planes = group(visible_triangles(model), lambda material, face, plane: (material == 's', face, plane))
-    loops = [inset(project(model, loop), gap / 2) for corners in planes.values() for loop in outlines(corners)]
-    return f'<path d="{path_data(loops)}"/>'
+def mono_paths(model, gap, groove):
+    """One colour: every rib is a solid shape; the grooves stay empty and a gap parts the faces."""
+    ribs = {corners: value for corners, value in visible_triangles(model).items() if value[0] != groove}
+    faces = group(ribs, lambda material, face, plane: (material[0] == 's', face, plane))
+    loops = [inset(project(model, loop), gap / 2) for corners in faces.values() for loop in outlines(corners)]
+    # What is left of a rib behind the stem would only be a splinter.
+    return f'<path d="{path_data([loop for loop in loops if area(loop) > 5 * gap * gap])}"/>'
 
 
 def shadow_loops(model, reach):
-    """Shadow of the model on the ground as overlapping loops; reach is the offset per block of height."""
+    """Shadow of the model on the ground as overlapping loops; reach is the offset per cell of height."""
     columns = {}
-    for x, y, z, _ in blocks(model):
+    for x, y, z in model['cells']:
         columns.setdefault((x, y), []).append(z)
+    # Neighbouring columns of the same height share one loop: first along x, then equal strips along y.
+    strips = {}
+    for (x, y), heights in sorted(columns.items(), key=lambda column: column[0][::-1]):
+        spans = strips.setdefault(y, [])
+        extent = min(heights), max(heights) + 1
+        if spans and spans[-1][1] == x and spans[-1][2] == extent:
+            spans[-1][1] = x + 1
+        else:
+            spans.append([x, x + 1, extent])
+    boxes = []
+    for y, spans in sorted(strips.items()):
+        for left, right, extent in spans:
+            above = next((box for box in boxes if box[:3] == [left, right, extent] and box[4] == y), None)
+            if above:
+                above[4] = y + 1
+            else:
+                boxes.append([left, right, extent, y, y + 1])
     loops = []
-    for (x, y), heights in sorted(columns.items()):
-        for low in (z for z in heights if z - 1 not in heights):
-            high = next(z for z in range(low, low + len(heights) + 1) if z not in heights)
-            ground = [(x + dx + reach[0] * z, y + dy + reach[1] * z) for z in (low, high) for dx in (0, 1) for dy in (0, 1)]
-            loops.append(project(model, convex_hull([(gx - gy, gx + gy) for gx, gy in ground])))
+    for left, right, extent, back, front in boxes:
+        ground = [(x + reach[0] * z, y + reach[1] * z) for z in extent for x in (left, right) for y in (back, front)]
+        loops.append(project(model, convex_hull([(x - y, x + y) for x, y in ground])))
     return loops
 
 
@@ -164,8 +195,8 @@ def convex_hull(points):
 
 def raster(model, size):
     """Pixels of the mark: each sample asks the lattice which triangle it falls into."""
-    samples, band, reach = 8, 64, 32
-    (cx, cy), (w, h) = model['origin'], model['block']
+    samples, band, reach = 8, 64, 64
+    (cx, cy), (w, h) = model['origin'], model['cell']
     cell = lambda u, v: [np.clip(np.floor(i).astype(int) + reach, 0, 2 * reach - 1) for i in (u, (v - u) / 2, (v + u) / 2)]
     colors = np.zeros((2 * reach,) * 3 + (4,), dtype=np.float32)
     for corners, (material, face, _) in visible_triangles(model).items():

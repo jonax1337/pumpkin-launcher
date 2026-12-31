@@ -4,7 +4,7 @@
 
 ## Idea
 
-In the launcher every instance is a small block model on a table. The mark is one of those models: a pumpkin of 75 blocks in six layers. Its corners are left out, so a stack of cubes reads as something round. Light falls from the top left, two oranges alternate and draw the ribs, and nothing has an outline.
+In the launcher every instance is a small block model on a table. The mark is the block the launcher is named after: a pumpkin as a full cube, twelve cells to a side. Its grooves are carved one cell deep, run over the bevelled rim and end around a bent stem. Light falls from the top left, and nothing has an outline.
 
 The product is called **Pumpkin Launcher**. The wordmark only says **Pumpkin**.
 
@@ -13,7 +13,7 @@ The product is called **Pumpkin Launcher**. The wordmark only says **Pumpkin**.
 | File | Use |
 |---|---|
 | `assets/mark.svg` | The mark, from 48 px. The app also shows it at 32 px in its title bar. |
-| `assets/mark-small.svg` | Three blocks per side instead of five, for 16, 24 and 32 px |
+| `assets/mark-small.svg` | Seven cells per side, grooves as color instead of relief, for 16 px. The PNGs for 24 and 32 px have drawings of their own. |
 | `assets/mark-mono.svg` | One color, takes `currentColor` |
 | `assets/lockup.svg`, `lockup-light.svg`, `lockup-mono.svg` | Mark and wordmark, with dark letters, light letters, or in one color |
 | `wordmark/dark.svg`, `light.svg` | Wordmark alone, dark letters for light grounds and the reverse |
@@ -27,13 +27,13 @@ The product is called **Pumpkin Launcher**. The wordmark only says **Pumpkin**.
 
 | | Value |
 |---|---|
-| Pumpkin blocks | `#FF9326` and `#F47F15` |
-| Stem | `#4FA35A` |
+| Rind, on the left face | `#FFA034` to `#E06D0C`, grooves `#AF4A07` |
+| Stem, on the left face | `#6D9741`, `#5E8538` |
 | Play button | Face `#FF8220`, lower edge `#B94D02`, text `#2A1200` |
 | Day room and ink (Village) | `#B9DDF0`, `#143A26` |
 | Night room and ink (Village) | `#13222F`, `#DCEBE2` |
 
-Block faces are shaded from these values: top 112%, left 90%, right 66%. The rooms of all twelve landscapes are in `source/colors.json`; they follow `src/stage/rooms.ts`, and `pnpm check:branding` compares the two. Outside the mark, pumpkin orange belongs to the button that starts the game.
+Every face has tones of its own instead of a darkened copy, so the shaded side turns red and not brown. All tones and the rooms of all twelve landscapes are in `source/colors.json`; they follow `src/stage/rooms.ts`, and `pnpm check:branding` compares the two. Outside the mark, pumpkin orange belongs to the button that starts the game.
 
 ## Type
 
@@ -65,8 +65,8 @@ The license reserves the name of the original for the original, so the subset an
 
 Edit the sources, not the exports:
 
-- `source/pumpkin.json`: block layers from top to bottom, rows from back to front
-- `source/colors.json`: play button and landscapes
+- `source/pumpkin.py`: shape and ribs of the pumpkin in every size
+- `source/colors.json`: tones of the mark, play button and landscapes
 - `source/voxels.py`, `source/wordmark.py`: projection and lettering
 
 ```sh
