@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { useI18n } from "@/i18n";
 import { Button, Menu, type MenuEntry } from "@/ui";
 import { api } from "@/lib/api";
@@ -19,6 +20,13 @@ export function SelectionBar({ picked, total, groups, onChooseAll, onMove, onNew
 }) {
   const { t } = useI18n();
   const exportMany = useExportMany();
+  const bar = useRef<HTMLDivElement>(null);
+  // „Auswählen“ ist mit den Filtern verschwunden, „Alle auswählen“ sperrt sich selbst: Der Fokus geht an den nächsten Knopf.
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (focused !== document.body && !focused?.matches(":disabled")) return;
+    bar.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+  }, [picked.length]);
   const ids = picked.map((instance) => instance.id);
   const none = !picked.length;
   const inOneGroup = new Set(picked.map((instance) => instance.group));
@@ -31,7 +39,7 @@ export function SelectionBar({ picked, total, groups, onChooseAll, onMove, onNew
       : []),
   ];
   return (
-    <div className="lib-bench" role="group" aria-label={t("pages.instances.selectionBar")}>
+    <div ref={bar} className="lib-bench" role="group" aria-label={t("pages.instances.selectionBar")}>
       <b className="lib-chosen">{none ? t("library.noneChosen") : t("detail.content.selectedCount", { n: picked.length })}</b>
       <Button look="bare" disabled={picked.length === total} onClick={onChooseAll}>{t("pages.instances.selectAll")}</Button>
       <span className="lib-push" />

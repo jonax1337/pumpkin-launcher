@@ -11,10 +11,12 @@
     <style>
       @layer theme, base, components, utilities;
       /* Bis app/room.ts den Raum färbt: dieselben Farben wie das leere Fenster (src-tauri). */
-      html { background: #B9DDF0; }
-      @media (prefers-color-scheme: dark) { html { background: #13222F; } }
+      html { background: var(--room, #B9DDF0); }
+      @media (prefers-color-scheme: dark) { html { background: var(--room, #13222F); } }
       html[data-theme] { background: none; }
     </style>
+    <!-- Eigene Datei statt Zeile im Dokument: Die Sicherheitsregel der App erlaubt nur eigene Skriptdateien. -->
+    <script src="/first-color.js"></script>
   </head>
 
   <body>

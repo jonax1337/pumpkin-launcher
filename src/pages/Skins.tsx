@@ -15,7 +15,7 @@ import { standardSkin } from "@/lib/paintSkin";
 import { toastError } from "@/lib/toast";
 import type { Cape, LibrarySkin } from "@/lib/types";
 import { FIGURE_SIZE } from "@/stage/figure";
-import { useStageAvailable, useStageTurn, type StageSpec } from "@/stage/StageProvider";
+import type { StageSpec } from "@/stage/StageProvider";
 import { startMsLogin } from "@/store/accountUi";
 import { useUsableAccount } from "@/store/offline";
 import { rejectedFileToast } from "./detail/dropFiles";
@@ -25,6 +25,7 @@ import { SkinLibrary, SkinLibrarySkeleton } from "./skins/SkinLibrary";
 import { isWorn, outfitChange, wornEntry } from "./skins/skinLooks";
 import { SkinCapes, SkinModel } from "./skins/SkinOutfit";
 import { SkinWho, type SkinAction } from "./skins/SkinWho";
+import { useFigureFacing } from "./skins/useFigureFacing";
 import { useLibraryEntries, useWornSkin } from "./skins/useLibraryEntries";
 import { useSkinPixels } from "./skins/useSkinPixels";
 import { useTurnKeys } from "./skins/useTurnKeys";
@@ -34,8 +35,8 @@ import "./skins/skins.css";
 /** Abstand der Figur zur Titelleiste und zum Namen. */
 const FIGURE_GAP = 28;
 const FIGURE_FOOT = 12;
-/** Höhe von Name und Aktionen samt Rand, solange sie noch nicht da sind. */
-const WHO_ZONE = 250;
+/** Höhe von Name und Aktionen samt Rand, solange sie noch nicht da sind; wie `.skins-still` in skins.css. */
+const WHO_ZONE = 280;
 /** In der Adresse für „ohne Umhang“. */
 const NO_CAPE = "ohne";
 
@@ -56,7 +57,9 @@ export function SkinsPage() {
   const account = active?.kind === "microsoft" ? active : null;
 
   const library = useSkinLibrary();
-  const { entries, reading } = useLibraryEntries(library.data);
+  // Was „Anziehen“ selbst sichert, kommt hinten an: Vorn rückte jede Kachel unter dem Zeiger einen Platz weiter.
+  const [appended, setAppended] = useState<string[]>([]);
+  const { entries, reading } = useLibraryEntries(library.data, appended);
   const profile = useSkinProfile(account?.id ?? null);
   const wornSkin = profile.data?.skin;
   const { worn, reading: readingWorn } = useWornSkin(wornSkin);
@@ -86,11 +89,8 @@ export function SkinsPage() {
   const wearing = account !== null && look !== undefined && look.worn && cape?.id === wornCape?.id;
 
   // ---------- Figur ----------
-  const [facing, setFacing] = useState(0);
   const who = useRef<HTMLElement>(null);
-  const turnStage = useStageTurn();
-  const onStage = useStageAvailable();
-  const turn = onStage ? turnStage : (by: number) => setFacing((current) => current + by);
+  const { facing, turn, showCape, onStage } = useFigureFacing();
   useTurnKeys(turn);
   const figure = useSkinPixels(look?.src);
   const figureCape = useSkinPixels(cape?.url);
@@ -106,6 +106,9 @@ export function SkinsPage() {
   const [dialog, setDialog] = useState<SkinDialog | null>(null);
   const add = useAddSkin();
   const save = useSaveActiveSkin();
+  const rescue = useSaveActiveSkin(({ id }) => {
+    if (!library.data?.some((skin) => skin.id === id)) setAppended((ids) => [...ids, id]);
+  });
   const update = useUpdateSkin();
   const wear = useWearOutfit();
   const [picking, setPicking] = useState(false);
@@ -115,7 +118,7 @@ export function SkinsPage() {
   const pickCape = (next: Cape | undefined) => {
     setChoice("umhang", next?.id ?? NO_CAPE);
     // Einen Umhang sieht man von hinten.
-    setFacing(next ? Math.PI : 0);
+    showCape(next !== undefined);
   };
   const addFile = (path: string) => add.mutate(path, { onSuccess: pickSkin });
 
@@ -133,7 +136,7 @@ export function SkinsPage() {
     if (!account || !look) return;
     let before = entries.find((e) => isWorn(e, worn))?.skin ?? (profile.data && !wornSkin ? null : undefined);
     // Ein getragener Skin, den die Bibliothek nicht kennt, wäre danach weg. Lässt er sich nicht sichern, bleibt er an.
-    if (!look.worn && before === undefined && wornSkin) before = await save.mutateAsync({ accountId: account.id, name: account.username });
+    if (!look.worn && before === undefined && wornSkin) before = await rescue.mutateAsync({ accountId: account.id, name: account.username });
     const { change, undo } = outfitChange(
       { skin: look.worn ? undefined : entry?.skin, capeId: cape?.id ?? null },
       { skin: before, capeId: wornCape?.id ?? null },
@@ -179,7 +182,7 @@ export function SkinsPage() {
   ];
 
   // Ohne Konto steht dort die Anmeldung; gespeichert wird nur ein getragener Skin, den die Bibliothek noch nicht kennt.
-  const action: SkinAction = !account ? "signIn" : !wearing ? "wear" : !entry && wornSkin ? "keep" : undefined;
+  const action: SkinAction = !account ? "signIn" : !wearing ? "wear" : !entry && wornSkin ? "keep" : "worn";
 
   const dragging = useFileDrop(true, (paths) => {
     for (const path of paths) (isPng(path) ? addFile(path) : rejectedFileToast(path, t("pages.skins.dropAllowed")));
@@ -203,24 +206,22 @@ export function SkinsPage() {
 
   return (
     <Screen layout="sheet" stage={stage}>
-      {look ? (
-        <SkinWho
-          ref={who}
-          name={look.name}
-          hasAccount={account !== null}
-          wearing={wearing}
-          action={action}
-          pending={wear.isPending || save.isPending}
-          offline={!online}
-          menu={figureMenu}
-          onSignIn={() => void startMsLogin()}
-          onWear={() => void putOn().catch(() => undefined)}
-          onKeep={keepWorn}
-          onTurn={() => turn(Math.PI)}
-        />
-      ) : (
-        <h1 className="sr">{t("ui.nav.skins")}</h1>
-      )}
+      {/* Immer dieselbe Überschrift: Sie hat nach dem Seitenwechsel den Fokus, auch während die Figur noch lädt. */}
+      <SkinWho
+        ref={who}
+        name={look?.name ?? t("ui.nav.skins")}
+        ready={look !== undefined}
+        hasAccount={account !== null}
+        wearing={wearing}
+        action={action}
+        pending={wear.isPending || rescue.isPending || save.isPending}
+        offline={!online}
+        menu={figureMenu}
+        onSignIn={() => void startMsLogin()}
+        onWear={() => void putOn().catch(() => undefined)}
+        onKeep={keepWorn}
+        onTurn={() => turn(Math.PI)}
+      />
       {!onStage && look && (
         <div className="skins-still">
           <FigureShot src={look.src} variant={look.variant} capeSrc={cape?.url} back={Math.cos(facing) < 0} />

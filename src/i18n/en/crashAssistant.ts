@@ -4,7 +4,7 @@ import { crashAssistant as deCrashAssistant } from "../de/crashAssistant.ts";
 export const crashAssistant: typeof deCrashAssistant = {
   "crashAssistant.heading": "What happened?",
   "crashAssistant.loadFailed": "Analyzing the crash failed.",
-  "crashAssistant.report": "Report",
+  "crashAssistant.report": "View log",
   "crashAssistant.spot": "Show line",
   "crashAssistant.spotAria": "Show this line in the log",
   "crashAssistant.more.one": "{n} more finding",

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { cancelContent } from "@/hooks/useContent";
 import { useI18n } from "@/i18n";
@@ -13,6 +13,7 @@ import type { CatalogAddress } from "./address";
 import { useProjectJob } from "./addState";
 import { hitKey } from "./catalogModel";
 import { listed, projectPage, typeLabel } from "./labels";
+import { LoadError } from "./LoadError";
 import { PackNameDialog } from "./PackNameDialog";
 import { ProjectImage } from "./ProjectImage";
 import { hitReason } from "./reasons";
@@ -94,14 +95,35 @@ function SourceDown({ source, error, onRetry }: { source: SourceChoice; error: E
   const { change } = useCatalog();
   const one = source !== ALL_SOURCES;
   return (
-    <div className="empty" role="alert">
-      <h2>{one ? t("discover.empty.sourceDown", { source: SOURCES[source].label }) : t("discover.empty.catalogDown")}</h2>
-      <p>{t("discover.empty.sourceDownText")}</p>
-      <p className="sub mt-2">{error.message}</p>
-      <Choices>
-        <Button look="strong" onClick={onRetry}>{t("common.retry")}</Button>
-        {one && <Button onClick={() => change({ source: ALL_SOURCES })}>{t("discover.empty.allSources")}</Button>}
-      </Choices>
+    <LoadError title={one ? t("discover.empty.sourceDown", { source: SOURCES[source].label }) : t("discover.empty.catalogDown")} error={error} onRetry={onRetry}>
+      {one && <Button onClick={() => change({ source: ALL_SOURCES })}>{t("discover.empty.allSources")}</Button>}
+    </LoadError>
+  );
+}
+
+/**
+ * „Mehr laden“ unter seiner Liste. Der Knopf bleibt während des Ladens erreichbar, danach geht der Fokus von ihm in die erste neue
+ * Zeile; `rows` zählt die Zeilen davor. Steht auch ohne Knopf da, damit das nach der letzten Seite noch gilt.
+ */
+function LoadMore({ show, rows, loading, label, onMore }: { show: boolean; rows: number; loading: boolean; label: string; onMore: () => void }) {
+  const place = useRef<HTMLDivElement>(null);
+  const from = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (from.current === null || loading || rows === from.current) return;
+    const focused = document.activeElement;
+    const held = focused === document.body || !!place.current?.contains(focused);
+    const row = place.current?.previousElementSibling?.querySelectorAll<HTMLElement>(".offer-open")[from.current];
+    from.current = null;
+    if (held) row?.focus();
+  }, [rows, loading]);
+  function more() {
+    if (loading) return;
+    from.current = rows;
+    onMore();
+  }
+  return (
+    <div ref={place} className={show ? "after" : undefined}>
+      {show && <Button aria-disabled={loading || undefined} onClick={more}>{label}</Button>}
     </div>
   );
 }
@@ -174,7 +196,10 @@ function Misfits({ results, shown, isOpen, showSource }: { results: FittingHits;
           {misfits.map((hit) => <OfferRow key={hitKey(hit)} hit={hit} fits={[]} reason={hitReason(hit, targets[0], type)} showSource={showSource} open={isOpen(hit)} />)}
         </div>
       )}
-      {shown && moreMisfits && <div className="after"><Button disabled={loadingMore} onClick={moreMisfits}>{t(loadingMore ? "discover.moreLoading" : "components.search.loadMore")}</Button></div>}
+      <LoadMore
+        show={shown && !!moreMisfits} rows={misfits.length} loading={loadingMore} onMore={() => moreMisfits?.()}
+        label={t(loadingMore ? "discover.moreLoading" : "components.search.loadMore")}
+      />
     </>
   );
 }
@@ -200,7 +225,7 @@ export function ContentResults({ results, address }: { results: FittingHits; add
   return (
     <>
       {hits.length ? <div className="offers" data-type={type}>{hits.map(row)}</div> : <Nothing query={query} />}
-      {remaining > 0 && <div className="after"><Button disabled={loadingMore} onClick={loadMore}>{loadingMore ? t("discover.moreLoading") : t("discover.more", { n: remaining })}</Button></div>}
+      <LoadMore show={remaining > 0} rows={hits.length} loading={loadingMore} onMore={loadMore} label={loadingMore ? t("discover.moreLoading") : t("discover.more", { n: remaining })} />
       <Misfits results={results} shown={showMisfits} isOpen={isOpen} showSource={showSource} />
     </>
   );

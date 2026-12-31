@@ -1,6 +1,7 @@
 // Run: node src/lib/contentList.check.mjs (Node with TypeScript stripping).
 import assert from 'node:assert/strict';
-import { sortRows } from './contentSort.ts';
+import { isShaderOn, shaderAfterSwitch } from '../pages/detail/content/shaderChoice.ts';
+import { matchesSearch, sortRows } from './contentSort.ts';
 import { undoUpdate } from './mods.ts';
 import { activate, activePacks, deactivate, moveTo, packId } from './packs.ts';
 
@@ -29,6 +30,33 @@ const three = ['file/c.zip', 'vanilla', 'file/b.zip', 'file/a.zip'];
 const isFile = (id) => id.startsWith('file/');
 assert.deepEqual(moveTo(three, 'file/c.zip', 0, isFile), ['file/b.zip', 'vanilla', 'file/a.zip', 'file/c.zip'], 'über mehrere Plätze, die anderen rücken nach');
 assert.deepEqual(three, ['file/c.zip', 'vanilla', 'file/b.zip', 'file/a.zip'], 'Eingabe bleibt unberührt');
+
+// --- Shader: an ist nur der eingeschaltete, den Iris auch lädt
+const first = mod('s1', { kind: 'shader', fileName: 's1.zip' });
+const second = mod('s2', { kind: 'shader', fileName: 's2.zip' });
+const parked = mod('s3', { kind: 'shader', fileName: 's3.zip', enabled: false });
+assert.equal(isShaderOn(first, 's1.zip'), true);
+assert.equal(isShaderOn(first, null), false, 'eingeschaltete Datei allein reicht nicht („Ohne Shader“)');
+assert.equal(isShaderOn(first, 's2.zip'), false, 'ein anderer ist gewählt');
+assert.equal(isShaderOn(parked, 's3.zip'), false, 'gewählt, aber nicht im Ordner');
+assert.equal(shaderAfterSwitch([first], true, null), first);
+assert.equal(shaderAfterSwitch([first], true, 's2.zip'), first, 'löst den anderen ab');
+assert.equal(shaderAfterSwitch([first], true, 's1.zip'), undefined, 'schon an');
+assert.equal(shaderAfterSwitch([parked], true, 's3.zip'), parked, 'gewählt, muss noch in den Ordner');
+assert.equal(shaderAfterSwitch([first, second], true, 's2.zip'), undefined, 'von mehreren bleibt der gewählte');
+assert.equal(shaderAfterSwitch([first, second], true, null), first, 'sonst der erste');
+assert.equal(shaderAfterSwitch([first], false, 's1.zip'), null, 'aus heißt „Ohne Shader“');
+assert.equal(shaderAfterSwitch([first], false, 's2.zip'), undefined, 'den anderen nicht abwählen');
+assert.equal(shaderAfterSwitch([], true, null), undefined);
+assert.equal(shaderAfterSwitch([], false, 's1.zip'), undefined);
+
+// --- Suche: Name oder Dateiname ohne Endung
+assert.equal(matchesSearch('Sodium', 'sodium-0.6.jar', 'sod'), true);
+assert.equal(matchesSearch('Schöne Welt', 'pretty-1.2.zip', 'pretty'), true, 'Dateiname zählt');
+assert.equal(matchesSearch('Sodium', 'sodium-0.6.jar', 'a'), false, 'nicht jedes „.jar“ trifft');
+assert.equal(matchesSearch('Fresh', 'fresh.zip', 'zip'), false);
+assert.equal(matchesSearch('Sodium', 'sodium-0.6.jar', '0.6'), true, 'Punkte im Namen bleiben');
+assert.equal(matchesSearch('Sodium', 'sodium-0.6.jar', ''), true);
 
 // --- Sortierung
 const rows = ['Mod 10', 'mod 2', 'Zeta', 'alpha'].map((name) => ({ mod: mod(name, { name, enabled: name !== 'Zeta' }) }));

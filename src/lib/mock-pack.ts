@@ -27,11 +27,16 @@ export function createPackMock({ db, emit }: MockContext) {
       if (loader === "vanilla" && !version.loaders.some((l) => l === "minecraft" || l === "vanilla"))
         throw new Error(t("mock.pack.loaderUnsupported"));
       const mods = loader === "fabric" ? PACK_MODS : [];
-      for (let i = 0; i < mods.length; i++) {
+      const stopIfCancelled = () => {
         if (db.cancelled.delete(operationId)) throw cancelledError();
+      };
+      for (let i = 0; i < mods.length; i++) {
+        stopIfCancelled();
         progress("download", i, mods.length);
         await wait(MOD_DOWNLOAD_MS);
       }
+      // Wie das Backend: Auch beim letzten Download bleibt nichts zurück.
+      stopIfCancelled();
       const inst: Instance = {
         ...blankInstanceFields(),
         id: newId("inst"),

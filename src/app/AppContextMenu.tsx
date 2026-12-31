@@ -22,7 +22,7 @@ export function AppContextMenu({ children }: { children: AppSurface }) {
   const navigate = useNavigate();
   const { data: update } = useAppUpdate();
   const current = useCurrentInstance();
-  const instanceItems = useInstanceMenu(current, { showOpen: pathname === "/" });
+  const instanceItems = useInstanceMenu(current, { opened: pathname !== "/" });
   const [inDialog, setInDialog] = useState(false);
 
   useEffect(() => {

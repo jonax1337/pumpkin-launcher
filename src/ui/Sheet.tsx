@@ -1,15 +1,66 @@
-import type { ComponentProps, ReactNode } from "react";
+import { useLayoutEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Icon } from "./Icon";
 import type { IconName } from "./icons";
 import { useRoving } from "./roving";
 
-/** Der Bogen: die einzige Fläche eines Bildschirms. `enter`: schiebt sich beim ersten Erscheinen herein. */
-export function Sheet({ enter = true, className, ...props }: { enter?: boolean } & ComponentProps<"section">) {
-  return <section className={cn("sheet", className)} data-enter={enter ? "" : undefined} {...props} />;
+/** Der Bogen der Seite, die gerade gegangen ist, und wo er dabei stand; nur bis die neue Seite im selben Zug aufgebaut ist. */
+let gone: { sheet: HTMLElement; left: number; width: number; scrolled: [HTMLElement, number][] } | null = null;
+
+function remember(sheet: HTMLElement) {
+  const { left, width } = sheet.getBoundingClientRect();
+  const scrolled = [...sheet.querySelectorAll<HTMLElement>(".scroll")].map((el): [HTMLElement, number] => [el, el.scrollTop]);
+  const last = { sheet, left, width, scrolled };
+  gone = last;
+  queueMicrotask(() => gone === last && (gone = null));
 }
 
-export type TabItem<V extends string> = { value: V; label: ReactNode };
+/** Schiebt einen Bogen zwischen `from` (Abstand zu seinem Platz in px) und dort: hinein (`enter`) oder ganz hinaus (`leave`). */
+function slide(sheet: HTMLElement, way: "enter" | "leave", from: number) {
+  sheet.style.setProperty("--from", `${from}px`);
+  sheet.dataset[way] = "";
+}
+
+/** Der Bogen: die einzige Fläche eines Bildschirms. Er kommt von rechts herein; lag vorher schon einer, rückt er von dessen Kante an seine. */
+export function Sheet({ className, ...props }: Omit<ComponentProps<"section">, "ref">) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const sheet = ref.current!;
+    const from = (gone?.left ?? innerWidth) - sheet.getBoundingClientRect().left;
+    gone = null;
+    if (from !== 0) slide(sheet, "enter", from);
+    return () => remember(sheet);
+  }, []);
+  // `ref` zuletzt: Das Kontextmenü um den Bogen reicht ein leeres mit herein.
+  return <section className={cn("sheet", className)} {...props} ref={ref} />;
+}
+
+/** Auf Seiten ohne Bogen: Der der vorigen Seite gleitet mit seinem Inhalt hinaus, von da, wo er gerade stand. Zum Ansehen, nicht zum Bedienen. */
+export function LeavingSheet() {
+  const host = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!gone) return;
+    const { sheet, left, width, scrolled } = gone;
+    // React hat das Element schon abgegeben; hier hängt es nur noch als Bild seiner selbst.
+    sheet.style.width = `${width}px`;
+    delete sheet.dataset.enter;
+    slide(sheet, "leave", left - (innerWidth - width));
+    host.current!.append(sheet);
+    scrolled.forEach(([el, top]) => void (el.scrollTop = top));
+    // Ohne Bewegung gibt es nichts zu zeigen.
+    if (getComputedStyle(sheet).animationName === "none") return sheet.remove();
+    sheet.addEventListener("animationend", (e) => e.target === sheet && sheet.remove());
+    return () => {
+      // Geht es weiter, bevor er draußen ist, übernimmt der nächste ab hier.
+      if (sheet.isConnected) remember(sheet);
+      sheet.remove();
+    };
+  }, []);
+  return <div ref={host} className="leaving" aria-hidden inert />;
+}
+
+/** `onPoint`: jemand zeigt auf den Reiter; Gelegenheit, seinen Inhalt schon zu lesen. */
+export type TabItem<V extends string> = { value: V; label: ReactNode; onPoint?: () => void };
 
 /** Reiter am oberen Rand des Bogens. Der Inhalt darunter ist ein `TabPanel` mit demselben `id`. */
 export function SheetTabs<V extends string>({ id, value, onChange, items, label }: { id: string; value: V; onChange: (value: V) => void; items: TabItem<V>[]; label: string }) {
@@ -19,7 +70,7 @@ export function SheetTabs<V extends string>({ id, value, onChange, items, label 
       {items.map((item) => (
         <button
           key={item.value} type="button" role="tab" id={`${id}-tab-${item.value}`} aria-controls={`${id}-panel`}
-          aria-selected={item.value === value} tabIndex={item.value === value ? 0 : -1} onClick={() => onChange(item.value)}
+          aria-selected={item.value === value} tabIndex={item.value === value ? 0 : -1} onPointerEnter={item.onPoint} onClick={() => onChange(item.value)}
         >
           {item.label}
         </button>

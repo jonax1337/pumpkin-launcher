@@ -11,8 +11,8 @@ import { Column, Icon, Menu, type MenuEntry } from "@/ui";
 import { catalogTotalQuery } from "@/lib/catalogSearch";
 import { ALL_SOURCES, defaultSort, type CatalogType } from "@/lib/content-types";
 import { formatCount } from "@/lib/format";
-import { newInstanceUrl } from "@/lib/routes";
-import type { World } from "@/lib/types";
+import { instanceUrl, newInstanceUrl } from "@/lib/routes";
+import type { Instance, World } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { landscapeFor } from "@/store/look";
 import { CATALOG_TYPES, type CatalogAddress } from "./address";
@@ -80,10 +80,28 @@ function WorldChoice({ target, world }: { target: Target; world: World }) {
   );
 }
 
+/** Das Modpack, das gerade entsteht (`name`) oder eben angelegt wurde (`instance`), dann mit dem Weg zu ihm. */
+function Made({ name, instance }: { name: string; instance?: Instance }) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  return (
+    <div className="aim">
+      <small>{t(instance ? "discover.aim.made" : "discover.aim.making")}</small>
+      <b className="aim-name long" title={name}><span>{name}</span></b>
+      {/* Solange es entsteht, hält der Knopf unsichtbar seinen Platz: Die Arten darunter rücken nur einmal. */}
+      <button type="button" className="aim-world aim-open" data-waiting={!instance || undefined} onClick={() => instance && void navigate(instanceUrl(instance.id))}>
+        <Icon name="right" size={18} /><span>{t("common.open")}</span>
+      </button>
+    </div>
+  );
+}
+
 /** Für wen: die Instanzen, eine neue (Modpacks) oder niemand Bestimmtes. */
-function Aim({ menuOpen, onMenuOpen }: { menuOpen: boolean; onMenuOpen: (open: boolean) => void }) {
+function Aim({ made, making, menuOpen, onMenuOpen }: { made?: Instance; making?: string; menuOpen: boolean; onMenuOpen: (open: boolean) => void }) {
   const { t } = useI18n();
   const { type, targets } = useCatalog();
+  if (made) return <Made name={made.name} instance={made} />;
+  if (type === "modpack" && making) return <Made name={making} />;
   if (type === "modpack") return <div className="aim"><small>{t("discover.aim.for")}</small><b className="aim-name">{t("discover.aim.new")}</b></div>;
   const [first, second] = targets;
   const name = first?.instance.name ?? t("discover.aim.none");
@@ -110,8 +128,8 @@ function HitCount({ scope }: { scope: SearchScope }) {
 }
 
 /** Schmale Spalte: über dem Namen steht das Modell der Bühne, darunter die Arten. */
-export function AimColumn({ back, address, menuOpen, onMenuOpen }: {
-  back?: ReactNode; address: CatalogAddress; menuOpen: boolean; onMenuOpen: (open: boolean) => void;
+export function AimColumn({ back, address, made, making, menuOpen, onMenuOpen }: {
+  back?: ReactNode; address: CatalogAddress; made?: Instance; making?: string; menuOpen: boolean; onMenuOpen: (open: boolean) => void;
 }) {
   const { t } = useI18n();
   const { type, targets, openType } = useCatalog();
@@ -123,7 +141,7 @@ export function AimColumn({ back, address, menuOpen, onMenuOpen }: {
   return (
     <Column className={back ? "has-back" : undefined}>
       {back}
-      <Aim menuOpen={menuOpen} onMenuOpen={onMenuOpen} />
+      <Aim made={made} making={making} menuOpen={menuOpen} onMenuOpen={onMenuOpen} />
       <nav aria-label={t("discover.kinds")}>
         {CATALOG_TYPES.map((other) => (
           <button key={other} type="button" aria-current={other === type ? "page" : undefined} onClick={() => openType(other)}>

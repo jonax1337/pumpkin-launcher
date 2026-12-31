@@ -20,10 +20,10 @@ export const create = {
   "create.tab.own": "Build your own",
   "create.andPlay": "Create and play",
   "create.only": "Just create",
-  "create.takeOver": "Import",
-  "create.takingOver": "Importing",
+  "create.nameTaken": "Another instance has this name",
+  "create.takeOver": "Create",
   "create.many": "{n} instances",
-  "create.takenMany": "{n} instances imported",
+  "create.takenMany": "{n} instances created",
   "create.andMore": "and {n} more",
 
   // ---------- Selbst bauen: die vier Entscheidungen ----------
@@ -99,6 +99,7 @@ export const create = {
 
   // ---------- Anderer Launcher ----------
   "create.import.done": "Already in your library",
+  "create.import.taken": "Imported",
   "create.import.folder": "Search another folder",
   "create.import.contents": "What comes along",
   "create.import.commands": "Launch commands stay behind, because they could open other programs.",

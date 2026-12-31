@@ -5,6 +5,7 @@ import { useI18n } from "@/i18n";
 import { t as translate } from "@/i18n/core";
 import { api } from "@/lib/api";
 import { catalogApi } from "@/lib/catalogApi";
+import { countsLine } from "@/lib/format";
 import type { ContentVersion, Source } from "@/lib/content-types";
 import type { Instance, ModpackOrigin, PackTarget, PackUpdateOutcome } from "@/lib/types";
 import { startBackgroundTask } from "./startBackgroundTask";
@@ -80,18 +81,19 @@ export function usePackChangelog(instanceId: string, versionId: string | null) {
 /** Ergebnis des letzten Pack-Updates je Instanz, solange die App läuft (für die Zusammenfassung in den Einstellungen). */
 export const usePackReports = create<Record<string, PackUpdateOutcome>>(() => ({}));
 
-/** „Neu: 2 · Aktualisiert: 40 · …“; leere Posten fallen weg. */
-export function changesLine({ changes, worldBackups }: PackUpdateOutcome): string {
-  const counts = [
-    ["added", changes.added.length],
-    ["updated", changes.updated.length],
-    ["removed", changes.removed.length],
-    ["kept", changes.kept.length],
-    ["worlds", worldBackups],
-  ] as const;
-  const parts = counts.filter(([, n]) => n > 0).map(([key, n]) => translate(`detail.pack.summary.${key}`, { n }));
-  return parts.join(" · ") || translate("detail.pack.summary.nothing");
+/** Was ein Pack-Update geändert hat: „2 neu, 40 aktualisiert, 3 Welten gesichert“. */
+export function changesLine({ changes: { added, updated, removed, kept }, worldBackups }: PackUpdateOutcome): string {
+  const line = countsLine([
+    [added.length, "detail.pack.summary.added"],
+    [updated.length, "detail.pack.summary.updated"],
+    [removed.length, "detail.pack.summary.removed"],
+    [kept.length, kept.length === 1 ? "detail.pack.summary.kept.one" : "detail.pack.summary.kept.other"],
+    [worldBackups, worldsKey(worldBackups)],
+  ]);
+  return line || translate("detail.pack.summary.nothing");
 }
+
+export const worldsKey = (n: number) => (n === 1 ? "detail.pack.summary.worlds.one" : "detail.pack.summary.worlds.other");
 
 /** Ziel eines Pack-Updates im Content-Zustand. */
 export const packUpdateKey = (instanceId: string) => `pack:${instanceId}`;

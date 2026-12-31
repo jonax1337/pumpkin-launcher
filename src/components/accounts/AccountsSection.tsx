@@ -5,6 +5,7 @@ import { openAddOffline, startMsLogin } from "@/store/accountUi";
 import { useOfflineAllowed, useUsableAccount } from "@/store/offline";
 import { accountName, useSettings, type ActiveAccount } from "@/store/settings";
 import { AccountAvatar } from "./AccountAvatar";
+import { microsoftAddKey } from "./accountModel";
 import { askSignOut } from "./SignOutDialog";
 import { isActiveAccount, keyOf, kindLabel, useAllAccounts } from "./useAccounts";
 import "./accounts.css";
@@ -17,6 +18,7 @@ export function AccountsSection() {
 
   if (query.isPending && !accounts.length) return <Skel className="h-16" />;
   const empty = !accounts.length && !query.error;
+  const microsoft = t(microsoftAddKey(accounts));
   return (
     <>
       {accounts.map((account) => (
@@ -24,24 +26,24 @@ export function AccountsSection() {
       ))}
       {query.error && <ErrorBox title={t("components.account.msLoadFailed")} error={query.error} onRetry={() => void query.refetch()} />}
       {empty ? (
-        <Empty title={t("components.account.noneYet")} action={<AddButtons first />}>
+        <Empty title={t("components.account.noneYet")} action={<AddButtons first microsoft={microsoft} />}>
           {t("accounts.noneText")}
         </Empty>
       ) : (
-        <AddButtons />
+        <AddButtons microsoft={microsoft} />
       )}
     </>
   );
 }
 
 /** `first`: Noch gibt es kein Konto, dann ist die Anmeldung die Hauptaktion. */
-function AddButtons({ first = false }: { first?: boolean }) {
+function AddButtons({ first = false, microsoft }: { first?: boolean; microsoft: string }) {
   const { t } = useI18n();
   const offlineAllowed = useOfflineAllowed((s) => s.allowed);
   return (
     <div className={first ? "accounts-first" : "accounts-after"}>
       <Button look={first ? "strong" : "plain"} icon="microsoft" onClick={() => void startMsLogin()}>
-        {first ? t("components.account.msLogin") : t("accounts.addMicrosoft")}
+        {microsoft}
       </Button>
       {offlineAllowed && <Button icon="user" onClick={openAddOffline}>{t("accounts.addName")}</Button>}
     </div>

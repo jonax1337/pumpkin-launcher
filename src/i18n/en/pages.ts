@@ -82,6 +82,9 @@ export const pages: typeof dePages = {
   "pages.settings.textSizeNormal": "Normal",
   "pages.settings.textSizeLarge": "Large",
   "pages.settings.textSizeLarger": "Larger",
-  "pages.settings.shortcutsButton": "Show shortcuts",
+  "pages.settings.textSizeNow": "Text size: {size}",
+  "pages.settings.textSizeMax": "Text size: {size}, already the largest",
+  "pages.settings.textSizeMin": "Text size: {size}, already the smallest",
+  "pages.settings.shortcutsButton": "Show keyboard shortcuts",
   "pages.settings.aboutSources": "Content and modpacks come from Modrinth, CurseForge, FTB and Technic. Minecraft is a trademark of Mojang.",
 };

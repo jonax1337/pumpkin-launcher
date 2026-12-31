@@ -15,10 +15,10 @@ export const LOADER_CHOICES: readonly ModLoader[] = ["fabric", "neoforge", "forg
 /** Kein Loader für diese Version: Das Backend sagt es mit einer leeren Liste oder, vor seiner ältesten, mit diesem Fehler. */
 const isUnsupported = (error: unknown) => error instanceof BackendError && error.key === "errors.game.loaderUnsupportedMinecraft";
 
-const stateOfQuery = ({ data, error, fetchStatus }: ReturnType<typeof useLoaderVersions>): LoaderState => {
+const stateOfQuery = ({ data, error }: ReturnType<typeof useLoaderVersions>): LoaderState => {
   if (data) return data.length ? "ready" : "missing";
   if (error) return isUnsupported(error) ? "missing" : "unreachable";
-  return fetchStatus === "paused" ? "unreachable" : "loading";
+  return "loading";
 };
 
 /** Die Loader zur Version. Gefragt wird nur nach dem gewünschten; nach allen mit `all` und wenn es ihn nicht gibt. */

@@ -1,7 +1,6 @@
 import { sheetWidth, TOP } from "@/app/Screen";
 import { usePlayAction } from "@/components/play/usePlayAction";
 import type { Instance } from "@/lib/types";
-import { buildAt } from "@/stage/geometry";
 import { useStage, type StageSpec } from "@/stage/StageProvider";
 import { landscapeFor } from "@/store/look";
 
@@ -21,7 +20,7 @@ export function InstanceStage({ instance, ...spec }: { instance: Instance } & Pa
     x: (w) => freeWidth(w) / 2,
     y: (_w, h) => TOP + (stageFloor(h) - TOP) / 2,
     size: (w, h) => Math.min(freeWidth(w) * 1.02, (stageFloor(h) - TOP) * 1.02),
-    build: buildAt(action.percent),
+    build: action.build,
     ...spec,
   });
   return null;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
+import { dialogOpen } from "@/app/dialogOpen";
 import { Screen } from "@/app/Screen";
 import { useInstances } from "@/hooks/useInstances";
 import { usePlay } from "@/hooks/usePlay";
@@ -15,6 +16,7 @@ import { LANDSCAPES } from "@/stage/landscapes";
 import { chooseInstance } from "@/store/current";
 import { landscapeFor } from "@/store/look";
 import { Corner, CornerOfMany } from "./newInstance/Corner";
+import { changeDraft, clearDraft, withDraft } from "./newInstance/draft";
 import { useFileWay } from "./newInstance/FileWay";
 import { giveLandscape } from "@/hooks/giveLandscape";
 import { useImportWay } from "./newInstance/ImportWay";
@@ -43,20 +45,28 @@ function BackButton() {
   return <ButtonLink look="bare" icon="back" className="back" data-back="" to={fromHome ? "/" : "/instances"}>{t(fromHome ? "ui.nav.home" : "ui.nav.library")}</ButtonLink>;
 }
 
-/** Die Angaben der Seite in der Adresse: Wer zurückkommt, findet sie wieder. */
+/** Die Angaben der Seite in der Adresse und im Entwurf: Wer zurückkommt, findet sie wieder. */
 function useAddress() {
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
-  function patch(changes: Record<string, string | null>) {
-    // Aus der Adresse selbst: `params` hinkt ihr nach, wenn ein Klick zuerst das Namensfeld verlässt und dann etwas wählt.
-    const next = new URLSearchParams(window.location.search);
-    for (const [key, value] of Object.entries(changes)) {
-      if (value === null) next.delete(key);
-      else next.set(key, value);
+  // Aus der Adresse selbst: `params` hinkt ihr nach, wenn ein Klick zuerst das Namensfeld verlässt und dann etwas wählt.
+  const patch = (changes: Record<string, string | null>) =>
+    setParams(changeDraft(new URLSearchParams(window.location.search), changes), { replace: true, state });
+  return { params: withDraft(params), patch };
+}
+
+/** Escape geht erst einen Schritt im Weg zurück und verlässt die Seite erst vom ersten aus. */
+function useStepBack(back: (() => void) | undefined) {
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (!back || e.key !== "Escape" || e.defaultPrevented || dialogOpen() || document.activeElement?.closest("input, textarea, [role=menu], [role=listbox]")) return;
+      e.preventDefault();
+      back();
     }
-    setParams(next, { replace: true, state });
-  }
-  return { params, patch };
+    // In der Erfassungsphase: vor den Kürzeln der Hülle, die sonst die Seite verließen.
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  });
 }
 
 /** Der getippte Name. Er gehört zu dem, wofür er getippt wurde: Ein anderes Modpack bringt seinen eigenen mit. */
@@ -68,8 +78,19 @@ function useTypedName({ params, patch }: Pick<WayContext, "params" | "patch">, p
     shown: own ?? plan?.name ?? "",
     /** Womit angelegt wird: Ein leeres Feld heißt „wie vorgeschlagen“. */
     chosen: own?.trim() || (plan?.name ?? ""),
-    type: (name: string) => plan && setTyped({ plan: plan.id, name }),
-    keep: () => own !== null && patch(own.trim() ? { named: typed.plan, name: own } : { named: null, name: null }),
+    type: (name: string) => {
+      if (!plan) return;
+      setTyped({ plan: plan.id, name });
+      // Schon beim Tippen: Ein Tastenkürzel verlässt die Seite, ohne dass das Feld den Fokus abgibt.
+      changeDraft(new URLSearchParams(window.location.search), { named: plan.id, name });
+    },
+    keep: () => {
+      if (own === null) return;
+      if (own.trim()) return patch({ named: typed.plan, name: own });
+      // Nur Leerzeichen sind kein Name: Das Feld zeigt wieder den Vorschlag.
+      setTyped({ plan: null, name: "" });
+      patch({ named: null, name: null });
+    },
   };
 }
 
@@ -88,7 +109,11 @@ function useArrival() {
     const several = created.length > 1;
     const url = several ? "/instances" : instanceUrl(instance.id);
     const message = several ? t("create.takenMany", { n: created.length }) : t("components.instance.createdQuoted", { name: instance.name });
-    if (!here.current) return void toast.success(message, { action: { label: t("common.open"), onClick: () => navigate(url) } });
+    if (!here.current) {
+      // Wer sie aus der Bibliothek schon geöffnet hat, sieht es an ihr.
+      if (window.location.pathname !== url) toast.success(message, { action: { label: t("common.open"), onClick: () => navigate(url) } });
+      return;
+    }
     // Ersetzt die Seite: Zurück soll nicht wieder zum ausgefüllten Formular führen.
     void navigate(url, { replace: true });
     if (several) return void toast.success(message);
@@ -99,7 +124,11 @@ function useArrival() {
 
 /** Stand des Anlegens: aus dem laufenden Vorgang, bei mehreren Downloads aus deren Zahl. */
 function jobOf(job: JobState | null, parts: Way["parts"]): JobState {
-  if (parts) return { label: progressLabel({ operationId: "", phase: "download", ...parts }), percent: Math.round((parts.done / parts.total) * 100) };
+  // `job` bringt „Abbrechen“ mit.
+  if (parts) {
+    const label = job?.cancelling ? job.label : progressLabel({ operationId: "", phase: "download", ...parts });
+    return { ...job, label, percent: Math.round((parts.done / parts.total) * 100) };
+  }
   return job ?? { label: "", percent: null };
 }
 
@@ -109,6 +138,8 @@ const NO_INSTANCES: Instance[] = [];
 interface Making {
   plans: Plan[];
   library: Instance[];
+  /** Danach wird gespielt: Das Modell wächst dann erst mit der Installation, sonst baute es sich zweimal auf. */
+  start: boolean;
 }
 
 /** Neue Instanz: links wächst das Modell mit jeder Entscheidung, der Bogen rechts stellt die nächste. */
@@ -143,14 +174,17 @@ export function NewInstancePage() {
   const name = useTypedName(context, plan);
   const running = useJob(way.target);
   const job = making && jobOf(running, way.parts);
+  useStepBack(making ? undefined : way.back);
 
   async function create(start: boolean) {
     if (making || way.blocked) return;
-    setMaking({ plans, library });
+    setMaking({ plans, library, start });
     try {
       const created = await way.create(name.chosen);
       const furnished = await Promise.all(created.map(async (one) => ({ ...one, instance: await giveLandscape(qc, one.instance, one.landscape) })));
-      if (furnished.length) arrive(furnished, start);
+      if (!furnished.length) return;
+      clearDraft();
+      arrive(furnished, start);
     } finally {
       setMaking(null);
     }
@@ -160,12 +194,20 @@ export function NewInstancePage() {
     <Screen layout="sheet" landscape={plan?.landscape ?? context.fresh[0]}>
       <BackButton />
       {!several && <h1 className="sr">{t("components.newInstance.title")}</h1>}
-      {way.rail?.(!!making)}
-      {!way.rail && !several && <ClosedModel landscape={plan?.landscape ?? context.fresh[0]} empty={!plan} held={file.held} percent={job?.percent ?? null} />}
-      {several && <TakenModels plans={plans} />}
-      {several && <CornerOfMany count={plans.length} job={job} onCreate={() => void create(false)} />}
+      {/* Beim Anlegen schließen sich die Schichten, und das Modell baut sich mit dem Fortschritt auf, auf jedem Weg gleich. */}
+      {!making && way.rail?.()}
+      {(making || !way.rail) && !several && <ClosedModel landscape={plan?.landscape ?? context.fresh[0]} empty={!plan} held={file.held} percent={making?.start ? 0 : (job?.percent ?? null)} />}
+      {several && (
+        <div className="new-many">
+          <TakenModels plans={plans} />
+          <CornerOfMany count={plans.length} job={job} onCreate={() => void create(false)} />
+        </div>
+      )}
       {plan && !several && (
-        <Corner plan={plan} name={name.shown} job={job} disabled={!!way.blocked} onName={name.type} onNameLeft={name.keep} onCreate={(start) => void create(start)} />
+        <Corner
+          plan={plan} name={name.shown} taken={context.names.some((other) => other.trim().toLowerCase() === name.chosen.toLowerCase())}
+          job={job} disabled={!!way.blocked} onName={name.type} onNameLeft={name.keep} onCreate={(start) => void create(start)}
+        />
       )}
       <Sheet inert={!!making}>
         <SheetTabs id="new" label={t("components.newInstance.tabsLabel")} value={tab} onChange={(next) => patch({ tab: next, start: null })} items={TABS.map((value) => ({ value, label: t(TAB_LABELS[value]) }))} />

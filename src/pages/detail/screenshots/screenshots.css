@@ -1,10 +1,10 @@
 /* Bilderseite: Reihen verschiedener Breite, alle 16:9 und auf beiden Seiten bündig. */
 @layer components {
+  .shots-head { justify-content: flex-end; }
   .shots-gallery .part { padding-top: 16px; }
+  .shots-gallery > .part:first-child { padding-top: 4px; }
   .shots-gallery .shots-row + .part { padding-top: 28px; }
-  .shots-gallery .part .end { gap: 8px; }
   .shots-gallery .shots-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .shots-pair > div { display: flex; align-items: center; gap: 10px; min-width: 0; }
 
   .shots-row { display: grid; gap: 8px; }
   .shots-row + .shots-row { margin-top: 8px; }
@@ -26,6 +26,12 @@
 
   .shots-foot { gap: 8px; }
   .shots-foot > b { flex: 1; white-space: nowrap; }
+  .shots-reveal > .icon { display: none; }
+  /* In em, weil große Schrift früher drängt. */
+  @container sheet (max-width: 38em) {
+    .shots-reveal > .icon { display: block; }
+    .shots-reveal > span { display: none; }
+  }
   @container sheet (max-width: 680px) {
     .shots-foot .btn { padding: 0 11px; }
     .shots-foot .btn.square { padding: 0; }

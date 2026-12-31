@@ -6,6 +6,7 @@ import { Part } from "@/ui";
 import { api } from "@/lib/api";
 import type { SettingsSection } from "@/lib/routes";
 import { PrivacyRow, ShortcutsRow } from "./AboutRows";
+import { ActiveAccountRow, MsLoginRow, OfflineNameRow, SkinRow } from "./AccountRows";
 import { BackupEachRow, BackupKeepRow } from "./BackupRows";
 import { DataFolderRow, InstancesFolderRow } from "./FolderRows";
 import {
@@ -29,6 +30,10 @@ const connections = "settings.group.connections", launch = "settings.group.launc
 
 /** Alle Einstellungen in der Reihenfolge, in der die Bereiche und die Suche sie zeigen. */
 export const SETTINGS: SettingEntry[] = [
+  entry("accounts", "settings.accounts.msLogin", "settings.words.msLogin", MsLoginRow),
+  entry("accounts", "accounts.addName", "settings.words.offlineName", OfflineNameRow),
+  entry("accounts", "settings.accounts.active", "settings.words.activeAccount", ActiveAccountRow),
+  entry("accounts", "settings.accounts.skin", "settings.words.skin", SkinRow),
   entry("game", "settings.memory.forMinecraft", "settings.words.memory", MemoryRow, memory),
   entry("game", "settings.memory.reserve", "settings.words.reserve", MinMemoryRow, memory),
   entry("game", "settings.java.version", "settings.words.java", JavaRow, java),

@@ -24,15 +24,17 @@ export function SkinLibrary({ entries, worn, chosen, menuOf, onPick }: {
         const { id, name, variant } = entry.skin;
         const checked = id === chosen;
         const menu = menuOf(entry.skin);
+        // Kachel und „Mehr“ teilen sich den Tab-Halt: Sonst stünde je Skin ein unsichtbarer Halt zwischen Bibliothek und Modell.
+        const tabStop = checked || (!chosen && i === 0) ? 0 : -1;
         return (
           <ContextMenu key={id} items={menu}>
             <div className="skins-cell">
-              <button type="button" role="radio" aria-checked={checked} tabIndex={checked || (!chosen && i === 0) ? 0 : -1} title={name} onClick={() => onPick(id)}>
+              <button type="button" role="radio" aria-checked={checked} tabIndex={tabStop} title={name} onClick={() => onPick(id)}>
                 <FigureShot src={entry.src} variant={variant} />
                 <b>{name}</b>
                 <small>{!checked && isWorn(entry, worn) ? t("skins.worn") : ""}</small>
               </button>
-              <Menu items={menu} trigger={<IconButton icon="more" className="skins-more" label={t("skins.moreFor", { name })} />} />
+              <Menu items={menu} trigger={<IconButton icon="more" className="skins-more" tabIndex={tabStop} label={t("skins.moreFor", { name })} />} />
             </div>
           </ContextMenu>
         );

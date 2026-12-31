@@ -1,4 +1,4 @@
-import { usePhase } from "@/components/play/phase";
+import { useInstanceJob, usePhase } from "@/components/play/phase";
 import { useContentState } from "@/store/contentState";
 import { useI18n } from "@/i18n";
 
@@ -9,11 +9,11 @@ import { useI18n } from "@/i18n";
 export function useInstanceBusyReason(instanceId: string): string | null {
   const { t } = useI18n();
   const phase = usePhase(instanceId);
-  const jobWorksOnInstance = useContentState((s) => s.instanceIds.includes(instanceId));
+  const job = useInstanceJob(instanceId);
   if (phase === "running") return t("detail.busy.gameRunning");
-  if (phase === "preparing" || phase === "starting") return t("detail.busy.gameStarting");
-  if (jobWorksOnInstance) return t("detail.busy.jobRunning");
-  return null;
+  if (phase === "preparing") return t("detail.busy.gameInstalling");
+  if (phase === "starting") return t("detail.busy.gameStarting");
+  return job;
 }
 
 /**

@@ -160,8 +160,9 @@ export function createInstanceMock({ db, emit }: MockContext) {
       await wait();
       db.templates = db.templates.filter((saved) => saved.template.id !== id);
     },
-    async templateCreateInstance(templateId, name) {
+    async templateCreateInstance(templateId, name, operationId) {
       await wait(800);
+      throwIfCancelled(operationId);
       const found = db.templates.find((saved) => saved.template.id === templateId);
       if (!found) throw new Error(t("hooks.api.templateGone"));
       // Wie das Backend: eine Vorlage bringt nie Wrapper, Hooks oder Variablen mit.

@@ -91,16 +91,20 @@ export function LogConsole({ instance }: { instance: Instance }) {
     });
   };
 
+  const toolbar = (
+    <SheetHead>
+      <FindField query={query} onQuery={search} hit={hitIndex(hit, hits)} hits={hits} onStep={step} />
+      <LevelSwitch value={level} onChange={setLevel} entries={entries} />
+    </SheetHead>
+  );
+
   return (
     <>
       {latest && <CrashFindings instance={instance} spotOf={spotOf} />}
       {latest && fix && <CrashStage instance={instance} layer={fix.layer} />}
       {chosen ? (
         <>
-          <SheetHead>
-            <FindField query={query} onQuery={search} hit={hitIndex(hit, hits)} hits={hits} onStep={step} />
-            <LevelSwitch value={level} onChange={setLevel} entries={entries} />
-          </SheetHead>
+          {toolbar}
           <LogView
             key={key}
             label={t("log.sessionAria", { name: chosen.name })}
@@ -131,11 +135,15 @@ export function LogConsole({ instance }: { instance: Instance }) {
           />
         </>
       ) : (
-        <SheetScroll>
-          {sessions.error ? <ErrorBox title={t("log.loadError")} error={sessions.error} onRetry={() => void sessions.refetch()} />
-            : sessions.isPending ? <LoadingLines />
-            : <NoLog instance={instance} />}
-        </SheetScroll>
+        <>
+          {/* Schon beim Laden, wenn gleich eine Sitzung kommt: Sonst rutschen die Zeilen unter der Leiste weg. */}
+          {sessions.isPending && !!instance.lastPlayedAt && toolbar}
+          <SheetScroll>
+            {sessions.error ? <ErrorBox title={t("log.loadError")} error={sessions.error} onRetry={() => void sessions.refetch()} />
+              : sessions.isPending ? <LoadingLines />
+              : <NoLog instance={instance} />}
+          </SheetScroll>
+        </>
       )}
       <span className="sr" role="status">{digest}</span>
     </>
@@ -174,11 +182,12 @@ function FindField({ query, onQuery, hit, hits, onStep }: { query: string; onQue
       onChange={(e) => onQuery(e.target.value)}
       onKeyDown={(e) => {
         if (e.key === "Enter") onStep(e.shiftKey ? -1 : 1);
-        if (e.key === "Escape" && query) {
-          e.preventDefault();
-          e.stopPropagation();
-          onQuery("");
-        }
+        if (e.key !== "Escape") return;
+        // Wie im `SearchField`: leer gibt das Feld die Taste an die Seite weiter.
+        if (!query) return e.currentTarget.blur();
+        e.preventDefault();
+        e.stopPropagation();
+        onQuery("");
       }}
       end={query && (
         <>
@@ -206,7 +215,7 @@ function LevelSwitch({ value, onChange, entries }: { value: LevelFilter; onChang
       label={t("log.level")}
       value={value}
       onChange={onChange}
-      items={[{ value: "all", label: t("log.all") }, item("warn", t("components.log.filterWarn")), item("error", t("common.error"))]}
+      items={[{ value: "all", label: t("log.all") }, item("warn", t("components.log.filterWarn")), item("error", t("log.errors"))]}
     />
   );
 }

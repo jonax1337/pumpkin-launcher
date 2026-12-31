@@ -14,10 +14,21 @@ import { SearchResults, SectionContent } from "./settings/SettingsContent";
 import { StorageStage } from "./settings/StorageArea";
 import "./settings/settings.css";
 
+/**
+ * Die Konten stehen als Liste ohne Zeile je Einstellung. Der Fokus geht auf den Bereich selbst: Der erste Knopf darin wäre
+ * „Abmelden“ oder „Entfernen“.
+ */
+function focusList() {
+  const list = document.querySelector<HTMLElement>(".settings-list");
+  if (!list) return;
+  list.tabIndex = -1;
+  list.focus({ preventScroll: true, focusVisible: false });
+}
+
 /** „Zeigen“ aus der Suche: rollt zur Zeile und setzt den Fokus auf ihr Bedienelement; der Fokusring hebt sie hervor. */
 function showSetting(option: string) {
   const row = document.querySelector<HTMLElement>(`[data-setting="${CSS.escape(option)}"]`);
-  if (!row) return;
+  if (!row) return focusList();
   row.scrollIntoView({ block: "center" });
   let target = row.querySelector<HTMLElement>("[aria-checked=true]:enabled") ?? row.querySelector<HTMLElement>("button:enabled, input:enabled");
   // Ist noch alles gesperrt (lädt, offline), bekommt die Zeile selbst den Fokus.

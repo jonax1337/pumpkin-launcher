@@ -12,7 +12,11 @@ export const defaultSort = (query: string): SearchIndex => (query ? "relevance" 
 export interface ProjectRef { id: string; title: string }
 export interface ContentSearch { hits: ContentHit[]; total_hits: number; offset: number; limit: number }
 /** Ein Bild der Projektseite (Modrinth-Galerie). */
-export interface GalleryImage { url: string; featured: boolean; title: string | null; description: string | null }
+export interface GalleryImage {
+  url: string; featured: boolean; title: string | null; description: string | null;
+  /** Das Bild in voller Größe; `url` ist bei Modrinth nur eine verkleinerte Fassung. */
+  raw_url?: string | null;
+}
 export interface ContentProject {
   id: string; slug: string; title: string; description: string; body: string;
   icon_url: string | null; project_type: string; client_side: string; server_side: string;

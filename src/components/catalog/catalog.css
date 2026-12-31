@@ -8,38 +8,64 @@
   button.aim-name:hover span, .aim-world:hover span { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .aim-name.long { display: flex; align-items: flex-end; gap: 4px; font-size: var(--t-l); line-height: 1.2; }
   .aim-name.long span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .aim p { margin-top: 4px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .aim-world { max-width: 100%; margin-top: 8px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  /* Die zweite Zeile (weitere Ziele, Welt, „Öffnen“) nimmt ihren Platz aus dem Abstand darunter: Die Arten bleiben stehen. */
+  .aim:has(> :is(p, .aim-world)) { margin-bottom: 4px; }
+  .aim p { margin-top: 4px; line-height: 24px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aim-world { max-width: 100%; height: 24px; margin-top: 4px; display: flex; align-items: center; gap: 6px; font-weight: 600; }
   .aim-world span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .menu.aim-menu { width: 380px; max-width: none; display: flex; flex-direction: column; overflow: hidden; }
   .aim-menu > * { flex: none; }
-  .aim-menu > .aim-list { flex: 0 1 440px; min-height: 0; overflow: auto; }
+  .aim-menu > .aim-list { flex: 0 1 auto; max-height: 440px; min-height: 0; overflow: auto; }
   .aim-list > div { display: flex; }
   .aim-list .tick { width: 38px; flex: none; padding: 0 0 0 10px; }
   .aim-list .menu-item:last-child { flex: 1; min-width: 0; padding-left: 6px; }
   .aim-list img { width: 36px; height: 30px; flex: none; }
+  /* „Neue Instanz“ und „Ohne Ziel“ beginnen in derselben Spalte wie die Namen: Haken (38 + 6) und Bildbreite. */
+  .aim-menu > .menu-item { padding-left: 44px; }
+  .aim-menu > .menu-item > .icon { width: 36px; }
   /* Text und leise Angabe in einem Eintrag */
   .menu-item > .ell:has(> .disc-entry) { flex: 1; }
   .disc-entry { display: flex; align-items: center; }
   .disc-entry > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .aim-open[data-waiting] { visibility: hidden; }
 
-  .disc .column nav { min-height: 0; margin: 0 -14px; padding: 0 14px; overflow: auto; }
-  /* Niedrige Fenster: kleineres Modell (MODEL in pages/Discover.tsx), damit alle Arten Platz haben. */
+  .disc .column nav { min-height: 0; margin: 0 -14px; padding: 0 14px; overflow: auto; scroll-padding-block: 8px; }
+  /* Der Ring innen: Außen schnitte ihn die scrollende Spalte links und oben ab. */
+  .disc .column nav button:focus-visible { outline-offset: -3px; }
+  /* Niedrige Fenster: kleineres Modell (MODEL in pages/Discover.tsx), kürzerer Name und flachere Arten, damit auch mit der
+     größten Schrift alle fünf Platz haben. */
   @media (max-height: 700px) {
-    .aim { margin: 160px 0 20px; }
+    .aim { margin: 160px 0 24px; }
     .has-back .aim { margin-top: 190px; }
+    .aim .aim-world, .aim p { height: 20px; margin-top: 0; line-height: 20px; }
+    .aim button.aim-name { display: flex; align-items: flex-end; gap: 4px; }
+    .aim button.aim-name span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .disc .column nav button { min-height: 40px; }
   }
 
   /* ---------- Liste ---------- */
   .disc .panes { flex: 1; min-height: 0; display: flex; }
+  .disc .offer-list { container: offers / inline-size; scroll-padding-block: 8px; }
+  /* Schmal in Schriftgrößen gemessen (XL im kleinsten Fenster): Name und Beschreibung brauchen den Platz, die Zahl steht im Projekt. */
+  @container offers (max-width: 34em) {
+    .offer .offer-loads { display: none; }
+    /* Die breite Spalte gilt nur „Mit Iris hinzufügen“; steht das nirgends, gehört der Platz dem Namen. */
+    .offers[data-type="shader"] .offer .offer-add { width: auto; min-width: 134px; }
+    /* Der Autor steht nur, wo neben dem Titel noch Platz ist: Sonst rutscht er aus der Zeile, statt den Titel zu kürzen. */
+    .offer-title { flex-wrap: wrap; height: 1lh; overflow: hidden; }
+    .offer-title small { flex: 1 1 48px; }
+  }
   .offer { gap: 16px; }
-  .offer-open { flex: 1; min-width: 0; height: 80px; display: flex; align-items: center; gap: 16px; }
+  /* Rundum etwas Luft, sonst liegt der Fokusring auf Bild und Downloadzahl; der Rand nimmt sie außen wieder weg. */
+  .offer-open { flex: 1; min-width: 0; height: 80px; display: flex; align-items: center; gap: 16px; margin: 0 -8px; padding: 0 8px; }
   .offer .ico { width: 56px; height: 56px; }
   .offer .main { flex: 1; min-width: 0; }
   .offer-title { display: flex; align-items: baseline; gap: 10px; }
   .offer-title b { flex: 0 1 auto; min-width: 0; }
   .offer-title small { flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .offer-text { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--quiet); }
+  /* Der Ring innen: Außen schnitte ihn die Liste an der ersten Zeile ab. */
+  .offer-open:focus-visible { outline-offset: -3px; }
   .offer-open:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .offer-loads { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; font-weight: 550; color: var(--quiet); white-space: nowrap; }
   .offer .offer-loads { width: 104px; }
@@ -53,6 +79,11 @@
   .offer-add .btn > i { position: absolute; inset: 0 auto 0 0; background: var(--tint2); transition: width .1s linear; }
   .offer-add .btn.strong > i { background: color-mix(in oklab, var(--sheet) 18%, transparent); }
   .disc .btn[aria-disabled="true"] { cursor: default; }
+  .disc .btn.locked { opacity: .5; }
+  .disc .btn.locked:hover { background: var(--tint); }
+  /* „Schon drin“ ist kein Angebot mehr: Wort mit Haken ohne Fläche, aber derselbe Knopf, damit der Fokus bleibt. */
+  .disc .offer-add .btn.done { justify-content: flex-end; gap: 6px; padding: 0 4px; background: none; font-size: var(--t-s); font-weight: 600; }
+  .disc .offer-add .btn.done > .icon:first-of-type { display: block; }
   .offer-reason { font-size: var(--t-s); font-weight: 600; color: var(--quiet); text-align: right; }
   .disc .after { padding: 18px 0 4px; }
   .misfit { padding: 24px 0 12px; gap: 14px; color: var(--quiet); }
@@ -60,6 +91,7 @@
   .empty-choices { width: max-content; margin-top: 18px; display: flex; gap: 8px; }
   .empty-choices .btn { margin-top: 0; }
   .disc .empty > .icon { margin-bottom: 14px; }
+  .disc .empty h2 { text-wrap: balance; }
   .offer-ghost { min-height: 81px; }
   .offer-ghost i { background: var(--tint); }
   .offer-ghost .main i { display: block; width: 180px; height: 13px; border-radius: 2px; }
@@ -69,11 +101,15 @@
   @container sheet (min-width: 1400px) {
     .sheet:not(.has-project) .offers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
   }
-  /* Ab vier Filtern bekommt die Suche in kleinen Fenstern eine eigene Zeile. */
-  @container sheet (max-width: 860px) {
-    .disc .head:has(> :nth-child(5)) { height: auto; flex-wrap: wrap; row-gap: 8px; }
-    .disc .head:has(> :nth-child(5)) > :first-child { flex: 1 0 100%; }
-  }
+  /* Die Suche behält Platz für ihren Platzhalter; was daneben nicht mehr passt, rückt als Gruppe darunter. */
+  .disc .head { flex-wrap: wrap; }
+  .disc .head > .field { flex: 1 1 calc(264px * var(--tz)); }
+  .disc-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .disc .panes + .note { border-top: 1px solid var(--line); border-bottom: 0; }
+  /* Alle Werte eines Knopfs übereinander: Er ist so breit wie der längste, zu sehen ist nur der gewählte. */
+  .disc-widest { display: inline-grid; }
+  .disc-widest > * { grid-area: 1 / 1; }
+  .disc-widest > [data-off] { visibility: hidden; }
 
   /* ---------- Ein Projekt neben der Liste ---------- */
   .has-project .head { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
@@ -86,24 +122,33 @@
   .has-project .offer .offer-add .btn { min-width: 0; width: 40px; padding: 0; }
   .has-project .offer .offer-add :is(.btn > span, .flag > span, .btn > .icon ~ .icon) { display: none; }
   .has-project .offer .offer-add .btn > .icon:first-of-type { display: block; }
-  .has-project .offer .offer-add .flag { width: 40px; justify-content: center; }
+  .has-project .offer .offer-add .btn.done { justify-content: center; }
+  /* Ist die Liste breit genug, behält „Schon drin“ sein Wort. */
+  @container offers (min-width: 440px) {
+    .has-project .offers .offer .offer-add:has(.done) { width: auto; }
+    .has-project .offer .offer-add .btn.done { width: auto; padding: 0 4px; }
+    .has-project .offers .offer .offer-add .btn.done > span { display: inline; }
+  }
   .has-project .offers .offer .offer-reason { width: 104px; }
 
-  .project { position: relative; container: project / inline-size; padding-top: 24px; -webkit-user-select: text; user-select: text; }
-  .project > header { padding-right: 40px; display: flex; align-items: center; gap: 18px; }
-  .project > header .ico { width: 88px; height: 88px; }
-  .project > header .main { flex: 1; min-width: 0; }
-  .project h1 { font-size: var(--t-xl); font-weight: 800; font-stretch: 108%; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
-  .project h1:focus-visible { outline-offset: 4px; }
-  .project-shut { position: absolute; top: 24px; right: 10px; }
-  .project .facts { margin-top: 4px; gap: 0 18px; }
+  .project { container: project / inline-size; scroll-padding-block: 96px 8px; -webkit-user-select: text; user-select: text; }
+  /* Zurück, Bild, Name und Aktion bleiben stehen, während der Text darunter läuft: eine flache Leiste in der Farbe des Bogens. */
+  .project-bar { position: sticky; top: 0; z-index: 2; margin: 0 -20px 0 -32px; padding: 16px 20px 12px 32px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--line); background: var(--sheet); }
+  .project-bar .ico { width: 48px; height: 48px; }
+  .project-bar > .main { flex: 1; min-width: 0; }
+  .project-bar h1 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: var(--t-xl); font-weight: 800; font-stretch: 108%; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; }
+  .project-bar h1:focus-visible { outline-offset: -3px; }
+  .project-bar .btn:not(.square) { min-width: 148px; }
+  .project-bar .offer-add .btn.done { justify-content: center; }
+  .project .facts { margin-top: 14px; gap: 0 18px; }
   .project .facts button { padding: 3px 0; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
   .project .facts button:hover { text-decoration-thickness: 4px; }
-  .project-back { display: none; margin: 0 0 12px -14px; }
-  .project-do { margin: 18px 0 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .project .facts .project-web { display: inline-flex; align-items: center; gap: 4px; }
+  .project-back { display: none; margin: 0 -6px 0 -10px; }
+  .project-do { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .project-do .btn { min-width: 148px; }
-  .project-do .flag { min-height: 40px; font-size: var(--t-m); }
-  .project-do > .flag { flex-basis: 100%; min-height: 0; }
+  .project-do > .flag { min-height: 0; font-size: var(--t-m); }
+  .project-body { margin-top: 20px; }
   .project-lead { margin-bottom: 18px; font-size: var(--t-l); font-weight: 600; line-height: 1.4; letter-spacing: -.005em; overflow-wrap: anywhere; }
   .project-body h2 { margin: 30px 0 6px; }
   .project-body > * { min-width: 0; }
@@ -128,8 +173,8 @@
   @media (max-width: 1299px) {
     .has-project :is(.offer-list, .head, .note), .project-shut { display: none; }
     .project-back { display: inline-flex; }
-    .project { padding-top: 16px; }
-    .project > header { padding-right: 0; }
+    /* Zwei Pfeile nebeneinander führten an verschiedene Orte: Solange das Projekt die Liste ersetzt, gilt nur seiner. */
+    .disc:has(.has-project) .column > .back { visibility: hidden; }
   }
 
   /* ---------- Versionen ---------- */

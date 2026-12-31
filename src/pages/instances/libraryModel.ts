@@ -62,15 +62,23 @@ export function rangeBetween(ids: string[], from: string, to: string): string[] 
 }
 
 /** Maße des Regals in px, wie in library.css: Rand, Leiste, Abstände, Gruppenkopf, Bildunterschrift und Seitenverhältnis des Bildes. */
-const SHELF = { edge: 48, bar: 68, end: 24, gap: 32, head: 48, caption: 54, between: 28, ratio: 0.86, min: 170, max: 400, scrollTile: 220 };
+const SHELF = { edge: 48, bar: 68, end: 24, gap: 32, head: 48, caption: 54, between: 28, ratio: 0.86, min: 170, smallMin: 136, max: 400, scrollTile: 220 };
+
+/** Bis zu so vielen Instanzen zählt mehr, dass alle im Blick sind, als die Größe der Bilder: Sie dürfen dann kleiner werden. */
+const SMALL_LIBRARY = 8;
 
 const COLUMNS = { min: 3, max: 8 };
+/** Passt nicht alles ins Fenster, stehen mindestens so viele nebeneinander: Sonst würden die Bilder mit der nächsten Instanz doppelt so groß. */
+const SCROLL_COLUMNS = 4;
+
+/** So viele Spalten nimmt eine Gruppe ein: mindestens zwei, damit ihr Name Platz hat, auch zugeklappt oder mit einem Treffer. */
+export const groupSpan = (count: number, columns: number) => Math.min(Math.max(count, 2), columns);
 
 /** Höhe eines Bildes, mit dem alle Gruppen bei `columns` Spalten in `height` passen; Gruppen stehen nebeneinander, solange sie Platz haben. */
-function fittingPicture(groups: { count: number; closed: boolean }[], columns: number, height: number) {
+function fittingPicture(counts: number[], columns: number, height: number) {
   let used = columns, lines = 0, rows = 0, deepest = 0;
-  for (const { count, closed } of groups) {
-    const span = closed ? 1 : Math.min(count, columns);
+  for (const count of counts) {
+    const span = groupSpan(count, columns);
     if (used + span > columns) {
       used = 0;
       lines++;
@@ -78,7 +86,7 @@ function fittingPicture(groups: { count: number; closed: boolean }[], columns: n
       deepest = 0;
     }
     used += span;
-    deepest = Math.max(deepest, closed ? 0 : Math.ceil(count / columns));
+    deepest = Math.max(deepest, Math.ceil(count / columns));
   }
   rows += deepest;
   if (!rows) return SHELF.max;
@@ -86,18 +94,28 @@ function fittingPicture(groups: { count: number; closed: boolean }[], columns: n
   return (height - lines * head - (lines - 1) * between - rows * caption - (rows - lines) * between) / rows / ratio;
 }
 
-/** Je weniger Instanzen, desto größer die Modelle: das größte Bild, mit dem alles ins Fenster passt, sonst eine feste Größe zum Scrollen. */
-export function shelfSize(groups: { count: number; closed: boolean }[], windowWidth: number, windowHeight: number, top: number) {
-  const { edge, bar, end, gap, min, max, scrollTile } = SHELF;
+/**
+ * Je weniger Instanzen, desto größer die Modelle: das größte Bild, mit dem alles ins Fenster passt, sonst eine feste Größe zum Scrollen.
+ * `counts`: Instanzen je Gruppe. Zugeklappte zählen mit, damit die übrigen Modelle beim Zuklappen nicht die Größe wechseln.
+ */
+export function shelfSize(counts: number[], windowWidth: number, windowHeight: number, top: number) {
+  const { edge, bar, end, gap, max, scrollTile } = SHELF;
+  const min = counts.reduce((sum, count) => sum + count, 0) <= SMALL_LIBRARY ? SHELF.smallMin : SHELF.min;
   const width = windowWidth - 2 * edge;
   const height = windowHeight - top - bar - end;
   const widest = (columns: number) => (width - gap * (columns - 1)) / columns;
-  let best = { columns: Math.floor((width + gap) / (scrollTile + gap)), picture: 0 };
+  let best = { columns: Math.max(SCROLL_COLUMNS, Math.floor((width + gap) / (scrollTile + gap))), picture: 0 };
   for (let columns = COLUMNS.min; columns <= COLUMNS.max; columns++) {
-    const picture = Math.floor(Math.min(max, widest(columns), fittingPicture(groups, columns, height)));
+    const picture = Math.floor(Math.min(max, widest(columns), fittingPicture(counts, columns, height)));
     if (picture >= min && picture > best.picture) best = { columns, picture };
   }
   return best.picture ? best : { ...best, picture: Math.floor(widest(best.columns)) };
+}
+
+/** Aus welcher Instanz man kommt; `null`, wenn der Wechsel nicht aus einer heraus führt. */
+export function instanceLeft(previous: string, next: string): string | null {
+  const id = /^\/instances\/([^/]+)/.exec(previous)?.[1];
+  return id && id !== "new" && !next.startsWith(`/instances/${id}`) ? id : null;
 }
 
 const DIRECTIONS: Record<string, { sideways: boolean; sign: 1 | -1 }> = {

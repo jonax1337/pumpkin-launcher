@@ -6,7 +6,7 @@ import { NAME_MAX_LENGTH } from "@/components/instance";
 import { NameDialog } from "@/components/NameDialog";
 import { importable, importTarget, useForeignSelection, useImportInstances, type ForeignChoice, type ForeignSelection } from "@/hooks/useImport";
 import { useI18n, type TKey } from "@/i18n";
-import { Button, CheckMark, Dialog, DialogClose, Empty, IconButton, Menu, Part, Row, RowText, SheetFoot, SheetScroll } from "@/ui";
+import { Button, CheckMark, Dialog, DialogClose, Empty, Flag, IconButton, Menu, Part, Row, RowText, SheetFoot, SheetScroll } from "@/ui";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
 import { formatMemory, formatSize } from "@/lib/format";
@@ -64,7 +64,8 @@ function ContentsDialog({ source, name, onClose }: { source: ForeignInstance; na
   );
 }
 
-function ForeignRow({ source, selection, onRename, onInspect }: { source: ForeignInstance; selection: ForeignSelection; onRename: () => void; onInspect: () => void }) {
+/** `taken`: Der laufende Import ist mit ihr schon fertig, während andere noch kopieren. */
+function ForeignRow({ source, selection, taken, onRename, onInspect }: { source: ForeignInstance; selection: ForeignSelection; taken: boolean; onRename: () => void; onInspect: () => void }) {
   const { t } = useI18n();
   const job = useJob(importTarget(source));
   const able = importable(source);
@@ -74,7 +75,9 @@ function ForeignRow({ source, selection, onRename, onInspect }: { source: Foreig
     <button type="button" role="checkbox" aria-checked={selection.isChosen(source)} disabled={!able} className="row choice" onClick={() => selection.toggle(source)}>
       <CheckMark />
       <RowText title={name} sub={reason || loaderLine(source)} />
-      {able && <span className="sub">{job ? (job.percent === null ? job.label : `${job.percent} %`) : formatSize(source.contents.sizeBytes)}</span>}
+      {able && (taken
+        ? <Flag icon="check">{t("create.import.taken")}</Flag>
+        : <span className="sub">{job ? (job.percent === null ? job.label : `${job.percent} %`) : formatSize(source.contents.sizeBytes)}</span>)}
     </button>
   );
   if (!able) return choice;
@@ -92,7 +95,7 @@ function ForeignRow({ source, selection, onRename, onInspect }: { source: Foreig
   );
 }
 
-function ForeignList({ selection }: { selection: ForeignSelection }) {
+function ForeignList({ selection, taken }: { selection: ForeignSelection; taken: string[] }) {
   const { t } = useI18n();
   const [renaming, setRenaming] = useState<ForeignInstance | null>(null);
   const [inspected, setInspected] = useState<ForeignInstance | null>(null);
@@ -108,7 +111,7 @@ function ForeignList({ selection }: { selection: ForeignSelection }) {
         <div key={launcher} role="group" aria-label={FOREIGN_LAUNCHER_LABELS[launcher]}>
           <Part title={FOREIGN_LAUNCHER_LABELS[launcher]} end={i === 0 && chooseAll} />
           {all.filter((source) => source.launcher === launcher).map((source) => (
-            <ForeignRow key={source.path} source={source} selection={selection} onRename={() => setRenaming(source)} onInspect={() => setInspected(source)} />
+            <ForeignRow key={source.path} source={source} selection={selection} taken={taken.includes(source.path)} onRename={() => setRenaming(source)} onInspect={() => setInspected(source)} />
           ))}
         </div>
       ))}
@@ -168,7 +171,7 @@ export function useImportWay({ names, fresh, target }: WayContext, active: boole
     if (detected.error) return <ErrorBox title={t("components.import.searchFailed")} error={detected.error} onRetry={() => void detected.refetch()} />;
     if (detected.isPending) return <div className="pt-6"><SkelRows n={4} /></div>;
     if (!all.length) return <Empty title={t("components.import.noneFound")}>{t("components.import.noneFoundHint")}</Empty>;
-    return <ForeignList selection={selection} />;
+    return <ForeignList selection={selection} taken={importer.taken} />;
   }
 
   return {

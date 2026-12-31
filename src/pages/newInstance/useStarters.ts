@@ -40,8 +40,10 @@ export function useStarters({ version, loader, wanted, all }: { version: string;
     if (picked) found.set(candidates[i].id, picked);
   });
   const missing = results.filter((result) => !result.data);
-  const unreachable = missing.some((result) => result.error || result.fetchStatus === "paused");
-  const state = unreachable ? "unreachable" : missing.length ? "loading" : "ready";
+  const unreachable = missing.some((result) => result.error);
+  // Ohne Version ist noch nicht gefragt: „Keine Startpakete“ wäre eine falsche Auskunft.
+  const unasked = !version && loader !== "vanilla";
+  const state = unreachable ? "unreachable" : missing.length || unasked ? "loading" : "ready";
   const starterOf = (id: StarterId) => STARTERS.find((starter) => starter.id === id)!;
   const fits = (id: StarterId) => id === "none" || (loader !== "vanilla" && starterFits(starterOf(id), loader, (mod) => found.has(mod)));
   const chosen = loader === "vanilla" || unreachable ? "none" : state === "loading" ? wanted : usableStarter(wanted, fits);

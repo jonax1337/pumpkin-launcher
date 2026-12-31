@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { defaultExportRequest } from "@/components/ExportDialog";
 import { enqueueContent, mustWait } from "@/hooks/contentQueue";
 import { instanceKeys } from "@/hooks/queryKeys";
-import { startContentInstall, withTarget } from "@/hooks/useContent";
+import { startContentInstall, stopIfCancelled, withTarget } from "@/hooks/useContent";
 import { useI18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { revealLocalPath } from "@/lib/links";
@@ -72,6 +72,7 @@ export function useExportMany() {
       "export:selection",
       async (operationId) => {
         for (const [index, instance] of instances.entries()) {
+          stopIfCancelled();
           const entries = await api.exportEntries(instance.id);
           await api.exportInstance(instance.id, defaultExportRequest(instance, entries), paths[index], operationId);
         }
@@ -90,6 +91,6 @@ export function useExportMany() {
         action: { label: t("components.instance.revealInFolder"), onClick: () => revealLocalPath(paths[paths.length - 1]) },
       });
     if (mustWait()) toast(t("components.pack.queuedToast", { name: label }));
-    enqueueContent({ target: "export:selection", label, start: () => startContentInstall(run, reportDone) });
+    enqueueContent({ target: "export:selection", label, instanceIds: run.instanceIds, start: () => startContentInstall(run, reportDone) });
   };
 }

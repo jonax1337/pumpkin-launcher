@@ -1,9 +1,11 @@
 /* Neuigkeiten: die Beiträge links im Raum, einer rechts im Bogen. */
 @layer components {
   .column.news-column { padding-right: 0; padding-bottom: 0; }
-  .news-tools { display: flex; justify-content: space-between; padding: 0 20px 12px 0; }
-  .column.news-column nav { margin: 0 0 0 -14px; padding: 0 8px 24px 0; overflow: auto; scrollbar-gutter: stable; }
+  .news-tools { display: flex; justify-content: space-between; gap: 8px; padding: 0 20px 12px 0; }
+  .column.news-column nav { margin: 0 0 0 -14px; padding: 0 8px 24px 0; overflow: auto; scrollbar-gutter: stable; scroll-padding-block: 8px; }
   .column.news-column nav button { width: 100%; min-height: 60px; margin: 0; padding: 10px 14px; text-align: left; }
+  /* Der Rahmen liegt innen: Außen schnitte ihn die Bildlaufbox ab. */
+  .column.news-column nav button:focus-visible { outline-offset: -3px; }
   .column.news-column nav .news-row { min-height: 44px; }
   .news-more-error { padding: 0 14px 6px; }
   .news-column b { display: block; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }

@@ -1,11 +1,11 @@
 import { create } from "zustand";
 import type { Instance } from "@/lib/types";
 
-/** Offene Rückfrage „Minecraft beenden?“ (StopDialog in components/play/StopDialog.tsx, einmal global eingehängt). */
+/** Offene Rückfrage „{name} beenden?“ (StopDialog in components/play/StopDialog.tsx, einmal global eingehängt). */
 export const useStopAsk = create<{ instance: Instance | null }>(() => ({ instance: null }));
 
 /**
- * Beenden mit Rückfrage: öffnet „Minecraft beenden?“; erst „Beenden“ dort beendet hart (useKill).
+ * Beenden mit Rückfrage: öffnet „{name} beenden?“; erst „Beenden“ dort beendet hart (useKill).
  * Für alle Auslöser (Spielen-Knopf, Instanz-Menü, Protokoll), damit nie ohne Rückfrage gestoppt wird.
  */
 export const askStop = (instance: Instance) => useStopAsk.setState({ instance });

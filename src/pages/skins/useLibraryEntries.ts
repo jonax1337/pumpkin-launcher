@@ -3,9 +3,7 @@ import { skinKeys } from "@/hooks/queryKeys";
 import { api } from "@/lib/api";
 import { pixelSignature } from "@/lib/pixelSignature";
 import type { LibrarySkin, SkinProfile } from "@/lib/types";
-import type { LibraryEntry, WornSkin } from "./skinLooks";
-
-const newestFirst = (a: LibrarySkin, b: LibrarySkin) => b.addedAt - a.addedAt;
+import { libraryOrder, type LibraryEntry, type WornSkin } from "./skinLooks";
 
 /**
  * Der Fingerabdruck des getragenen Skins. Nach einem Wechsel gilt der alte, bis der neue gelesen ist, sonst verschwände die Figur kurz;
@@ -20,9 +18,9 @@ export function useWornSkin(skin: SkinProfile["skin"] | undefined): { worn: Worn
   return { worn: skin && signature.data ? { signature: signature.data, variant: skin.variant } : undefined, reading: signature.isLoading };
 }
 
-/** Die Bibliothek, neueste zuerst, mit Texturen und Fingerabdrücken (Schlüssel aus hooks/queryKeys). */
-export function useLibraryEntries(library: LibrarySkin[] | undefined): { entries: LibraryEntry[]; reading: boolean } {
-  const skins = [...(library ?? [])].sort(newestFirst);
+/** Die Bibliothek in ihrer Reihenfolge (`libraryOrder`), mit Texturen und Fingerabdrücken (Schlüssel aus hooks/queryKeys). */
+export function useLibraryEntries(library: LibrarySkin[] | undefined, appended: readonly string[]): { entries: LibraryEntry[]; reading: boolean } {
+  const skins = libraryOrder(library ?? [], appended);
   // Die ID ist der SHA-1 der Datei: Textur und Fingerabdruck ändern sich nie.
   const textures = useQueries({
     queries: skins.map((skin) => ({ queryKey: skinKeys.texture(skin.id), queryFn: () => api.skinTexture(skin.id), staleTime: Infinity })),

@@ -7,6 +7,9 @@ import { isTrustedImageUrl } from "@/lib/image-hosts";
 /** So viele Bilder stehen in der Projektansicht, das erste groß; alle zeigt die große Ansicht. */
 const SHOWN = 4;
 
+/** Das Bild in voller Größe, wenn es eine gibt, der zu trauen ist; sonst die verkleinerte Fassung. */
+const fullUrl = ({ url, raw_url }: GalleryImage) => (raw_url && isTrustedImageUrl(raw_url) ? raw_url : url);
+
 /** Bilder der Projektseite, nur von vertrauten Hosts wie in den Beschreibungen: Jeder andere sähe die IP-Adresse des Spielers. */
 export function ProjectShots({ images, project }: { images: GalleryImage[]; project: string }) {
   const { t } = useI18n();
@@ -19,15 +22,17 @@ export function ProjectShots({ images, project }: { images: GalleryImage[]; proj
       <div className="project-shots" data-count={shown.length} style={{ "--n": Math.max(1, shown.length - 1) } as CSSProperties}>
         {shown.map((image, i) => (
           <button key={image.url} type="button" aria-label={t("discover.project.enlarge", { n: i + 1 })} onClick={() => setAt(i)}>
-            <img src={image.url} alt="" draggable={false} referrerPolicy="no-referrer" />
+            {/* Das erste steht groß: Die verkleinerte Fassung wäre dort hochgezogen. */}
+            <img src={i === 0 ? fullUrl(image) : image.url} alt="" draggable={false} referrerPolicy="no-referrer" />
             {hidden > 0 && i === shown.length - 1 && <span>+{hidden}</span>}
           </button>
         ))}
       </div>
       {at !== null && (
         <ImageViewer
-          images={trusted.map(({ url, title, description }, i) => ({
-            src: url, title: title ?? undefined, description: description ?? undefined, alt: title ?? t("components.detail.galleryImage", { n: i + 1, project }),
+          images={trusted.map((image, i) => ({
+            src: fullUrl(image), title: image.title ?? undefined, description: image.description ?? undefined,
+            alt: image.title ?? t("components.detail.galleryImage", { n: i + 1, project }),
           }))}
           index={at} onIndexChange={setAt} onClose={() => setAt(null)}
         />

@@ -81,7 +81,7 @@ export const components: typeof deComponents = {
   "components.onboarding.start.modpack.cta": "Browse modpacks",
   "components.account.askName": "What’s your in-game name?",
   "components.account.loggedInAs": "Signed in as {name}",
-  "components.onboarding.msHintOfflineOk": "Required for most servers and Realms. You can do it later.",
+  "components.onboarding.msHintOfflineOk": "Most servers and Realms require a Microsoft account. You can sign in later.",
   "components.onboarding.goFailed": "That didn’t work",
   "components.onboarding.noSodium": "No matching Sodium version found",
 
@@ -91,7 +91,7 @@ export const components: typeof deComponents = {
   "components.ms.useCodeInstead": "Use a code instead",
   "components.ms.checkAddress": "In your browser, check that the address starts like this:",
   "components.ms.browserOpened": "The Microsoft sign-in opened in your browser. Sign in there, and this continues automatically.",
-  "components.ms.waiting": "Waiting for sign-in",
+  "components.ms.waiting": "Waiting for you to sign in",
   "components.ms.codeSpaced": "Code {code}",
   "components.ms.loginFailed": "Sign-in didn’t work",
   "components.ms.offlinePossible": "With a player name you can play without signing in.",
@@ -110,6 +110,7 @@ export const components: typeof deComponents = {
   // ---------- Spielen-Knopf und Spielzustände ----------
   "components.game.installing": "Installing",
   "components.game.starting": "Starting",
+  "components.game.waitsForJob": "Ready in a moment",
   "components.game.quit": "Quit",
   "components.game.quitEllipsis": "Quit…",
   "components.game.running": "Running",
@@ -124,7 +125,7 @@ export const components: typeof deComponents = {
   "components.game.mcCrashed": "Minecraft crashed",
   "components.game.openCrashReport": "Open crash report",
   "components.game.lastPlayed": "Last played {time}",
-  "components.game.stopTitle": "Quit Minecraft?",
+  "components.game.stopTitle": "Quit {name}?",
   "components.game.stopText": "Unsaved progress will be lost. Better quit from within the game itself.",
 
   // ---------- Protokoll ----------
@@ -219,6 +220,9 @@ export const components: typeof deComponents = {
   "components.instance.groupName": "Group name",
   "components.instance.groupHelp": "“{name}” goes into this group. A group without instances disappears on its own.",
   "components.instance.export": "Export",
+  "components.instanceMissing.title": "Instance not found",
+  "components.instanceMissing.body": "This instance doesn’t exist (anymore). It may have been deleted.",
+  "components.instanceMissing.toLibrary": "Go to library",
   "components.instance.deleteQuotedTitle": "Delete “{name}”?",
   "components.instance.backupsNotice.one": "This instance has 1 world backup. It belongs to the instance and disappears with it.",
   "components.instance.backupsNotice.other": "This instance has {count} world backups. They belong to the instance and disappear with it.",
@@ -232,8 +236,7 @@ export const components: typeof deComponents = {
   "components.export.entry.servers": "Server list",
   "components.export.include": "Include",
   "components.export.fileFilter": "Modrinth modpack",
-  "components.export.includeHelp":
-    "Modrinth content is linked, everything else goes into the file. All content counts as required on the client; for the server the pack uses what Modrinth lists. You may not be allowed to share CurseForge files publicly.",
+  "components.export.includeHelp": "Modrinth content is linked, everything else goes into the file. You may not be allowed to share CurseForge files publicly.",
   "components.export.packName": "Pack name",
   "components.export.packVersion": "Version",
   "components.export.packDescription": "Description",
@@ -334,8 +337,6 @@ export const components: typeof deComponents = {
   "components.search.loadMore": "Load more",
 
   // ---------- Offline ----------
-  "components.offline.title": "No connection",
-  "components.offline.text": "The catalog needs internet. You can still play your installed instances.",
 
   // ---------- Projektseite ----------
   "components.detail.projectLoadFailed": "Couldn’t load the project",
@@ -372,7 +373,8 @@ export const components: typeof deComponents = {
   "components.job.downloading": "Downloading {done} of {total}…",
   "components.job.downloadingIndeterminate": "Downloading…",
   "components.job.extracting": "Extracting…",
-  "components.job.copying": "Copying {done} of {total}…",
+  "components.job.copying": "Copying {done} of {total} files…",
+  "components.job.cancelling": "Cancelling…",
   "components.job.copyingIndeterminate": "Copying…",
   "components.job.detecting": "Detecting content {done} of {total}…",
   "components.job.detectingIndeterminate": "Detecting content…",

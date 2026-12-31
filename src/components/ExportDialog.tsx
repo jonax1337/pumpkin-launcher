@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useI18n, type TKey } from "@/i18n";
 import { CheckMark, Dialog, DialogActions, Flag, LabeledField, Skel, TextArea, TextField } from "@/ui";
 import { useDebounced } from "@/hooks/useDebounced";
@@ -95,7 +95,6 @@ export function ExportDialog({ instance, onExport, onClose }: {
           <ExportEntries entries={entries} chosen={chosen} onToggle={toggle} />
           <p className="sub mt-1.5">{t("components.export.includeHelp")}</p>
         </fieldset>
-        {chosen.has("config") && <Flag tone="warn" icon="warn">{t("components.export.configWarning")}</Flag>}
         <ExportSummaryNote instanceId={instance.id} include={include} enabled={!!entries.data} />
       </div>
     </Dialog>
@@ -110,13 +109,20 @@ function ExportEntries({ entries, chosen, onToggle }: {
   if (entries.error) return <Flag tone="bad" icon="error">{entries.error.message}</Flag>;
   if (!entries.data) return <Skel className="h-30" />;
   if (!entries.data.length) return <p className="sub">{t("components.export.folderEmpty")}</p>;
+  // Zwei Spalten, damit die Liste samt Warnung in das kleinste Fenster passt; `dense` füllt den Platz neben „config“.
   return (
-    <div className="flex flex-col">
+    <div className="grid grid-flow-row-dense grid-cols-2 gap-x-4">
       {entries.data.map((entry) => (
-        <button key={entry} type="button" role="checkbox" aria-checked={chosen.has(entry)} className="flex min-h-9 items-center gap-3" onClick={() => onToggle(entry, !chosen.has(entry))}>
-          <CheckMark />
-          {ENTRY_LABELS[entry] ? `${t(ENTRY_LABELS[entry])} (${entry})` : entry}
-        </button>
+        <Fragment key={entry}>
+          <button type="button" role="checkbox" aria-checked={chosen.has(entry)} className="flex min-h-9 min-w-0 items-center gap-3 text-left" onClick={() => onToggle(entry, !chosen.has(entry))}>
+            <CheckMark />
+            {ENTRY_LABELS[entry] ? `${t(ENTRY_LABELS[entry])} (${entry})` : entry}
+          </button>
+          {/* Direkt beim Häkchen: Wer „config“ mitnimmt, soll es vorher lesen. */}
+          {entry === "config" && chosen.has(entry) && (
+            <Flag className="col-span-2 py-1.5" tone="warn" icon="warn">{t("components.export.configWarning")}</Flag>
+          )}
+        </Fragment>
       ))}
     </div>
   );

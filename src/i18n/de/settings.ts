@@ -38,7 +38,7 @@ export const settings = {
   "settings.storage.moved": "Instanzen verschoben. Der neue Speicherort ist aktiv.",
   "settings.storage.sourceRetained": "Der neue Speicherort ist aktiv. Die alte Kopie unter „{path}“ konnte nicht vollständig entfernt werden. Prüfe deine Instanzen am neuen Ort, bevor du die alte Kopie manuell löschst.",
   "settings.storage.cleared": "{size} freigegeben",
-  "settings.storage.nothingToClear": "Nichts zu löschen: Im Cache liegt nur, was Instanzen brauchen",
+  "settings.storage.nothingToClear": "Nichts zu löschen",
   "settings.storage.loadFailed": "Der Speicher ließ sich nicht auslesen",
 
   // Über
@@ -72,7 +72,13 @@ export const settings = {
   "settings.noMatch.text": "Keine Einstellung passt zu „{query}“.",
   "settings.noMatch.clear": "Suche leeren",
   "settings.view": "Ansehen",
-  "settings.none": "Keiner",
+  "settings.commandPlaceholder": "Befehl eingeben",
+
+  // Konten, als Zeilen der Suche
+  "settings.accounts.msLogin": "Microsoft-Anmeldung",
+  "settings.accounts.active": "Aktives Konto",
+  "settings.accounts.skin": "Skin",
+  "settings.accounts.offlineLocked": "Geht erst nach der Anmeldung mit Microsoft",
 
   // Spiel
   "settings.game.lead": "Gilt überall, wo eine Instanz nichts Eigenes eingestellt hat.",
@@ -109,7 +115,7 @@ export const settings = {
   "settings.reset.label": "Diesen Bereich zurücksetzen",
   "settings.reset.hint": "Verbindungen bleiben, wie sie sind",
   "settings.reset.button": "Zurücksetzen",
-  "settings.reset.done": "„Spiel“ steht wieder auf Standard",
+  "settings.reset.done": "Zurückgesetzt",
 
   // Sicherungen
   "settings.backup.each": "Welten vor jedem Start sichern",
@@ -121,13 +127,14 @@ export const settings = {
   // Speicher
   "settings.storage.used": "belegt, {free} frei",
   "settings.storage.usedOnly": "belegt",
+  "settings.storage.measuring": "Speicher wird gemessen",
   "settings.storage.openInstance": "{name} öffnen",
   "settings.storage.showAll": "Alle {n} Instanzen zeigen",
   "settings.storage.sharedTitle": "Gemeinsame Dateien",
   "settings.storage.game": "Minecraft, Java und Bibliotheken",
   "settings.storage.cachedMods": "Zwischengespeicherte Mods",
   "settings.storage.cachedNote": "Nach Möglichkeit mit den Instanzen verlinkt, dann belegen sie den Platz nur einmal",
-  "settings.storage.deleteUnused": "{size} Ungenutztes löschen",
+  "settings.storage.deleteUnused": "Ungenutztes löschen ({size})",
   "settings.storage.folders": "Ordner",
   "settings.storage.launcherData": "Daten des Launchers",
   "settings.storage.stay": "Hier lassen",
@@ -162,6 +169,10 @@ export const settings = {
   "settings.update.install": "Installieren",
 
   // Weitere Wörter, unter denen die Suche eine Einstellung findet
+  "settings.words.msLogin": "konto account anmelden login",
+  "settings.words.offlineName": "konto account offline name",
+  "settings.words.activeAccount": "konto account abmelden logout ausloggen entfernen",
+  "settings.words.skin": "konto account figur aussehen umhang",
   "settings.words.memory": "ram gb speicher heap",
   "settings.words.reserve": "minimum ram xms",
   "settings.words.java": "jdk jre pfad",

@@ -9,6 +9,7 @@ export const build = {
   "build.layer.loader": "Loader",
   "build.layer.minecraft": "Minecraft",
   "build.layer.crashed": "Hier liegt die Absturzursache",
+  "build.layer.warned": "Hier passt etwas nicht zusammen",
   "build.packs.one": "{n} Paket",
   "build.packs.other": "{n} Pakete",
   "build.packs.none": "Keine Pakete",

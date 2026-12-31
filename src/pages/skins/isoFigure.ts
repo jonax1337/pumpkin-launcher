@@ -8,8 +8,10 @@ import { toGamma, toLinear } from "@/stage/rooms";
  * Blöcke wie auf der Bühne (stage/engine.ts), ohne für jede Kachel einen WebGL-Kontext zu brauchen.
  */
 
-/** Ausschnitt um die Mitte der Figur als Anteile ihrer Kantenlänge; der Schatten darf unter den Nachbarn reichen. */
-const CROP = { left: 0.262, right: 0.78, up: 0.77, down: 0.3 };
+/** Ausschnitt um die Mitte der Figur als Anteile ihrer Kantenlänge. */
+const CROP = { left: 0.262, right: 0.56, up: 0.77, down: 0.3 };
+/** Anteil der echten Schattenlänge: Ganz liefe er aus seiner Kachel unter die Nachbarn und verschmölze mit ihren zu einem Band. */
+const SHADOW_REACH = 0.45;
 /** Breite zu Höhe des Bildes. */
 export const PICTURE_RATIO = (CROP.left + CROP.right) / (CROP.up + CROP.down);
 
@@ -72,7 +74,7 @@ export function drawFigure(context: CanvasRenderingContext2D, blocks: readonly B
   for (const block of turned) {
     trace(FACES[0].corners.map((corner) => {
       const [x, y, z] = world(block, corner);
-      const fall = (y - floor) / SUN[1];
+      const fall = ((y - floor) / SUN[1]) * SHADOW_REACH;
       return screen([x - SUN[0] * fall, floor, z - SUN[2] * fall]);
     }));
   }

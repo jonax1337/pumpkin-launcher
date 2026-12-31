@@ -38,7 +38,7 @@ export const settings = {
   "settings.storage.moved": "Instances moved. The new location is active.",
   "settings.storage.sourceRetained": "The new location is active. The old copy at “{path}” could not be fully removed. Check your instances at the new location before manually deleting the old copy.",
   "settings.storage.cleared": "{size} freed",
-  "settings.storage.nothingToClear": "Nothing to delete: the cache only holds what instances need",
+  "settings.storage.nothingToClear": "Nothing to delete",
   "settings.storage.loadFailed": "Couldn’t read the storage",
 
   // About
@@ -72,7 +72,13 @@ export const settings = {
   "settings.noMatch.text": "No setting matches “{query}”.",
   "settings.noMatch.clear": "Clear search",
   "settings.view": "View",
-  "settings.none": "None",
+  "settings.commandPlaceholder": "Enter a command",
+
+  // Accounts, as rows of the search
+  "settings.accounts.msLogin": "Microsoft sign-in",
+  "settings.accounts.active": "Active account",
+  "settings.accounts.skin": "Skin",
+  "settings.accounts.offlineLocked": "Available after you sign in with Microsoft",
 
   // Game
   "settings.game.lead": "Applies wherever an instance has no setting of its own.",
@@ -109,7 +115,7 @@ export const settings = {
   "settings.reset.label": "Reset this area",
   "settings.reset.hint": "Connections stay as they are",
   "settings.reset.button": "Reset",
-  "settings.reset.done": "Game settings are back to default",
+  "settings.reset.done": "Restored",
 
   // Backups
   "settings.backup.each": "Back up worlds before every start",
@@ -121,13 +127,14 @@ export const settings = {
   // Storage
   "settings.storage.used": "used, {free} free",
   "settings.storage.usedOnly": "used",
+  "settings.storage.measuring": "Measuring storage",
   "settings.storage.openInstance": "Open {name}",
   "settings.storage.showAll": "Show all {n} instances",
   "settings.storage.sharedTitle": "Shared files",
   "settings.storage.game": "Minecraft, Java and libraries",
   "settings.storage.cachedMods": "Cached mods",
   "settings.storage.cachedNote": "Linked into instances where possible, then they take up space only once",
-  "settings.storage.deleteUnused": "Delete {size} unused",
+  "settings.storage.deleteUnused": "Delete unused ({size})",
   "settings.storage.folders": "Folders",
   "settings.storage.launcherData": "Launcher data",
   "settings.storage.stay": "Keep here",
@@ -162,6 +169,10 @@ export const settings = {
   "settings.update.install": "Install",
 
   // More words under which the search finds a setting
+  "settings.words.msLogin": "account sign in login",
+  "settings.words.offlineName": "account offline name player",
+  "settings.words.activeAccount": "account log out logout sign out remove",
+  "settings.words.skin": "account figure appearance cape",
   "settings.words.memory": "ram gb heap",
   "settings.words.reserve": "minimum ram xms",
   "settings.words.java": "jdk jre path",

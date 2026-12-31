@@ -2,15 +2,16 @@ import { useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { CrashAssistant } from "@/components/crash/CrashAssistant";
 import { useCrashFix } from "@/components/crash/useCrashFix";
-import { usePhase } from "@/components/play/phase";
+import { usePhase, type Phase } from "@/components/play/phase";
 import { useContentPending } from "@/hooks/useContent";
 import { useOnline } from "@/hooks/useOnline";
 import { packUpdateKey, usePackStatus } from "@/hooks/usePackUpdate";
-import { useI18n } from "@/i18n";
+import { useI18n, type TKey } from "@/i18n";
 import { Button, Note } from "@/ui";
 import { instanceParams } from "@/lib/routes";
 import type { Instance } from "@/lib/types";
-import { chosenLayer, type ContentLayer } from "./content/contentLayers";
+import type { Layer } from "@/stage/landscapes";
+import { blockOf, chosenLayer, type ContentLayer } from "./content/contentLayers";
 import { ContentList } from "./content/ContentList";
 import { LayerLabels } from "./content/LayerLabels";
 import { LookLayer } from "./content/LookLayer";
@@ -20,28 +21,46 @@ import { LoaderLayer } from "./layers/LoaderLayer";
 import { MinecraftLayer } from "./layers/MinecraftLayer";
 import { useLocalFiles } from "./LocalFiles";
 import { LocalFilesDropzone } from "./LocalFilesDropzone";
+import { LockFoot } from "./LockFoot";
+import { useInstanceJob } from "@/components/play/phase";
 import { PackUpdateDialog } from "./settings/PackUpdateDialog";
 import "./content/content.css";
+
+/** Sperrt das Spiel die Instanz, sagt diese Zeile warum. */
+const GAME_NOTES: Partial<Record<Phase, TKey>> = {
+  preparing: "detail.busy.gameInstalling",
+  starting: "detail.busy.gameStarting",
+  running: "build.running",
+};
 
 /** Aufbau einer Instanz: das aufgeklappte Modell mit seinen Schichten, im Bogen der Inhalt der gewählten. */
 export function ContentTab({ instance }: { instance: Instance }) {
   const [params, setParams] = useSearchParams();
   const { state } = useLocation();
+  const { t } = useI18n();
   const layer = chosenLayer(instance, params);
   const crash = useCrashFix(instance);
   const local = useLocalFiles(instance);
   const model = useInstanceContent(instance, local.identify);
   const { versionRequest, closeVersions } = model;
+  const gameNote = GAME_NOTES[usePhase(instance.id)];
+  const job = useInstanceJob(instance.id);
+  const lockNote = gameNote ? t(gameNote) : job;
+  const listed = layer.id === null || layer.id === "mods";
+  // Die Zeile unter Zeiger oder Fokus hebt ihre Schicht am Modell hervor.
+  const [pointed, setPointed] = useState<Layer | null>(null);
+  const warned = new Set(instance.mods.filter((mod) => model.warnsOf(mod).length > 0).map((mod) => blockOf(mod.kind)));
   const setLayer = ({ id }: ContentLayer) => setParams(instanceParams("content", id), { replace: true, state });
 
   return (
     <>
-      <LayerLabels instance={instance} layer={layer} fault={crash?.layer ?? null} onChange={setLayer} />
+      <LayerLabels instance={instance} layer={layer} fault={crash?.layer ?? null} warned={warned} hint={listed ? pointed : null} onChange={setLayer} />
       <LocalFilesDropzone {...local.dropzone} />
       <CrashAssistant instance={instance} />
-      {layer.id !== "loader" && <RunningNote instanceId={instance.id} />}
-      {layer.id === null && !crash && !model.locked && <PackUpdateNote instance={instance} />}
-      <LayerContent key={layer.id} layer={layer} model={model} pickFiles={local.pick} />
+      {listed && !crash && <PackUpdateNote instance={instance} locked={model.locked} />}
+      <LayerContent key={layer.id} layer={layer} model={model} pickFiles={local.pick} onPoint={setPointed} />
+      {/* Die Schicht Loader nennt den Grund selbst an ihrem Fuß. */}
+      {lockNote && layer.id !== "loader" && <LockFoot>{lockNote}</LockFoot>}
       {versionRequest && (
         <VersionDialog
           instance={instance}
@@ -55,7 +74,9 @@ export function ContentTab({ instance }: { instance: Instance }) {
   );
 }
 
-function LayerContent({ layer, model, pickFiles }: { layer: ContentLayer; model: ContentModel; pickFiles: (() => void) | undefined }) {
+type LayerContentProps = { layer: ContentLayer; model: ContentModel; pickFiles: (() => void) | undefined; onPoint: (block: Layer | null) => void };
+
+function LayerContent({ layer, model, pickFiles, onPoint }: LayerContentProps) {
   switch (layer.id) {
     case "look":
       return <LookLayer model={model} />;
@@ -64,21 +85,12 @@ function LayerContent({ layer, model, pickFiles }: { layer: ContentLayer; model:
     case "minecraft":
       return <MinecraftLayer instance={model.instance} />;
     default:
-      return <ContentList model={model} modsOnly={layer.id === "mods"} pickFiles={pickFiles} />;
+      return <ContentList model={model} modsOnly={layer.id === "mods"} pickFiles={pickFiles} onPoint={onPoint} />;
   }
 }
 
-/** Der eine Grund, warum hier gerade fast alles gesperrt ist. */
-function RunningNote({ instanceId }: { instanceId: string }) {
-  const { t } = useI18n();
-  const phase = usePhase(instanceId);
-  if (phase === "running") return <Note icon="lock">{t("build.running")}</Note>;
-  if (phase === "starting" || phase === "preparing") return <Note icon="lock">{t("detail.busy.gameStarting")}</Note>;
-  return null;
-}
-
 /** Es gibt eine neuere Version des Modpacks, und sie ließe sich laden; der Dialog zeigt vorher, was sich ändert. */
-function PackUpdateNote({ instance }: { instance: Instance }) {
+function PackUpdateNote({ instance, locked }: { instance: Instance; locked: boolean }) {
   const { t } = useI18n();
   const online = useOnline();
   const pack = usePackStatus(instance);
@@ -88,7 +100,7 @@ function PackUpdateNote({ instance }: { instance: Instance }) {
   const { latest, version } = pack;
   return (
     <>
-      <Note icon="package" actions={<Button disabled={pending} onClick={() => setUpdateTo(latest.id)}>{t("detail.pack.updateTo", { version: latest.version_number })}</Button>}>
+      <Note icon="package" actions={<Button disabled={pending || locked} onClick={() => setUpdateTo(latest.id)}>{t("detail.pack.updateTo", { version: latest.version_number })}</Button>}>
         <b>{[pack.name ?? instance.name, version].filter(Boolean).join(" ")}</b>
       </Note>
       {updateTo && <PackUpdateDialog instance={instance} status={pack} versionId={updateTo} onClose={() => setUpdateTo(null)} />}

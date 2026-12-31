@@ -1,13 +1,14 @@
-import { useEffect, useRef } from "react";
 import { useCrashFix } from "@/components/crash/useCrashFix";
 import { usePlay } from "@/hooks/usePlay";
 import { useI18n } from "@/i18n";
 import type { IconName } from "@/ui";
 import type { Instance, QuickPlay } from "@/lib/types";
+import { buildAt } from "@/stage/geometry";
 import { useUsableAccount } from "@/store/offline";
 import { askStop } from "@/store/stopAsk";
 import { useInstallPercent } from "./installPercent";
-import { usePhase, type Phase } from "./phase";
+import { useInstanceJobState } from "./instanceJob";
+import { useInstanceBlockers, usePhase, type Phase } from "./phase";
 
 /** Was ein Knopf zum Spielen zeigt und tut. `run` spielt, startet nach einem Absturz neu oder fragt beim laufenden Spiel nach dem Beenden. */
 export type PlayAction = {
@@ -17,24 +18,18 @@ export type PlayAction = {
   label: string;
   /** Kleine zweite Zeile, nur wenn sie etwas ankündigt. */
   detail: string;
-  /** Fortschritt der Installation in Prozent. */
+  /** Fortschritt der Installation in Prozent; welcher Schritt läuft, steht über dem Namen. */
   percent: number | null;
+  /** So viele Schichten des Modells liegen: Es baut sich mit der Installation auf und bleibt bis dahin beim Untergrund. */
+  build: number;
   disabled: boolean;
+  /** Ein Vorgang an der Instanz hält den Start auf; welcher, steht über dem Namen. */
+  blocked: boolean;
   ariaLabel: string;
   run: (target?: QuickPlay) => void;
 };
 
-/** Ist die Komponente noch eingehängt? Der Start endet erst nach dem Rendern, die Seite kann dann schon weg sein. */
-function useMounted() {
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => void (mounted.current = false);
-  }, []);
-  return mounted;
-}
-
-/** `onLaunched` läuft, sobald das Spiel gestartet ist und die Seite noch steht. */
+/** `onLaunched` läuft, sobald das Spiel gestartet ist, außer man ist seit dem Klick woanders hingegangen. */
 export function usePlayAction(instance: Instance, onLaunched?: () => void): PlayAction {
   const { t } = useI18n();
   const phase = usePhase(instance.id);
@@ -42,24 +37,30 @@ export function usePlayAction(instance: Instance, onLaunched?: () => void): Play
   const hasAccount = !!useUsableAccount();
   const fix = useCrashFix(instance);
   const play = usePlay();
-  const mounted = useMounted();
+  const blocker = useInstanceBlockers()(instance.id);
+  const job = useInstanceJobState(instance.id);
   const name = instance.name;
-  const start = (target?: QuickPlay) => void play(instance, () => mounted.current && onLaunched?.(), target ?? null);
+  const always = { phase, build: buildAt(percent ?? (phase === "preparing" || job?.furnishing ? 0 : null)), blocked: phase !== "running" && !!blocker };
+  const start = (target?: QuickPlay) => {
+    const clickedAt = location.href;
+    void play(instance, () => { if (location.href === clickedAt) onLaunched?.(); }, target ?? null);
+  };
 
   switch (phase) {
     case "preparing":
-      return { phase, look: "wait", icon: "download", label: t("components.game.installing"), detail: "", percent: percent ?? 0, disabled: true, ariaLabel: t("components.game.ariaInstalling", { name, percent: percent ?? 0 }), run: start };
+      return { ...always, look: "wait", icon: "download", label: `${percent ?? 0} %`, detail: "", percent: percent ?? 0, disabled: true, ariaLabel: t("components.game.ariaInstalling", { name, percent: percent ?? 0 }), run: start };
     case "starting":
-      return { phase, look: "wait", icon: "play", label: t("components.game.starting"), detail: "", percent: null, disabled: true, ariaLabel: t("components.game.ariaStarting", { name }), run: start };
+      return { ...always, look: "wait", icon: "play", label: t("components.game.starting"), detail: "", percent: null, disabled: true, ariaLabel: t("components.game.ariaStarting", { name }), run: start };
     case "running":
-      return { phase, look: "run", icon: "stop", label: t("components.game.quit"), detail: "", percent: null, disabled: false, ariaLabel: t("components.game.ariaRunning", { name }), run: () => askStop(instance) };
+      return { ...always, look: "run", icon: "stop", label: t("components.game.quit"), detail: "", percent: null, disabled: false, ariaLabel: t("components.game.ariaRunning", { name }), run: () => askStop(instance) };
     case "crashed": {
       const label = fix?.startLabel ?? t("components.game.restart");
-      return { phase, look: "idle", icon: "play", label, detail: "", percent: null, disabled: false, ariaLabel: `${label}: ${name}`, run: (target) => (fix?.apply ? void fix.apply().then(() => start(target), () => {}) : start(target)) };
+      return { ...always, look: "idle", icon: "play", label, detail: blocker ? t("components.game.waitsForJob") : "", percent: null, disabled: !!blocker, ariaLabel: `${label}: ${name}` + (blocker ? `, ${blocker}` : ""), run: (target) => (fix?.apply ? void fix.apply().then(() => start(target), () => {}) : start(target)) };
     }
     default: {
-      const detail = hasAccount ? (phase === "missing" ? t("home.installsFirst") : "") : t("components.game.needNameFirst");
-      return { phase, look: "idle", icon: "play", label: t("common.play"), detail, percent: null, disabled: phase === "loading", ariaLabel: t("components.game.ariaPlay", { name }) + (detail && `, ${detail}`), run: start };
+      const detail = blocker ? t("components.game.waitsForJob") : !hasAccount ? t("components.game.needNameFirst") : phase === "missing" ? t("home.installsFirst") : "";
+      const said = blocker ?? detail;
+      return { ...always, look: "idle", icon: "play", label: t("common.play"), detail, percent: null, disabled: phase === "loading" || !!blocker, ariaLabel: t("components.game.ariaPlay", { name }) + (said && `, ${said}`), run: start };
     }
   }
 }

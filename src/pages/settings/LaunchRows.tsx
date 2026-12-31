@@ -53,7 +53,7 @@ function CommandField({ field, label }: { field: "wrapper" | "preLaunch" | "post
     <TextField
       className="settings-command"
       aria-label={label}
-      placeholder={t("settings.none")}
+      placeholder={t("settings.commandPlaceholder")}
       maxLength={MAX_COMMAND_LENGTH}
       value={draft.value}
       onChange={(e) => draft.setValue(e.target.value)}

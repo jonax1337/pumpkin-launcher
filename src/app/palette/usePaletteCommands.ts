@@ -1,6 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
-import { derivePhase, type Phase } from "@/components/play/phase";
+import { derivePhase, useInstanceBlockers, type Phase } from "@/components/play/phase";
 import { useAppUpdate } from "@/hooks/useAppUpdate";
 import { byRecent, instanceStatusQuery, useInstances } from "@/hooks/useInstances";
 import { useReducedMotion } from "@/hooks/useMediaQuery";
@@ -79,6 +79,7 @@ export function usePaletteCommands({ play, addSkin, withTargets }: {
   const navigate = useNavigate();
   const instances = [...(useInstances().data ?? [])].sort(byRecent);
   const phases = useInstancePhases(instances);
+  const blockerOf = useInstanceBlockers();
   const update = useAppUpdate();
   const installingUpdate = useUpdateRun((s) => s.phase !== "idle");
   const motion = useSettings((s) => s.motion);
@@ -88,6 +89,7 @@ export function usePaletteCommands({ play, addSkin, withTargets }: {
 
   const actions: InstanceActions = {
     phaseOf: (instanceId) => phases[instanceId] ?? "loading",
+    blockerOf,
     open: (instance, tab) => navigate(instanceUrl(instance.id, tab)),
     play,
     stop: askStop,

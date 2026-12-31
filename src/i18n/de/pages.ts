@@ -82,6 +82,9 @@ export const pages = {
   "pages.settings.textSizeNormal": "Normal",
   "pages.settings.textSizeLarge": "Groß",
   "pages.settings.textSizeLarger": "Größer",
-  "pages.settings.shortcutsButton": "Kürzel anzeigen",
+  "pages.settings.textSizeNow": "Textgröße: {size}",
+  "pages.settings.textSizeMax": "Textgröße: {size}, das ist die größte",
+  "pages.settings.textSizeMin": "Textgröße: {size}, das ist die kleinste",
+  "pages.settings.shortcutsButton": "Tastaturkürzel anzeigen",
   "pages.settings.aboutSources": "Inhalte und Modpacks kommen von Modrinth, CurseForge, FTB und Technic. Minecraft ist eine Marke von Mojang.",
 } satisfies Dict;

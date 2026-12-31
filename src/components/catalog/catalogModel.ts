@@ -1,7 +1,7 @@
 // Import mit Endung: Dieses Modul lädt auch das plain-node-Prüf-Skript.
 import type { ContentVersion, SearchIndex } from "../../lib/content-types.ts";
 import { modLoadersFor, ownerKey, undoUpdate } from "../../lib/mods.ts";
-import type { Mod } from "../../lib/types.ts";
+import type { Instance, Mod } from "../../lib/types.ts";
 
 const RELEASE = /^\d+(\.\d+)+$/;
 
@@ -62,6 +62,14 @@ export function undoAdd(current: Mod[], before: Mod[], after: Mod[], woken: read
     requiredBy: mod.requiredBy.filter((owner) => !gone.has(owner)),
   }));
 }
+
+/** Die Instanzliste mit dem neuen Stand dieser Instanz; eine neue kommt hinten an. */
+export const withInstance = (list: Instance[], instance: Instance) =>
+  list.some(({ id }) => id === instance.id) ? list.map((one) => (one.id === instance.id ? instance : one)) : [...list, instance];
+
+/** Die Instanz, die aus dem Modpack `pack` neu entstanden ist; `had`: die IDs, die es vorher schon gab. */
+export const newFromPack = (instances: Instance[], pack: string, had: readonly string[]) =>
+  instances.find(({ id, modpack }) => !had.includes(id) && !!modpack && modpack.type !== "file" && String(modpack.projectId) === pack);
 
 const wordsOf = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 /** Nach dem Namen folgen in Dateinamen Versionen und Loader, kein weiteres Namenswort. */

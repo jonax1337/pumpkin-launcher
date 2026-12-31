@@ -9,6 +9,7 @@ import { useCrashFix } from "@/components/crash/useCrashFix";
 import { PlayBlock } from "@/components/play/PlayBlock";
 import { usePlayAction, type PlayAction } from "@/components/play/usePlayAction";
 import { useModUpdates } from "@/hooks/useContent";
+import { prefetchContentAnalysis } from "@/hooks/useContentAnalysis";
 import { byRecent, useInstances } from "@/hooks/useInstances";
 import { useDropPackToImport } from "@/hooks/usePackFiles";
 import { useI18n } from "@/i18n";
@@ -16,7 +17,6 @@ import { Button, ButtonLink, TextButton } from "@/ui";
 import { relativeTime } from "@/lib/format";
 import { instanceUrl, type InstanceOrigin } from "@/lib/routes";
 import { quickPlayTarget, type Instance } from "@/lib/types";
-import { buildAt } from "@/stage/geometry";
 import type { StageSpec } from "@/stage/StageProvider";
 import { chooseInstance, useCurrentInstance } from "@/store/current";
 import { landscapeFor } from "@/store/look";
@@ -33,7 +33,7 @@ function homeStage(instance: Instance, action: PlayAction, fault: StageSpec["fau
   const size = (w: number, h: number) => Math.min(w * 0.56, (h - NAME_ZONE - TOP) * 1.2);
   return {
     model: landscapeFor(instance), x: (w) => w * 0.49, y: (w, h) => TOP + size(w, h) * 0.45, size,
-    build: buildAt(action.percent), fault, onTap: (layer) => layer && open(),
+    build: action.build, fault, onTap: (layer) => layer && open(),
   };
 }
 
@@ -83,20 +83,41 @@ function Facts({ instance }: { instance: Instance }) {
   );
 }
 
-function HomeContent({ instances, current }: { instances: Instance[]; current: Instance }) {
+/** Zuletzt gespielte zuerst; die Reihenfolge steht fest, solange man auf dem Start ist, damit beim Wechseln nichts unter dem Zeiger wegrückt. */
+function useSteadyOrder(instances: Instance[]) {
+  const [places] = useState(() => new Map([...instances].sort(byRecent).map(({ id }, place) => [id, place])));
+  // Was seitdem dazukam, steht vorn.
+  const placeOf = ({ id }: Instance) => places.get(id) ?? -1;
+  return [...instances].sort((a, b) => placeOf(a) - placeOf(b) || byRecent(a, b));
+}
+
+/** So lange bleibt eine Instanz vorn stehen, bevor ihre Inhalte schon gelesen werden: Beim Durchblättern wäre es für jede umsonst. */
+const PREFETCH_AFTER_MS = 400;
+
+/** Wer auf dem Start steht, geht oft in genau diese Instanz. */
+function usePrefetchContent(current: Instance) {
+  useEffect(() => {
+    const timer = setTimeout(() => prefetchContentAnalysis(current), PREFETCH_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [current]);
+}
+
+function HomeContent({ instances: unordered, current }: { instances: Instance[]; current: Instance }) {
   const { t } = useI18n();
   const navigate = useNavigate();
+  const instances = useSteadyOrder(unordered);
   const action = usePlayAction(current);
   const fix = useCrashFix(current);
   const open = () => void navigate(instanceUrl(current.id), { state: FROM_HOME });
   useBrowseKeys(instances, current, open);
+  usePrefetchContent(current);
   return (
     <Screen layout="none" stage={homeStage(current, action, fix?.layer, open)}>
-      <PlayBlock key={current.id} instance={current} action={action} facts={<Facts instance={current} />}>
+      <PlayBlock instance={current} action={action} facts={<Facts key={current.id} instance={current} />}>
         <ResumeButton instance={current} action={action} />
         <ButtonLink icon="layers" to={instanceUrl(current.id)} state={FROM_HOME}>{t("home.manage")}</ButtonLink>
       </PlayBlock>
-      <RecentList instances={instances.filter((instance) => instance.id !== current.id)} />
+      <RecentList instances={instances} current={current} onOpen={open} />
     </Screen>
   );
 }
@@ -116,5 +137,5 @@ export function HomePage() {
       </Screen>
     );
   if (!instances || !current) return <Onboarding />;
-  return <HomeContent instances={[...instances].sort(byRecent)} current={current} />;
+  return <HomeContent instances={instances} current={current} />;
 }

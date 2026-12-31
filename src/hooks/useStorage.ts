@@ -10,12 +10,12 @@ export function useStorageOverview() {
   return useQuery({ queryKey: appKeys.storage, queryFn: api.storageOverview, staleTime: 0, retry: false });
 }
 
-/** „Cache leeren“: löscht, was keine Instanz braucht, und meldet, wie viel frei wurde. */
-export function useClearCache() {
+/** „Cache leeren“: löscht, was keine Instanz braucht; `report` bekommt, wie viel frei wurde. */
+export function useClearCache(report: (message: string) => void) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: api.storageClearCache,
-    onSuccess: (freed) => toast.success(freed > 0 ? t("settings.storage.cleared", { size: formatSize(freed) }) : t("settings.storage.nothingToClear")),
+    onSuccess: (freed) => report(freed > 0 ? t("settings.storage.cleared", { size: formatSize(freed) }) : t("settings.storage.nothingToClear")),
     onSettled: () => qc.invalidateQueries({ queryKey: appKeys.storage }),
   });
 }

@@ -5,12 +5,19 @@
  */
 @font-face { font-family: "Pumpkin Sans"; src: url(./fonts/pumpkin-sans.woff2) format("woff2"); font-weight: 200 900; font-stretch: 75% 125%; font-display: block; }
 
+/* Angemeldet, damit sie als Farben überblenden: Raum, Schrift und Bogen wechseln gemeinsam, alles Abgeleitete folgt ihnen. */
+@property --room { syntax: "<color>"; inherits: true; initial-value: #B9DDF0; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #143A26; }
+@property --sheet { syntax: "<color>"; inherits: true; initial-value: #F0F7FB; }
+
 :root {
   --room: #B9DDF0; --ink: #143A26; --sheet: #F0F7FB;
   --top: 56px; --edge: 48px; --r: 3px;
   --play: #FF8220; --play-hover: #FF9440; --play-side: #B94D02; --play-ink: #2A1200;
   --sheet-w: clamp(620px, 56vw, 980px); --column-w: 300px;
-  --fast: .1s; --slide: .22s cubic-bezier(.2, .8, .2, 1);
+  --fast: .1s;
+  /* Ein Szenenwechsel, dieselbe Dauer und Kurve wie das Modell (SCENE_MS in stage/geometry.ts) */
+  --slide: .32s cubic-bezier(.33, 1, .68, 1);
   /* Schriftstufen; --tz ist die Textgröße aus den Einstellungen (app/useAppearance.ts) */
   --tz: 1;
   --t-s: calc(13px * var(--tz)); --t-m: calc(15px * var(--tz)); --t-l: calc(18px * var(--tz)); --t-xl: calc(24px * var(--tz));
@@ -19,9 +26,13 @@
   --line: color-mix(in oklab, var(--ink) 17%, var(--sheet));
   --tint: color-mix(in oklab, var(--ink) 9%, transparent);
   --tint2: color-mix(in oklab, var(--ink) 17%, transparent);
+  /* Beschriftung am Modell unter dem Zeiger; nachts bleibt sie dunkler als die gewählte. */
+  --layer-hover: color-mix(in oklab, var(--ink) 17%, var(--room));
   --warn: #7A4300; --bad: #A3161C;
 }
-:root[data-theme="night"] { --quiet: color-mix(in oklab, var(--ink) 78%, var(--room)); --warn: #FFC670; --bad: #FFA69C; }
+/* Von Raum zu Raum (app/room.ts). Tag und Nacht wechseln in einem Bild: Dazwischen wären Schrift und Grund gleich hell. */
+:root[data-blend] { transition: --room var(--slide), --ink var(--slide), --sheet var(--slide); }
+:root[data-theme="night"] { --layer-hover: color-mix(in oklab, var(--ink) 12%, var(--room)); --quiet: color-mix(in oklab, var(--ink) 80%, var(--room)); --warn: #FFC670; --bad: #FFA69C; }
 
 /* ---------- Grundlagen ---------- */
 *, *::before, *::after { box-sizing: border-box; }
@@ -30,8 +41,6 @@ html, body, #root { height: 100%; }
 html { color-scheme: light; }
 :root[data-theme="night"] { color-scheme: dark; }
 body { margin: 0; overflow: hidden; background: var(--room); color: var(--ink); font: 450 var(--t-m)/1.35 "Pumpkin Sans", sans-serif; font-stretch: 100%; letter-spacing: .004em; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; }
-/* Erst nach dem ersten Bild: Die erste Farbe steht sofort. */
-body[data-ready] { transition: background-color .4s; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
 button, input, select, textarea { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; }
@@ -43,6 +52,8 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 input::placeholder, textarea::placeholder { color: var(--quiet); opacity: 1; }
 :focus { outline: 0; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* Gibt ein Menü oder Dialog nach einem Mausklick den Fokus zurück, bliebe sonst ein Rahmen stehen; die nächste Taste zeigt ihn (app/inputMode.ts). */
+:root[data-input="pointer"] :focus-visible:not(input, textarea) { outline-color: transparent; }
 ::selection { background: var(--ink); color: var(--room); }
 ::-webkit-scrollbar { width: 12px; height: 12px; }
 ::-webkit-scrollbar-thumb { background: var(--tint2); border: 3px solid transparent; background-clip: content-box; }
@@ -54,31 +65,33 @@ input::placeholder, textarea::placeholder { color: var(--quiet); opacity: 1; }
 .code { font: 500 var(--t-s)/1.4 "Cascadia Mono", Consolas, ui-monospace, monospace; }
 
 /* ---------- Knöpfe ---------- */
-.btn { height: 40px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; border-radius: var(--r); background: var(--tint); font-weight: 650; white-space: nowrap; transition: background-color var(--fast); }
-.btn:hover:not(:disabled) { background: var(--tint2); }
-.btn:disabled { opacity: .5; }
+.btn { height: 40px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex: none; border-radius: var(--r); background: var(--tint); font-weight: 650; white-space: nowrap; }
+/* Weich nur unter dem Zeiger: Sonst hinge jede Fläche ihrem Raum hinterher, wenn er die Farbe wechselt. */
+.btn:hover:not(:disabled, [data-locked]) { background: var(--tint2); transition: background-color var(--fast); }
+.btn:is(:disabled, [data-locked]) { opacity: .5; }
 .btn.strong { background: var(--ink); color: var(--room); }
-.btn.strong:hover:not(:disabled) { background: color-mix(in oklab, var(--ink) 86%, var(--room)); }
+.btn.strong:hover:not(:disabled, [data-locked]) { background: color-mix(in oklab, var(--ink) 86%, var(--room)); }
 .btn.bare { background: none; }
-.btn.bare:hover:not(:disabled) { background: var(--tint); }
+.btn.bare:hover:not(:disabled, [data-locked]) { background: var(--tint); }
 .btn.square { width: 40px; padding: 0; }
 .btn.bad { color: var(--bad); }
 .btn.strong.bad { background: var(--bad); color: var(--room); }
-.btn.strong.bad:hover:not(:disabled) { background: color-mix(in oklab, var(--bad) 86%, var(--room)); }
+.btn.strong.bad:hover:not(:disabled, [data-locked]) { background: color-mix(in oklab, var(--bad) 86%, var(--room)); }
 .btn small { display: block; font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
 .link { font-weight: 650; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .link:hover { text-decoration-thickness: 4px; }
 .slim { height: 32px; display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-s); font-weight: 600; color: var(--quiet); }
-.slim:hover:not(:disabled) { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.slim:disabled { opacity: .5; }
+.slim:hover:not(:disabled, [data-locked]) { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.slim:is(:disabled, [data-locked]) { opacity: .5; }
 /* Zeilenaktion „Aktualisieren“ mit Version */
 .up { height: 32px; padding: 0 10px 0 7px; display: inline-flex; align-items: center; gap: 4px; flex: none; border-radius: var(--r); font-weight: 650; font-size: var(--t-s); }
-.up:hover:not(:disabled) { background: var(--tint2); }
-.up:disabled { opacity: .5; }
+.up:hover:not(:disabled, [data-locked]) { background: var(--tint2); }
+.up:is(:disabled, [data-locked]) { opacity: .5; }
 .pick { height: 40px; padding: 0 8px 0 12px; display: inline-flex; align-items: center; gap: 6px; flex: none; border-radius: var(--r); background: var(--tint); font-weight: 600; white-space: nowrap; }
-.pick:hover:not(:disabled), .pick[aria-expanded="true"] { background: var(--tint2); }
-.pick:disabled { opacity: .5; }
+.pick:hover:not(:disabled, [data-locked]), .pick[aria-expanded="true"] { background: var(--tint2); }
+.pick:is(:disabled, [data-locked]) { opacity: .5; }
 .pick > span { color: var(--quiet); font-weight: 500; }
+.pick:is(:hover, [aria-expanded="true"]):not(:disabled, [data-locked]) > span { color: var(--ink); }
 
 /* ---------- Eingaben ---------- */
 .field { min-height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: var(--r); background: var(--tint); font-weight: 500; }
@@ -91,12 +104,14 @@ input::placeholder, textarea::placeholder { color: var(--quiet); opacity: 1; }
 .field input::-webkit-search-cancel-button { display: none; }
 .label { display: block; margin-bottom: 6px; font-weight: 650; }
 .error { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--t-s); font-weight: 600; color: var(--bad); }
-.switch { width: 40px; height: 22px; border-radius: var(--r); box-shadow: inset 0 0 0 2px var(--quiet); position: relative; flex: none; }
+/* An ist die gefüllte Fläche, aus nur ein Umriss: Das Lautere ist das, was gilt. */
+.switch { width: 40px; height: 22px; border-radius: var(--r); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--ink) 62%, var(--sheet)); position: relative; flex: none; }
+.switch:hover { transition: background-color var(--fast); }
 .switch::before { content: ""; position: absolute; inset: -9px -6px; }
-.switch::after { content: ""; position: absolute; left: 5px; top: 5px; width: 12px; height: 12px; border-radius: 1px; background: var(--quiet); transition: left var(--fast); }
-.switch[aria-checked="true"] { background: color-mix(in oklab, var(--ink) 20%, var(--sheet)); box-shadow: none; }
-.switch[aria-checked="true"]::after { left: 22px; top: 4px; width: 14px; height: 14px; background: var(--ink); }
-.switch:disabled { opacity: .45; }
+.switch::after { content: ""; position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; border-radius: 1px; background: color-mix(in oklab, var(--ink) 62%, var(--sheet)); transition: left var(--fast); }
+.switch[aria-checked="true"] { background: var(--ink); box-shadow: none; }
+.switch[aria-checked="true"]::after { left: 22px; background: var(--sheet); }
+.switch:is(:disabled, [data-locked]) { opacity: .45; }
 .check { width: 20px; height: 20px; border-radius: 2px; box-shadow: inset 0 0 0 2px var(--quiet); display: grid; place-items: center; flex: none; color: transparent; }
 :is(.check[aria-checked="true"], [aria-checked="true"]:not([role="radio"]) > .check) { background: var(--ink); box-shadow: none; color: var(--sheet); }
 .check[aria-checked="mixed"] { background: var(--ink); box-shadow: none; color: var(--sheet); }
@@ -104,10 +119,12 @@ input::placeholder, textarea::placeholder { color: var(--quiet); opacity: 1; }
 [role="radio"] > .check { box-shadow: none; order: 9; }
 [role="radio"][aria-checked="true"] > .check { color: var(--ink); }
 .choice { margin: 0 -12px; padding: 0 12px; width: calc(100% + 24px); border-radius: var(--r); }
-.choice.row { border-bottom: 0; box-shadow: inset 0 -1px var(--line); }
-.choice:hover:not(:disabled) { background: var(--tint); }
+/* Die Linie endet mit der Spalte, nur die Fläche beim Zeigen reicht darüber hinaus. */
+.choice.row { border-bottom: 0; }
+.choice.row::after { content: ""; position: absolute; inset: auto 12px 0; height: 1px; background: var(--line); }
+.choice:hover:not(:disabled, [data-locked]) { background: var(--tint); }
 .choice[aria-checked="true"] { background: color-mix(in oklab, var(--ink) 12%, transparent); }
-.choice:disabled { opacity: .55; }
+.choice:is(:disabled, [data-locked]) { opacity: .55; }
 .seg { display: inline-flex; gap: 2px; padding: 3px; flex: none; border-radius: var(--r); background: var(--tint); }
 .seg button { height: 34px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border-radius: 2px; font-weight: 600; white-space: nowrap; }
 .seg button:hover:not(:disabled, [aria-checked="true"]) { background: var(--tint); }
@@ -122,8 +139,14 @@ input[type="range"]:disabled { opacity: .5; cursor: default; }
 
 /* ---------- Bogen: die einzige Fläche eines Bildschirms ---------- */
 .sheet { position: absolute; right: 0; top: 0; bottom: 0; width: var(--sheet-w); display: flex; flex-direction: column; min-height: 0; background: var(--sheet); container: sheet / inline-size; }
-.sheet[data-enter] { animation: sheet-in var(--slide); }
-@keyframes sheet-in { from { transform: translateX(60px); opacity: 0; } }
+/* Die Schatten füllen rechts nach, wenn ein breiter Bogen einem schmalen Platz macht. */
+.sheet[data-enter] { animation: sheet-in var(--slide); box-shadow: var(--sheet-w) 0 0 var(--sheet), calc(2 * var(--sheet-w)) 0 0 var(--sheet); }
+@keyframes sheet-in { from { transform: translateX(var(--from)); } }
+/* Der Bogen der vorigen Seite, liegt über der neuen, bis er draußen ist (LeavingSheet in Sheet.tsx) */
+.leaving { position: absolute; inset: 0; overflow: hidden; pointer-events: none !important; }
+.sheet[data-leave] { animation: sheet-out var(--slide) forwards; }
+.sheet[data-leave] * { animation: none !important; transition: none !important; }
+@keyframes sheet-out { from { transform: translateX(var(--from)); } to { transform: translateX(100%); } }
 .tabs { height: 60px; padding: 0 32px; display: flex; gap: calc(26px - (var(--tz) - 1) * 60px); flex: none; border-bottom: 1px solid var(--line); }
 .tabs button { position: relative; font-weight: 600; color: var(--quiet); white-space: nowrap; }
 .tabs button:hover { color: var(--ink); }
@@ -131,7 +154,8 @@ input[type="range"]:disabled { opacity: .5; cursor: default; }
 .tabs [aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--ink); }
 .head { padding: 16px 32px 12px; display: flex; align-items: center; gap: 8px; flex: none; }
 .head .field { flex: 1; min-width: 120px; }
-.scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 20px 32px 32px; scrollbar-gutter: stable; }
+/* Der Rand beim Rollen lässt dem Fokusring einer Zeile Platz. */
+.scroll { flex: 1; min-height: 0; overflow: auto; padding: 0 20px 32px 32px; scroll-padding-block: 8px; scrollbar-gutter: stable; }
 .foot { padding: 12px 32px; display: flex; align-items: center; gap: 12px; flex: none; border-top: 1px solid var(--line); }
 .note { padding: 12px 32px; display: flex; align-items: center; gap: 12px; flex: none; border-bottom: 1px solid var(--line); }
 .note p { flex: 1; min-width: 0; }
@@ -155,6 +179,8 @@ h2 { font-size: var(--t-l); font-weight: 750; letter-spacing: -.01em; }
 .row[data-off] .ico { filter: grayscale(1); opacity: .6; }
 .row .more { opacity: 0; }
 :is(.row:hover, .row:focus-within) .more, .more[aria-expanded="true"] { opacity: 1; }
+/* Nach einem Klick rückt der Fokus manchmal auf eine Nachbarzeile, auf die niemand zeigt. */
+:root[data-input="pointer"] .row:not(:hover) .more:not([aria-expanded="true"]) { opacity: 0; }
 .dense .row { min-height: 44px; }
 .opt { min-height: 64px; padding: 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--line); }
 .opt b { font-weight: 650; }
@@ -188,6 +214,8 @@ h2 { font-size: var(--t-l); font-weight: 750; letter-spacing: -.01em; }
 .menu { z-index: 70; min-width: 216px; max-width: 340px; max-height: min(640px, var(--radix-popper-available-height, 70vh)); overflow: auto; padding: 6px; border-radius: var(--r); background: var(--sheet); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 14px 34px #0000002e; }
 .menu-item { min-height: 38px; padding: 0 10px; display: flex; align-items: center; gap: 11px; border-radius: 2px; font-weight: 550; cursor: pointer; }
 .menu-item[data-highlighted], .menu-item[data-state="open"] { background: var(--tint); outline: 0; }
+/* Mit der Tastatur trägt die Stelle, an der man steht, einen kräftigen Rand (app/inputMode.ts). */
+:root:not([data-input="pointer"]) .menu-item[data-highlighted] { box-shadow: inset 3px 0 0 var(--ink); }
 .menu-item[data-disabled] { color: var(--quiet); opacity: .75; cursor: default; }
 .menu-item[data-tone="bad"]:not([data-disabled]) { color: var(--bad); }
 .menu-item .end { margin-left: auto; padding-left: 14px; color: var(--quiet); font-size: var(--t-s); white-space: nowrap; }
@@ -228,7 +256,7 @@ h2 { font-size: var(--t-l); font-weight: 750; letter-spacing: -.01em; }
 .prose :is(th, td) { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); text-align: left; }
 
 /* ---------- Bewegung aus und Kontrastmodus ---------- */
-:root[data-motion="off"] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+:root[data-motion="off"], :root[data-motion="off"] :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) {
   :is(.sheet, .menu, .dialog, .toast, .tip, .btn, .pick, .field, .seg, .switch, .check) { border: 1px solid CanvasText; }

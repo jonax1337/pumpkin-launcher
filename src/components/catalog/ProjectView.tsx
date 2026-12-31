@@ -18,7 +18,8 @@ import { useAddState } from "./addState";
 import { mcSpan } from "./catalogModel";
 import { versionFits } from "./fit";
 import { IRIS_PROJECT_ID, irisSupported } from "./iris";
-import { categoryList, listed, loaderText, projectPage, sideText, typeLabel } from "./labels";
+import { categoryList, listed, loaderText, projectPage, sideText } from "./labels";
+import { LoadError } from "./LoadError";
 import { ProjectImage } from "./ProjectImage";
 import { ProjectShots } from "./ProjectShots";
 import { misfitReason } from "./reasons";
@@ -59,33 +60,38 @@ function Facts({ project, source, versions, author }: Shown & { author?: string 
       {category && (SOURCES[source].categories
         ? <button type="button" title={t("pages.discover.filterByCategory", { name: category.name })} onClick={() => change({ project: null, category: category.slug })}>{category.name}</button>
         : <span>{category.name}</span>)}
-      {page ? <button type="button" title={t("discover.openPage", { source: SOURCES[source].label })} onClick={() => openPage(page)}>{SOURCES[source].label}</button> : <span>{SOURCES[source].label}</span>}
+      {page ? (
+        // Das Zeichen sagt, dass der Klick aus dem Launcher herausführt; die Kategorie daneben filtert darin.
+        <button type="button" className="project-web" title={t("discover.openPage", { source: SOURCES[source].label })} onClick={() => openPage(page)}>
+          {SOURCES[source].label}<Icon name="link" size={16} />
+        </button>
+      ) : <span>{SOURCES[source].label}</span>}
     </div>
   );
 }
 
-/** Die eine Aktion, oder warum es mit diesem Ziel keine gibt. */
-function ProjectAction({ project, source, versions, checking, fits }: Shown & { checking: boolean; fits: Target[] }) {
+type ActionProps = Shown & { checking: boolean; fits: Target[] };
+
+/** Die eine Aktion in der Leiste; passt das Projekt nicht, der Weg zu einer anderen Instanz. */
+function ProjectAction({ project, source, checking, fits }: ActionProps) {
   const { t } = useI18n();
-  const { type, targets, chooseTarget } = useCatalog();
+  const { targets, chooseTarget } = useCatalog();
   const state = useAddState(project, source, fits);
-  if (targets.length && checking) return <div className="project-do"><Skel className="h-10 w-[148px]" /></div>;
-  if (state.kind === "misfit" && versions) {
-    const [{ instance, world }] = targets;
-    const reason = (world === null && type === "datapack" ? t("discover.reason.noWorld") : misfitReason(versions, instance, type)) ?? "";
-    return (
-      <div className="project-do">
-        <Flag tone="warn" icon="warn">{t("discover.project.misfit", { name: instance.name, reason })}</Flag>
-        <Button onClick={chooseTarget}>{t("discover.aim.other")}</Button>
-      </div>
-    );
-  }
-  return (
-    <div className="project-do">
-      <AddSlot project={project} source={source} fits={fits} strong />
-      {state.kind === "made" && <MakeButton project={project} source={source} label={t("discover.add.again")} />}
-    </div>
-  );
+  if (targets.length && checking) return <Skel className="h-10 w-[148px] flex-none" />;
+  if (state.kind === "misfit") return <Button onClick={chooseTarget}>{t("discover.aim.other")}</Button>;
+  return <AddSlot project={project} source={source} fits={fits} strong />;
+}
+
+/** Unter der Leiste: warum es mit diesem Ziel keine Aktion gibt, oder der Weg zu einer weiteren Instanz. */
+function ProjectNote({ project, source, versions, checking, fits }: ActionProps) {
+  const { t } = useI18n();
+  const { type, targets } = useCatalog();
+  const state = useAddState(project, source, fits);
+  if (state.kind === "made") return <div className="project-do"><MakeButton project={project} source={source} label={t("discover.add.again")} /></div>;
+  if (state.kind !== "misfit" || !versions || (targets.length && checking)) return null;
+  const [{ instance, world }] = targets;
+  const reason = (world === null && type === "datapack" ? t("discover.reason.noWorld") : misfitReason(versions, instance, type)) ?? "";
+  return <div className="project-do"><Flag tone="warn" icon="warn">{t("discover.project.misfit", { name: instance.name, reason })}</Flag></div>;
 }
 
 /** Was die Version braucht, die der Launcher nähme, mit Wegen dorthin. */
@@ -134,7 +140,8 @@ function VersionAction({ version, project, source, fits, picked }: { version: Co
   const state = useAddState(project, source, fits);
   if (type === "modpack") {
     if (!isPackVersionSupported(version)) return <Flag tone="warn" icon="warn">{t("discover.project.unsupported")}</Flag>;
-    return version.id === picked?.id && state.kind === "make" ? null : <MakeButton project={project} source={source} versionId={version.id} label={t("discover.project.takePack")} />;
+    // Die Version, die der große Knopf nimmt, braucht auch während des Anlegens keinen zweiten.
+    return version.id === picked?.id && state.kind !== "made" ? null : <MakeButton project={project} source={source} versionId={version.id} label={t("discover.project.takePack")} />;
   }
   const here = fits.filter(({ instance }) => versionFits(version, instance, type));
   if (state.kind === "add" && !state.locked) {
@@ -203,15 +210,15 @@ function ProjectGhost() {
   const { t } = useI18n();
   return (
     <div aria-busy="true" aria-label={t("components.common.loadingAria")}>
-      <div className="flex items-center gap-[18px]"><Skel className="size-[88px]" /><div className="grid gap-2.5"><Skel className="h-6 w-56" /><Skel className="h-4 w-72" /></div></div>
-      <Skel className="mt-[18px] h-10 w-[148px]" />
+      <Skel className="mt-[18px] h-4 w-72" />
       <Skel className="mt-6 h-64 w-full" />
     </div>
   );
 }
 
 /**
- * Ein Projekt neben der Liste; in schmalen Fenstern statt ihrer, mit einem Weg zurück. `hit` liefert den Autor, den nur die Suche kennt.
+ * Ein Projekt neben der Liste; in schmalen Fenstern statt ihrer, mit einem Weg zurück. Zurück, Bild, Name und Aktion bleiben beim
+ * Lesen oben stehen. `hit` liefert den Autor, den nur die Suche kennt.
  * `focusTitle`: Der Fokus folgt in das Projekt, außer beim Blättern mit den Pfeiltasten.
  */
 export function ProjectView({ id, source, hit, focusTitle, onClose }: { id: string; source: Source; hit: CatalogHit | null; focusTitle: boolean; onClose: () => void }) {
@@ -228,25 +235,35 @@ export function ProjectView({ id, source, hit, focusTitle, onClose }: { id: stri
   }, [focusTitle, loaded]);
   // Ohne Versionen (Quelle gestört) entscheidet erst der Versuch, was passt.
   const fits = targets.filter((target) => (versions.data ? takes(target, type, versions.data) : accepts(target.instance, type)));
+  const action = data && { project: data, source, versions: versions.data, checking: versions.isPending, fits };
   return (
     <article className="scroll project" aria-label={data?.title ?? hit?.title}>
-      <Button look="bare" icon="back" className="project-back" data-back="" onClick={onClose}>{typeLabel(type)}</Button>
+      <div className="project-bar">
+        <IconButton icon="back" label={t("common.back")} className="project-back" data-back="" onClick={onClose} />
+        {action ? (
+          <>
+            <ProjectImage url={action.project.icon_url} type={type} size={28} />
+            <h1 ref={title} className="main" tabIndex={-1}>{action.project.title}</h1>
+            <ProjectAction {...action} />
+          </>
+        ) : project.isPending ? (
+          <>
+            <Skel className="size-12 flex-none" />
+            <span className="main"><Skel className="h-6 w-48 max-w-full" /></span>
+            <Skel className="h-10 w-[148px] flex-none" />
+          </>
+        ) : <span className="main" />}
+        <IconButton icon="close" label={t("common.close")} className="project-shut" data-back="" onClick={onClose} />
+      </div>
       {project.isPending && <ProjectGhost />}
-      {project.error && <ErrorBox title={t("components.detail.projectLoadFailed")} error={project.error} onRetry={() => void project.refetch()} />}
-      {data && (
+      {project.error && <LoadError title={t("components.detail.projectLoadFailed")} error={project.error} onRetry={() => void project.refetch()} />}
+      {action && (
         <>
-          <header>
-            <ProjectImage url={data.icon_url} type={type} size={44} />
-            <div className="main">
-              <h1 ref={title} tabIndex={-1}>{data.title}</h1>
-              <Facts project={data} source={source} versions={versions.data} author={hit?.author} />
-            </div>
-          </header>
-          <ProjectAction project={data} source={source} versions={versions.data} checking={versions.isPending} fits={fits} />
-          <ProjectBody project={data} source={source} versions={versions.data} error={versions.error} onRetry={() => void versions.refetch()} fits={fits} />
+          <Facts project={action.project} source={source} versions={versions.data} author={hit?.author} />
+          <ProjectNote {...action} />
+          <ProjectBody project={action.project} source={source} versions={versions.data} error={versions.error} onRetry={() => void versions.refetch()} fits={fits} />
         </>
       )}
-      <IconButton icon="close" label={t("common.close")} className="project-shut" data-back="" onClick={onClose} />
     </article>
   );
 }

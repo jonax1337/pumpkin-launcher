@@ -3,7 +3,7 @@ import type { Dict } from "../types.ts";
 /** Start, Spielen und Rahmen der Instanz. */
 export const home = {
   // Start
-  "home.others": "Other instances",
+  "home.others": "Recently played instances",
   "home.manage": "Manage",
   "home.resumeWorld": "Continue in {name}",
   "home.resumeServer": "Join {name}",

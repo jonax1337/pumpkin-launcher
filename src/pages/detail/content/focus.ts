@@ -15,10 +15,10 @@ export function focusSoon(find: () => HTMLElement | null | undefined) {
   setTimeout(attempt, 0);
 }
 
-/** Die Zeile verschwindet gleich: Der Fokus geht zur nächsten, die bleibt, sonst zur vorigen. */
-export function focusAfterRemoving(modId: string) {
+/** Zeilen verschwinden gleich: Der Fokus geht zur nächsten nach der ersten von ihnen, die bleibt, sonst zur vorigen. */
+export function focusAfterRemoving(modIds: string[]) {
   const rows = [...document.querySelectorAll<HTMLElement>(".content-row")];
-  const at = rows.findIndex((row) => row.dataset.mod === modId);
+  const at = rows.findIndex((row) => modIds.includes(row.dataset.mod ?? ""));
   const others = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0)).reverse()];
   focusSoon(() => (rows[at]?.isConnected ? null : others.find((row) => row.isConnected)?.querySelector<HTMLElement>("[role=checkbox], .more")));
 }

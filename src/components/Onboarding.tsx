@@ -10,9 +10,12 @@ import { useVersions } from "@/hooks/useInstances";
 import { useOnline } from "@/hooks/useOnline";
 import { useStarterInstance } from "@/hooks/useStarterInstance";
 import { useI18n } from "@/i18n";
+import { pickPackFiles } from "@/pages/newInstance/FileWay";
 import { Button, ChoiceGroup, Icon, TextButton, type IconName } from "@/ui";
+import { api } from "@/lib/api";
 import { JAVA_EDITION_URL, openPage } from "@/lib/links";
-import { discoverUrl, newInstanceUrl } from "@/lib/routes";
+import { discoverUrl, newInstanceUrl, type InstanceOrigin, type NewInstanceStart } from "@/lib/routes";
+import { toastError } from "@/lib/toast";
 import { FOREIGN_LAUNCHER_LABELS } from "@/lib/types";
 import type { Landscape } from "@/stage/landscapes";
 import type { StageSpec } from "@/stage/StageProvider";
@@ -87,6 +90,14 @@ function useBeginnings(latestRelease: string | undefined, starter: ReturnType<ty
   const { t } = useI18n();
   const navigate = useNavigate();
   const launcher = useLauncherBeginning();
+  // „Zurück“ (und Escape) auf „Neue Instanz“ führt wieder zur Frage.
+  const bringOver = (start: NewInstanceStart) => void navigate(newInstanceUrl(start), { state: { from: "home" } satisfies InstanceOrigin });
+  // Der erste Klick öffnet schon den Dialog; ohne Auswahl bleibt man bei der Frage.
+  async function takeFile() {
+    if (!api.capabilities.pickPaths) return bringOver({ type: "file", path: "" });
+    const [path] = await pickPackFiles();
+    if (path) bringOver({ type: "file", path });
+  }
   return [
     { id: "faster", landscape: "village", name: t("components.onboarding.start.faster.title"), text: t("welcome.faster.text"), facts: t("welcome.faster.facts"), create: starter.faster },
     { id: "vanilla", landscape: "snow", name: t("welcome.vanilla.title"), text: t("welcome.vanilla.text"), facts: latestRelease ? `Minecraft ${latestRelease}` : "Minecraft", create: starter.vanilla },
@@ -96,11 +107,14 @@ function useBeginnings(latestRelease: string | undefined, starter: ReturnType<ty
     },
     {
       id: "file", landscape: "factory", name: t("welcome.file.title"), text: t("welcome.file.text"), facts: t("welcome.file.facts"),
-      action: t("welcome.file.action"), icon: "file", open: () => void navigate(newInstanceUrl({ type: "file", path: "" })),
+      action: t("welcome.file.action"), icon: "file", open: () => void takeFile().catch(toastError),
     },
-    { id: "launcher", landscape: "islands", ...launcher, action: t("welcome.launcher.action"), icon: "import", open: () => void navigate(newInstanceUrl({ type: "import" })) },
+    { id: "launcher", landscape: "islands", ...launcher, action: t("welcome.launcher.action"), icon: "import", open: () => bringOver({ type: "import" }) },
   ];
 }
+
+/** Zuletzt gewählter Anfang: Wer aus „Neue Instanz“ oder „Entdecken“ zurückkommt, findet ihn wieder. */
+let lastChoice = "";
 
 function Beginnings({ account }: { account: ActiveAccount }) {
   const { t } = useI18n();
@@ -110,8 +124,11 @@ function Beginnings({ account }: { account: ActiveAccount }) {
   const latestRelease = versions.data?.find((version) => version.type === "release")?.id;
   const beginnings = useBeginnings(latestRelease, starter);
   const [params, setParams] = useSearchParams();
-  const chosen = beginnings.find((beginning) => beginning.id === params.get("start")) ?? beginnings[0];
-  const choose = (id: string) => setParams({ start: id }, { replace: true });
+  const chosen = beginnings.find((beginning) => beginning.id === (params.get("start") ?? lastChoice)) ?? beginnings[0];
+  const choose = (id: string) => {
+    lastChoice = id;
+    setParams({ start: id }, { replace: true });
+  };
   const who = useRef<HTMLElement>(null);
 
   useStepKeys(STEP_KEYS, (by) => {

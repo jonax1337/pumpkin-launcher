@@ -3,6 +3,10 @@ import { useNavigate, type NavigateFunction } from "react-router";
 import { showShortcuts } from "@/components/ShortcutsDialog";
 import { clickUndo } from "@/ui";
 import { platform } from "@/lib/platform";
+import { toast } from "sonner";
+import { t } from "@/i18n";
+import { TEXT_SIZES, textSizeForKey, textSizeNotice } from "@/pages/settings/areas";
+import { useSettings } from "@/store/settings";
 import { newInstanceUrl, settingsUrl, type InstanceOrigin } from "@/lib/routes";
 import { dialogOpen } from "./dialogOpen";
 import { TABS } from "./mainTabs";
@@ -22,10 +26,28 @@ function typing(el: Element | null) {
 /** Fokus in einem geöffneten Menü oder einer Auswahlliste: dort gehören Buchstaben der Tippsuche. */
 const inPopup = (el: Element | null) => !!el?.closest("[role=menu], [role=listbox]");
 
-/** Befehlstaste allein (ohne Alt/Umschalt): unter macOS Cmd, sonst Strg; die jeweils andere stört. */
-function commandOnly(e: KeyboardEvent) {
+/** Befehlstaste ohne Alt: unter macOS Cmd, sonst Strg; die jeweils andere stört. Umschalt braucht "+" je nach Tastaturbelegung. */
+function commandKey(e: KeyboardEvent) {
   const [command, other] = platform === "macos" ? [e.metaKey, e.ctrlKey] : [e.ctrlKey, e.metaKey];
-  return command && !other && !e.altKey && !e.shiftKey;
+  return command && !other && !e.altKey;
+}
+
+/** Befehlstaste allein (auch ohne Umschalt). */
+const commandOnly = (e: KeyboardEvent) => commandKey(e) && !e.shiftKey;
+
+/** Strg+Plus, -Minus und -0 stellen die Textgröße (der Zoom des Fensters ist aus, das Layout trägt ihn nicht). */
+function runTextSize(e: KeyboardEvent) {
+  if (!commandKey(e)) return false;
+  const { textSize, set } = useSettings.getState();
+  // Ohne Num-Taste meldet die 0 des Ziffernblocks "Insert".
+  const key = e.code === "Numpad0" ? "0" : e.key;
+  const next = textSizeForKey(textSize, key);
+  if (!next) return false;
+  set({ textSize: next });
+  // Eine Meldung, die mitläuft, kein Stapel.
+  const size = t(TEXT_SIZES.find(({ value }) => value === next)!.label);
+  toast(t(textSizeNotice(textSize, next, key), { size }), { id: "text-size" });
+  return true;
 }
 
 /** Keine Befehlstaste und kein Alt: Umschalt bleibt erlaubt, "?" und "/" brauchen sie je nach Tastaturbelegung. */
@@ -51,12 +73,12 @@ function clickMainPlay() {
   return !!button;
 }
 
-/** Eine Ebene zurück: „Zurück“ der Seite, sonst der letzte Schritt, ganz am Anfang der Start. */
+/** Eine Ebene zurück: „Zurück“ der Seite, von einem Hauptbereich auf den Start, sonst (Einstellungen, Neuigkeiten) dorthin, wo man herkam. */
 function goBack(pathname: string, navigate: NavigateFunction) {
   if (pathname === "/") return false;
   const link = visibleInPage<HTMLElement>("[data-back]");
   if (link) link.click();
-  else if ((window.history.state as { idx?: number } | null)?.idx) navigate(-1);
+  else if (!TABS.some(({ to }) => to === pathname) && (window.history.state as { idx?: number } | null)?.idx) navigate(-1);
   else navigate("/");
   return true;
 }
@@ -107,15 +129,19 @@ function runPlainKey(key: string, navigate: NavigateFunction) {
 /**
  * Strg+1…n wechselt den Bereich, Strg+K öffnet die Befehlspalette, Strg+, die Einstellungen, Strg+N „Neue Instanz“,
  * Strg+Enter „Spielen“, Strg+F und "/" fokussieren die Suche der Seite, "?" zeigt die Übersicht, Strg+Z nimmt zurück,
- * was eine Meldung noch anbietet, Escape geht zurück (macOS: Cmd statt Strg).
- * Bei offenem Dialog nichts (sonst gingen Eingaben verloren, und die Palette öffnet sich nie über einem anderen Dialog);
+ * was eine Meldung noch anbietet, Escape geht zurück (macOS: Cmd statt Strg). Strg+Plus, -Minus und -0 stellen die Textgröße,
+ * immer und überall.
+ * Sonst gilt bei offenem Dialog nichts (sonst gingen Eingaben verloren, und die Palette öffnet sich nie über einem anderen Dialog);
  * Einzeltasten nur außerhalb von Textfeldern und Menüs, Befehle in Textfeldern nur Strg+Zahl, Strg+F und Strg+K.
  */
 export function useShortcuts() {
   const navigate = useNavigate();
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.defaultPrevented || dialogOpen()) return;
+      if (e.defaultPrevented) return;
+      // Die Textgröße geht überall, wie vorher der Zoom: auch im Feld und im Dialog, dabei geht nichts verloren.
+      if (runTextSize(e)) return e.preventDefault();
+      if (dialogOpen()) return;
       const focused = document.activeElement;
       const handled = commandOnly(e)
         ? runCommand(e.key, navigate, typing(focused))

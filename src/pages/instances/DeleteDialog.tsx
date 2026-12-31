@@ -1,7 +1,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { DeleteInstanceText } from "@/components/DeleteInstanceText";
-import { derivePhase, isBusy } from "@/components/play/phase";
+import { derivePhase, isBusy, useInstanceBlockers } from "@/components/play/phase";
 import { instanceStatusQuery } from "@/hooks/useInstances";
 import { currentLanguage, useI18n } from "@/i18n";
 import { ConfirmDialog, Dialog, DialogClose } from "@/ui";
@@ -11,12 +11,14 @@ import { useDeleteMany } from "./useBulkActions";
 
 const NAMED = 3;
 
-/** Die unter den gewählten, die gerade installieren, starten oder laufen: Die lassen sich nicht löschen. */
+/** Die unter den gewählten, an denen gerade etwas arbeitet oder die laufen: Die lassen sich nicht löschen. */
 function useBusy(targets: Instance[]): Instance[] {
   const statuses = useQueries({ queries: targets.map((instance) => instanceStatusQuery(instance.id)) });
   const installs = useGame((s) => s.installs);
   const launching = useGame((s) => s.launching);
-  return targets.filter(({ id }, index) => isBusy(derivePhase({ preparing: !!installs[id], launching: !!launching[id], crashed: false, status: statuses[index] })));
+  const blockerOf = useInstanceBlockers();
+  return targets.filter(({ id }, index) =>
+    !!blockerOf(id) || isBusy(derivePhase({ preparing: !!installs[id], launching: !!launching[id], crashed: false, status: statuses[index] })));
 }
 
 /** Rückfrage vor dem Löschen der Auswahl; läuft eine davon, sagt der Dialog stattdessen, warum es noch nicht geht. */

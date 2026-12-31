@@ -23,30 +23,39 @@ export interface StageSpec extends StageView {
   extra?: { left?: StageView; right?: StageView };
   /** Klick auf die Bühne: die getroffene Schicht oder `null` daneben. */
   onTap?: (layer: Layer | null) => void;
-  /** Nach jedem Bild: die rechten Ecken der Schichten. Setzt Stile direkt am Element, nicht über React-Zustand. */
-  onFrame?: (edges: LayerEdges) => void;
+  /** Der Zeiger liegt auf einer anderen Schicht, `null` daneben. */
+  onHover?: (layer: Layer | null) => void;
+  /**
+   * Nach jedem Bild: die rechten Ecken der Schichten, wo das Modell zur Ruhe kommt, ob es schon dort steht (`settled`) und wie viele Schichten liegen.
+   * Setzt Stile direkt am Element, nicht über React-Zustand.
+   */
+  onFrame?: (edges: LayerEdges, settled: boolean, built: number) => void;
 }
 
 export const length = (value: Length) => (typeof value === "function" ? value(innerWidth, innerHeight) : value);
 const poseOf = ({ x, y, size, turn }: StageView): StagePose => ({ x: length(x), y: length(y), size: length(size), turn });
 
+/** So lange nach dem Klick darf die Seite mit dem Modell noch auf sich warten lassen. */
+const DEPARTURE_MS = 600;
+
 /** Vermittelt zwischen den Seiten, die sagen, was zu sehen ist, und der einen Bühne. */
 class Director {
+  /** Das nächste Modell, wenn es dieses ist, kommt von hier. */
+  private departure: { model: StageModel; from: StagePose; until: number } | null = null;
   private engine: StageEngine | null = null;
   private readonly specs = new Map<number, StageSpec>();
   private places = 0;
   private light: StageLight = "day";
+  /** Das übliche Licht beim letzten Bild. */
+  private lastLight: StageLight = "day";
   private paused = false;
   private queued = false;
   private readonly subscribers = new Set<() => void>();
 
   attach(engine: StageEngine) {
     this.engine = engine;
-    engine.onFrame((edges) => {
-      const main = edges.get("main");
-      if (main) this.shown?.onFrame?.(main);
-    });
-    engine.onTap((layer) => this.shown?.onTap?.(layer));
+    engine.onFrame(this.reportFrame);
+    engine.onHover((layer) => this.shown?.onHover?.(layer));
     engine.onAvailability(this.announce);
     this.announce();
     this.update();
@@ -71,6 +80,8 @@ class Director {
     this.update();
   }
 
+  readonly depart = (model: StageModel, from: StagePose) => void (this.departure = { model, from, until: performance.now() + DEPARTURE_MS });
+
   readonly turn = (by: number) => this.engine?.turn("main", by);
 
   readonly subscribe = (onChange: () => void) => {
@@ -88,6 +99,11 @@ class Director {
     this.engine?.resize();
     this.apply(0);
   }
+
+  private readonly reportFrame = () => {
+    const frame = this.engine?.frameOf("main");
+    if (frame) this.shown?.onFrame?.(frame.edges, frame.settled, frame.built);
+  };
 
   private readonly announce = () => this.subscribers.forEach((onChange) => onChange());
 
@@ -109,16 +125,21 @@ class Director {
     const { engine, shown } = this;
     if (!engine) return;
     if (!engine.available) return this.announce();
-    engine.setLight(shown?.light ?? this.light);
+    // Tag und Nacht schaltet die Oberfläche in einem Bild um, das Modell mit ihr; nur das Licht einer Welt blendet über.
+    engine.setLight(shown?.light ?? this.light, this.light === this.lastLight);
+    this.lastLight = this.light;
+    engine.onTap(shown?.onTap ?? null);
     const views = { main: shown, left: shown?.extra?.left, right: shown?.extra?.right };
+    const { departure } = this;
+    const from = departure && departure.model === shown?.model && performance.now() < departure.until ? departure.from : undefined;
+    if (shown) this.departure = null;
     for (const [key, view] of Object.entries(views)) {
-      if (view) engine.show(key, view.model, poseOf(view), ms === undefined ? view : { ...view, ms });
+      if (view) engine.show(key, view.model, poseOf(view), { ...view, ms: ms ?? view.ms, from: key === "main" ? from : undefined });
       else engine.show(key, null);
     }
     engine.setPaused(this.paused);
     // Steht das Modell schon, kommt kein weiteres Bild: Die Seite erfährt die Kanten trotzdem.
-    const edges = engine.edgesOf("main");
-    if (edges) shown?.onFrame?.(edges);
+    this.reportFrame();
   }
 }
 
@@ -168,7 +189,13 @@ export function StageProvider({ children, room, light = "day", paused = false, r
     };
   }, [director]);
 
-  useLayoutEffect(() => engine?.setRoom(room), [engine, room]);
+  // Tag und Nacht wechseln mit der Schrift in einem Bild; nur von Raum zu Raum blendet die Farbe über (siehe app/room.ts).
+  const colored = useRef<{ engine: StageEngine; light: StageLight } | null>(null);
+  useLayoutEffect(() => {
+    if (!engine) return;
+    engine.setRoom(room, colored.current?.engine === engine && colored.current.light === light);
+    colored.current = { engine, light };
+  }, [engine, room, light]);
   useLayoutEffect(() => engine?.setReducedMotion(reducedMotion), [engine, reducedMotion]);
   useLayoutEffect(() => director.setSurroundings(light, paused), [director, light, paused]);
 
@@ -190,6 +217,9 @@ export function useStage(spec: StageSpec | null) {
   useLayoutEffect(() => director.claim(place, spec));
   useLayoutEffect(() => () => director.claim(place, null), [director, place]);
 }
+
+/** Sagt vor einem Seitenwechsel, wo das Bild des nächsten Modells gerade steht: Von dort kommt es auf die Bühne. */
+export const useStageDeparture = () => useDirector().depart;
 
 /** Dreht das Modell um einen Winkel im Bogenmaß weiter, für Tastatur und Knöpfe. */
 export const useStageTurn = () => useDirector().turn;

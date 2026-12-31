@@ -4,7 +4,7 @@ import type { Dict } from "../types.ts";
 export const crashAssistant = {
   "crashAssistant.heading": "Was ist passiert?",
   "crashAssistant.loadFailed": "Die Analyse des Absturzes ist fehlgeschlagen.",
-  "crashAssistant.report": "Bericht",
+  "crashAssistant.report": "Protokoll ansehen",
   "crashAssistant.spot": "Zur Stelle",
   "crashAssistant.spotAria": "Zur Stelle im Protokoll",
   "crashAssistant.more.one": "{n} weiterer Befund",

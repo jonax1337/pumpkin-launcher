@@ -92,6 +92,7 @@ export function MinMemoryChooser({ value, onChange, autoLabel, disabled }: {
 /**
  * Arbeitsspeicher: „Automatisch“ oder eigener Wert am Regler.
  * `value` null = automatisch; sonst MB. `help={false}`: Der Hinweis steht woanders (`MemoryHelp`).
+ * Ohne eigene Hülle: Die Teile stehen in der Zeile des Aufrufers, und der Regler kommt nach der Auswahl, damit sie nicht wandert.
  */
 export function MemoryChooser({ value, onChange, autoText, help = true, disabled }: {
   name: string; value: number | null; onChange: (mb: number | null) => void; autoText?: string; help?: boolean; disabled?: boolean;
@@ -100,25 +101,20 @@ export function MemoryChooser({ value, onChange, autoText, help = true, disabled
   const { auto } = useMemory();
   const isAuto = value == null;
   return (
-    <div className="flex flex-col items-end gap-1.5">
-      <div className="flex flex-wrap items-center justify-end gap-3.5">
-        {isAuto ? (
-          <span className="sub">{autoText ?? t("components.memory.currently", { ram: formatMemory(auto) })}</span>
-        ) : (
-          <MemorySlider mb={value} disabled={disabled} onChange={onChange} />
-        )}
-        <Segments
-          label={t("ui.memory.label")}
-          value={isAuto ? "auto" : "own"}
-          onChange={(choice) => onChange(choice === "auto" ? null : toGb(auto) * MB_PER_GB)}
-          items={[
-            { value: "auto", label: t("components.memory.auto"), disabled },
-            { value: "own", label: t("components.memory.ownValue"), disabled },
-          ]}
-        />
-      </div>
+    <>
+      {isAuto && autoText !== "" && <span className="sub">{autoText ?? t("components.memory.currently", { ram: formatMemory(auto) })}</span>}
+      <Segments
+        label={t("ui.memory.label")}
+        value={isAuto ? "auto" : "own"}
+        onChange={(choice) => onChange(choice === "auto" ? null : toGb(auto) * MB_PER_GB)}
+        items={[
+          { value: "auto", label: t("components.memory.auto"), disabled },
+          { value: "own", label: t("components.memory.ownValue"), disabled },
+        ]}
+      />
+      {!isAuto && <MemorySlider mb={value} disabled={disabled} onChange={onChange} />}
       {help && <MemoryHelp value={value} />}
-    </div>
+    </>
   );
 }
 
@@ -129,8 +125,8 @@ const JAVA_PROGRAM = {
   linux: { file: "java", example: "/usr/lib/jvm/java-21-openjdk/bin/java", extensions: null },
 }[platform];
 
-/** „Java 21.0.4 · Eclipse Adoptium“ */
-const javaLabel = ({ version, vendor }: JavaInstall) => [`Java ${version}`, vendor].filter(Boolean).join(" · ");
+/** „Java 21.0.4 (Eclipse Adoptium)“ */
+const javaLabel = ({ version, vendor }: JavaInstall) => vendor ? `Java ${version} (${vendor})` : `Java ${version}`;
 
 /** Eigener Pfad zur Java-Programmdatei: getippt oder gewählt. */
 function JavaPathDialog({ initial, onPick, onClose }: { initial: string; onPick: (path: string) => void; onClose: () => void }) {

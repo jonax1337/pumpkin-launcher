@@ -38,7 +38,7 @@ export function TakenModels({ plans }: { plans: Plan[] }) {
   const rest = plans.length - shown.length;
   return (
     <div className="new-taken" data-count={plans.length}>
-      {shown.map(({ id, name, landscape }) => <figure key={id}><Thumb landscape={landscape} /><figcaption className="ell">{name}</figcaption></figure>)}
+      {shown.map(({ id, name, landscape }) => <figure key={id}><Thumb landscape={landscape} /><figcaption title={name}>{name}</figcaption></figure>)}
       {rest > 0 && <p>{t("create.andMore", { n: rest })}</p>}
     </div>
   );

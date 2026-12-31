@@ -16,16 +16,17 @@ Warum es so aussieht: `docs/design/DIORAMA.md`.
 ## Bauteile
 | Bauteil | Wofür |
 |---|---|
-| `Sheet`, `SheetTabs`, `TabPanel`, `SheetHead`, `SheetScroll`, `SheetFoot` | der Bogen von oben nach unten |
+| `LeavingSheet` | Bogen der vorigen Seite, der hinausgleitet; `Screen` setzt ihn auf Seiten ohne Bogen |
+| `Sheet`, `SheetTabs`, `TabPanel`, `SheetHead`, `SheetScroll`, `SheetFoot` | der Bogen von oben nach unten; `onPoint` eines Reiters lädt seinen Inhalt schon beim Zeigen |
 | `Note` | Hinweiszeile über dem Inhalt, mit Aktionen |
 | `Part`, `Row`, `RowText`, `Option` | Zwischenüberschrift, Listenzeile, Einstellungszeile |
 | `Empty`, `Flag`, `Progress`, `Skel` | leerer Zustand, Zustandswort, Fortschritt, Platzhalter |
 | `Column` | schmale Spalte im Raum (`layout="wide"`); ein `<nav>` darin ist fertig gestaltet |
-| `Button`, `ButtonLink`, `IconButton`, `TextButton`, `SlimButton` | Knöpfe; `TextButton` steht im Satz, `SlimButton` am Ende einer Abschnittszeile |
+| `Button`, `ButtonLink`, `IconButton`, `TextButton`, `SlimButton` | Knöpfe; `disabled` nimmt ihnen nicht den Fokus, solange sie ihn haben; `TextButton` steht im Satz, `SlimButton` am Ende einer Abschnittszeile |
 | `Switch`, `CheckMark`, `Segments`, `ChoiceGroup`, `ChoiceRow`, `Slider` | Auswahl; ein Schalter wirkt sofort |
 | `TextField`, `SearchField`, `TextArea`, `LabeledField` | Eingaben, mit sichtbarer Beschriftung oder `aria-label` |
 | `Select`, `PickButton` | Auswahl aus einer Liste; `PickButton` als Auslöser eines `Menu` |
-| `Menu`, `ContextMenu` | Einträge als Liste (`MenuEntry[]`), `"-"` ist ein Trenner |
+| `Menu`, `ContextMenu` | Einträge als Liste (`MenuEntry[]`), `"-"` ist ein Trenner, `{ label }` eine leise Zeile, etwa der Grund für gesperrte Einträge |
 | `Dialog`, `DialogActions`, `DialogClose`, `ConfirmDialog` | Dialoge; Rückfragen nennen Folge und Verb |
 | `Tip`, `Trunc` | Tooltip, einzeiliger Text mit Volltext im Tooltip |
 | `toastUndo` | Meldung mit „Rückgängig“ (auch Strg+Z); andere Meldungen über `toast` aus `sonner` |

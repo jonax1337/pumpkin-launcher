@@ -15,6 +15,21 @@ export function wornEntry(entries: LibraryEntry[], worn: WornSkin | undefined): 
   return entries.find((entry) => isWorn(entry, worn)) ?? entries.find((entry) => entry.signature === worn.signature);
 }
 
+/** Neueste zuerst; dahinter, in ihrer Reihenfolge, die selbst gesicherten aus `appended`. */
+export const libraryOrder = (skins: LibrarySkin[], appended: readonly string[]) =>
+  [...skins].sort((a, b) => appended.indexOf(a.id) - appended.indexOf(b.id) || b.addedAt - a.addedAt);
+
+/**
+ * Die Drehung (Bogenmaß) nach der Wahl eines Umhangs: mit Umhang von hinten, ohne von vorn. Die Bühne dreht nur auf eine neue
+ * Vorgabe; wurde seit `asked` von Hand gedreht (`byHand`), ist sie deshalb auch für dieselbe Seite eine andere.
+ */
+export function capeFacing(asked: number, back: boolean, byHand: boolean): number {
+  const side = back ? Math.PI : 0;
+  const turns = Math.ceil((asked - side) / (2 * Math.PI) - 1e-9);
+  const next = side + turns * 2 * Math.PI;
+  return byHand && next === asked ? next + 2 * Math.PI : next;
+}
+
 /** Was beim Anziehen zu ändern ist. Fehlt ein Teil, bleibt er; `null` heißt Standardskin bzw. ohne Umhang. */
 export type Outfit = { skin?: LibrarySkin | null; capeId?: string | null };
 

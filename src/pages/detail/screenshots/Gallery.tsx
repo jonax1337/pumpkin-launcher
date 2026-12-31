@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import { useI18n } from "@/i18n";
 import { CheckMark, Part, SheetScroll } from "@/ui";
 import { api } from "@/lib/api";
@@ -6,16 +6,13 @@ import type { Screenshot } from "@/lib/types";
 import { dayName, galleryParts } from "./galleryModel";
 import { shotTime, shotTitle } from "./shotText";
 
-/** Kopfzeile eines Abschnitts; bei zwei Tagen nebeneinander steht jeder Name über seinem Bild. `end`: Knöpfe am Zeilenende. */
-function DayHead({ days, end }: { days: number[]; end?: ReactNode }) {
-  if (days.length === 1) return <Part title={dayName(days[0])} end={end} />;
+/** Kopfzeile eines Abschnitts; bei zwei Tagen nebeneinander steht jeder Name über seinem Bild. */
+function DayHead({ days }: { days: number[] }) {
+  if (days.length === 1) return <Part title={dayName(days[0])} />;
   return (
     <div className="part shots-pair">
       <h2>{dayName(days[0])}</h2>
-      <div>
-        <h2>{dayName(days[1])}</h2>
-        {end && <div className="end">{end}</div>}
-      </div>
+      <h2>{dayName(days[1])}</h2>
     </div>
   );
 }
@@ -54,20 +51,19 @@ function Tile({ shot, picked, selecting, onOpen, onPick }: TileProps) {
   );
 }
 
-/** Die Bilder nach Tagen; `tools` stehen hinter der ersten Überschrift, solange nicht ausgewählt wird. */
-export function Gallery({ shots, picked, selecting, tools, onOpen, onPick }: {
+/** Die Bilder nach Tagen. */
+export function Gallery({ shots, picked, selecting, onOpen, onPick }: {
   shots: Screenshot[];
   picked: ReadonlySet<string>;
   selecting: boolean;
-  tools: ReactNode;
   onOpen: (fileName: string) => void;
   onPick: (fileName: string, range: boolean) => void;
 }) {
   return (
     <SheetScroll className="shots-gallery" data-selecting={selecting ? "" : undefined}>
-      {galleryParts(shots).map((part, i) => (
+      {galleryParts(shots).map((part) => (
         <Fragment key={part.days[0]}>
-          <DayHead days={part.days} end={i === 0 && !selecting && tools} />
+          <DayHead days={part.days} />
           {part.rows.map((row) => (
             <div key={row.shots[0].fileName} className={`shots-row ${row.kind}`}>
               {row.shots.map((shot) => (

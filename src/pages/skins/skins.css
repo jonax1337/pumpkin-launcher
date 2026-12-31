@@ -2,9 +2,13 @@
   /* Der Bogen: die Bibliothek scrollt für sich, Modell und Umhänge bleiben darunter stehen. */
   .skins-sheet { overflow: hidden auto; }
   .skins-sheet .head h2 { flex: 1; }
-  .skins-sheet .skins-list { flex: 0 1 auto; min-height: 212px; overflow-x: hidden; padding-bottom: 8px; }
-  .skins-outfit { flex: none; padding: 0 32px; border-top: 1px solid var(--line); }
+  /* Oben etwas Luft, nach außen wieder abgezogen: Sonst schnitte die Liste dem Fokusring die Oberkante ab. */
+  .skins-sheet .skins-list { flex: 0 1 auto; min-height: 212px; overflow-x: hidden; margin-top: -6px; padding-top: 6px; padding-bottom: 8px; }
+  .skins-outfit { flex: none; position: relative; padding: 0 32px; border-top: 1px solid var(--line); }
   .skins-outfit > .sub { padding-bottom: 20px; }
+  /* Platz für eine Meldung (app/shell.css) macht hier der Bogen, nicht die Bibliothek: Sonst sprängen Modell und Umhänge. */
+  body:has([data-sonner-toast]) .sheet.skins-sheet .skins-list { padding-bottom: 8px; }
+  body:has([data-sonner-toast]) .skins-outfit::after { content: ""; position: absolute; top: 100%; width: 1px; height: 104px; }
 
   .skins-grid { --h: 184px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
   .skins-grid.skins-many { --h: 148px; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
@@ -24,18 +28,38 @@
   .skins-cell small { display: block; min-height: 22px; padding-top: 4px; font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
   /* Beim Umhang steht der Vermerk im Abstand darunter, sonst rückte der Block darüber um eine Zeile. */
   .skins-capes .skins-cell small { position: absolute; top: 100%; left: 0; min-height: 0; padding-top: 0; white-space: nowrap; }
+  /* Zwei Zeilen für lange Umhangnamen; die Unterstreichungen einer Reihe bleiben auf einer Höhe. */
+  .skins-capes .skins-cell > button:first-child { height: 100%; display: flex; flex-direction: column; }
+  .skins-capes .skins-cell b { flex: 1 0 auto; white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
   .skins-more { position: absolute; right: 0; top: 0; opacity: 0; }
   .skins-cell:is(:hover, :focus-within) .skins-more, .skins-more[aria-expanded="true"] { opacity: 1; }
 
-  .skins-who .facts { gap: 8px; }
-  .skins-who .acts .btn { font-size: min(var(--t-m), 5cqi); }
-  /* Steht im schmalen Fenster noch ein Hauptknopf davor, passen alle nur, wenn „Umdrehen“ als Symbol steht. */
+  /* Fester Platz für zwei Zeilen Name, unten ausgerichtet: Figur und Name bleiben beim Wechsel der Skins, wo sie sind. */
+  .skins-name { height: calc(var(--t-name-m) * 2.1); display: flex; flex-direction: column; justify-content: flex-end; }
+  /* Eine Größe für alle: Beim Blättern soll nur der Name wechseln, nicht die Schrift. */
+  .skins-name .name[data-fit] { font-size: var(--t-name-m); line-height: .98; }
+  .skins-who[data-empty] h1 { opacity: 0; }
+  /* Eine Zeile bleibt frei, auch wenn nur der Vorleser-Text darin steht: Sonst sackte der Name beim Anziehen ab. */
+  .skins-who .facts { gap: 8px; min-height: 1lh; }
+  .skins-who .acts { width: auto; height: auto; min-height: 67px; flex-wrap: wrap; }
+  .skins-who .acts .btn { min-height: 60px; }
+  .skins-who .acts .btn[aria-disabled="true"] { cursor: default; opacity: .55; }
+  /* „Trägst du“ ist ein Zustand, kein gesperrtes Angebot: voll lesbar, nur ohne Fläche. */
+  .skins-who .acts .btn.skins-worn { background: none; opacity: 1; }
+  .skins-short { display: none; }
+  /* Neben dem Bogen ist wenig Platz: die kurze Anmeldung, der volle Wortlaut bleibt als Name des Knopfs. */
+  @container (max-width: 420px) {
+    .skins-long { display: none; }
+    .skins-short { display: inline; }
+  }
+  /* Im schmalen Fenster passen alle nur, wenn „Umdrehen“ als Symbol steht (NARROW_WINDOW in SkinWho.tsx). */
   @media (max-width: 1060px) {
-    .skins-who .acts > .skins-turn:not(:first-child) { width: 52px; padding: 0; }
-    .skins-turn:not(:first-child) span { display: none; }
+    .skins-name .name[data-fit] { font-size: var(--t-name-s); line-height: 1.02; }
+    .skins-who .acts .skins-turn { width: 52px; padding: 0; }
+    .skins-turn span { display: none; }
   }
   /* Ersatzbild, wenn die Bühne nicht zeichnen kann. */
-  .skins-still { position: absolute; left: 0; top: 0; bottom: 250px; width: calc(100% - var(--sheet-w)); display: flex; justify-content: center; pointer-events: none; }
+  .skins-still { position: absolute; left: 0; top: 0; bottom: 280px; width: calc(100% - var(--sheet-w)); display: flex; justify-content: center; pointer-events: none; }
   .skins-still .skins-figure { height: 100%; }
 
   .skins-drop { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 32px; text-align: center; background: var(--sheet); outline: 3px dashed var(--ink); outline-offset: -16px; pointer-events: none; }

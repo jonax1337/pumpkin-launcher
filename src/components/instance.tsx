@@ -3,21 +3,23 @@ import { toast } from "sonner";
 import { create } from "zustand";
 import { useI18n } from "@/i18n";
 import { ConfirmDialog, type MenuEntry } from "@/ui";
-import { isBusy, usePhase } from "@/components/play/phase";
+import { useInstanceBlockers, usePhase } from "@/components/play/phase";
 import { DeleteInstanceText } from "@/components/DeleteInstanceText";
 import { ExportDialog } from "@/components/ExportDialog";
 import { NameDialog } from "@/components/NameDialog";
 import { startBackgroundTask } from "@/hooks/startBackgroundTask";
 import { confirmTargetProps } from "@/hooks/useConfirmTarget";
-import { useContentState } from "@/store/contentState";
+import { backupsQuery, worldsQuery } from "@/hooks/useWorlds";
 import { useDeleteInstance, useGroups, useRenameInstance, useSetGroup } from "@/hooks/useInstances";
 import { usePlay } from "@/hooks/usePlay";
 import { askStop } from "@/store/stopAsk";
 import { useSaveTemplate } from "@/hooks/useTemplates";
 import { useCreateShortcut } from "@/hooks/useCreateShortcut";
+import { useInstanceBusyReason } from "@/pages/detail/guards";
 import { api } from "@/lib/api";
 import type { ExportRequest } from "@/lib/backend";
 import { revealLocalPath } from "@/lib/links";
+import { queryClient } from "@/lib/queryClient";
 import { instanceUrl } from "@/lib/routes";
 import { toastError } from "@/lib/toast";
 import type { Instance } from "@/lib/types";
@@ -39,8 +41,17 @@ const useInstanceActions = create<InstanceActions>(() => NO_DIALOG);
 const askRename = (instance: Instance) => useInstanceActions.setState({ renaming: instance });
 const askSaveTemplate = (instance: Instance) => useInstanceActions.setState({ template: instance });
 const askExport = (instance: Instance) => useInstanceActions.setState({ exporting: instance });
-export const askDelete = (instance: Instance) => useInstanceActions.setState({ remove: instance });
 const askNewGroup = (instance: Instance) => useInstanceActions.setState({ newGroup: instance });
+
+/** Länger wartet die Rückfrage nicht auf das, was sie nennt. */
+const DELETE_ASK_WAIT_MS = 200;
+
+/** Liest zuerst, welche Welten und Sicherungen mit verloren gehen: So wächst die Rückfrage nicht vor den Augen. */
+export async function askDelete(instance: Instance) {
+  const read = Promise.all([queryClient.prefetchQuery(worldsQuery(instance.id)), queryClient.prefetchQuery(backupsQuery(instance.id))]);
+  await Promise.race([read, new Promise((done) => setTimeout(done, DELETE_ASK_WAIT_MS))]);
+  useInstanceActions.setState({ remove: instance });
+}
 
 /** Spielordner der Instanz im Dateimanager öffnen; Fehler als Toast. */
 function openInstanceFolder(instance: Instance) {
@@ -108,61 +119,52 @@ export function useGroupMenu(instance: Instance | undefined): MenuEntry[] {
 }
 
 /**
- * Einträge für das Menü einer Instanz: Knopf „…“ und Rechtsklick teilen sie sich.
- * Ohne Instanz leer. `showOpen = false` lässt „Verwalten“ weg, wo man schon in der Instanz ist.
+ * Einträge für das Menü einer Instanz: Knopf „…“ und Rechtsklick teilen sie sich. Ohne Instanz leer.
+ * `besideButtons`: Es klappt neben den Knöpfen „Spielen“ und „Verwalten“ auf und wiederholt sie nicht.
+ * `opened`: Man ist schon in der Instanz, „Verwalten“ entfällt.
  */
-export function useInstanceMenu(instance: Instance | undefined, { showOpen = true }: { showOpen?: boolean } = {}): MenuEntry[] {
+export function useInstanceMenu(instance: Instance | undefined, { besideButtons = false, opened = false }: { besideButtons?: boolean; opened?: boolean } = {}): MenuEntry[] {
   const { t } = useI18n();
   const phase = usePhase(instance?.id ?? "");
+  const blocker = useInstanceBlockers()(instance?.id ?? "");
   const play = usePlay();
   const duplicate = useDuplicate();
   const createShortcut = useCreateShortcut();
-  const contentBusy = useContentState((s) => !!s.active);
   const navigate = useNavigate();
   const groupItems = useGroupMenu(instance);
+  const lockReason = useInstanceBusyReason(instance?.id ?? "") ?? blocker;
   const running = phase === "running";
-  const locked = isBusy(phase);
+  const locked = lockReason !== null;
   if (!instance) return [];
-  return [
-    running
-      ? { id: "stop", text: t("components.game.quitEllipsis"), icon: "stop", onSelect: () => askStop(instance) }
-      : { id: "play", text: t("common.play"), icon: "play", disabled: locked || phase === "loading", onSelect: () => void play(instance) },
-    ...(showOpen
-      ? [
-          {
-            id: "open",
-            text: t("home.manage"),
-            icon: "layers" as const,
-            onSelect: () => navigate(instanceUrl(instance.id)),
-          },
-        ]
-      : []),
+  const rare: MenuEntry[] = [
     { id: "log", text: t("components.log.ariaLabel"), icon: "log", onSelect: () => navigate(instanceUrl(instance.id, "console")) },
     { id: "instance-settings", text: t("common.settings"), icon: "settings", onSelect: () => navigate(instanceUrl(instance.id, "settings")) },
-    { id: "dir", text: t("components.instance.openFolder"), icon: "folder", onSelect: () => openInstanceFolder(instance) },
     "-",
-    { id: "rename", text: t("common.rename"), icon: "edit", disabled: locked, onSelect: () => askRename(instance) },
-    { id: "group", text: t("components.instance.group"), icon: "folder", disabled: locked, items: groupItems },
-    {
-      id: "dup",
-      text: t("components.instance.duplicate"),
-      icon: "copy",
-      disabled: locked || contentBusy,
-      onSelect: () => duplicate(instance),
-    },
-    {
-      id: "exp",
-      text: t("components.instance.exportEllipsis"),
-      icon: "upload",
-      disabled: locked || contentBusy,
-      onSelect: () => askExport(instance),
-    },
-    { id: "tpl", text: t("components.instance.saveAsTemplate"), icon: "copy", onSelect: () => askSaveTemplate(instance) },
+    { id: "dup", text: t("components.instance.duplicate"), icon: "copy", disabled: locked, onSelect: () => duplicate(instance) },
+    { id: "exp", text: t("components.instance.exportEllipsis"), icon: "upload", disabled: locked, onSelect: () => askExport(instance) },
+    { id: "tpl", text: t("components.instance.saveAsTemplate"), icon: "package", onSelect: () => askSaveTemplate(instance) },
     ...(api.capabilities.shortcuts
       ? [{ id: "shortcut", text: t("deepLinks.shortcut.menu"), icon: "link" as const, onSelect: () => createShortcut.mutate(instance) }]
       : []),
+  ];
+  const buttons: MenuEntry[] = [
+    running
+      ? { id: "stop", text: t("components.game.quitEllipsis"), icon: "stop", onSelect: () => askStop(instance) }
+      : { id: "play", text: t("common.play"), icon: "play", disabled: locked || phase === "loading", onSelect: () => void play(instance) },
+    ...(opened ? [] : [{ id: "open", text: t("home.manage"), icon: "layers" as const, onSelect: () => navigate(instanceUrl(instance.id)) }]),
     "-",
-    { id: "del", text: t("common.delete"), icon: "trash", bad: true, disabled: locked, onSelect: () => askDelete(instance) },
+  ];
+  return [
+    ...(besideButtons ? [] : buttons),
+    // Warum gleich so vieles grau ist
+    ...(lockReason ? [{ label: lockReason }] : []),
+    { id: "rename", text: t("common.rename"), icon: "edit", disabled: locked, onSelect: () => askRename(instance) },
+    { id: "group", text: t("components.instance.group"), icon: "library", disabled: locked, items: groupItems },
+    { id: "dir", text: t("components.instance.openFolder"), icon: "folder", onSelect: () => openInstanceFolder(instance) },
+    // Mit „Spielen“ und „Verwalten“ passt die ganze Liste nicht ins kleinste Fenster, und „Löschen“ fiele heraus.
+    ...(besideButtons ? rare : [{ id: "more", text: t("library.moreActions"), icon: "more" as const, items: rare }]),
+    "-",
+    { id: "del", text: t("common.delete"), icon: "trash", bad: true, disabled: locked, onSelect: () => void askDelete(instance) },
   ];
 }
 

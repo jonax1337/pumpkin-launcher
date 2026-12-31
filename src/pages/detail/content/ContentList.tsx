@@ -10,9 +10,10 @@ import { KIND_LABEL_KEYS } from "@/lib/catalog";
 import { CONTENT_SORTS, type ContentSort } from "@/lib/contentSort";
 import { discoverUrl } from "@/lib/routes";
 import type { ModKind } from "@/lib/types";
+import type { Layer } from "@/stage/landscapes";
 import { AddLoaderDialog } from "../layers/LoaderLayer";
 import { ContentRow } from "./ContentRow";
-import { focusSoon } from "./focus";
+import { focusAfterRemoving, focusSoon } from "./focus";
 import { ProfilePick } from "./ProfilePick";
 import { UpdatesDialog } from "./UpdatesDialog";
 import { useContentRows } from "./useContentRows";
@@ -25,8 +26,17 @@ const DENSE_FROM = 41;
 
 type Selection = ReturnType<typeof useContentSelection>;
 
-/** Die Inhalte einer Instanz, alle oder (`modsOnly`) nur die Mods. `pickFiles` fehlt, wo es keinen Dateidialog gibt. */
-export function ContentList({ model, modsOnly, pickFiles }: { model: ContentModel; modsOnly: boolean; pickFiles: (() => void) | undefined }) {
+type ContentListProps = {
+  model: ContentModel;
+  modsOnly: boolean;
+  /** Fehlt, wo es keinen Dateidialog gibt. */
+  pickFiles: (() => void) | undefined;
+  /** Die Schicht der Zeile unter Zeiger oder Fokus, `null` ohne. */
+  onPoint: (block: Layer | null) => void;
+};
+
+/** Die Inhalte einer Instanz, alle oder (`modsOnly`) nur die Mods. */
+export function ContentList({ model, modsOnly, pickFiles, onPoint }: ContentListProps) {
   const { t } = useI18n();
   const { instance } = model;
   const [search, setSearch] = useState("");
@@ -35,8 +45,11 @@ export function ContentList({ model, modsOnly, pickFiles }: { model: ContentMode
   const inLayer = instance.mods.filter((m) => kinds.includes(m.kind));
 
   // Tippen soll nicht jede Zeile bei jedem Zeichen neu bauen: der Filter folgt, sobald Zeit ist.
-  const needle = useDeferredValue(search.trim().toLowerCase());
-  const rows = useContentRows(model, sort, needle).filter(({ mod }) => kinds.includes(mod.kind));
+  const query = useDeferredValue(search.trim());
+  const needle = query.toLowerCase();
+  // Pakete und Shader stehen erst da, wenn die Auswahl des Spiels gelesen ist: sonst kippten ihre Schalter und die Reihenfolge.
+  const { pending } = model.packs;
+  const rows = useContentRows(model, sort, needle).filter(({ mod }) => kinds.includes(mod.kind) && !(pending && mod.kind !== "mod"));
   const [said, say] = useAnnouncement(
     needle, t(inLayer.length === 1 ? "detail.content.visibleCount.one" : "detail.content.visibleCount.other", { visible: rows.length, total: inLayer.length }),
   );
@@ -73,20 +86,22 @@ export function ContentList({ model, modsOnly, pickFiles }: { model: ContentMode
         ? <PickedHead model={model} selection={selection} selectAll={rows.length > selection.pickedLive.length ? () => selection.setMany(rows.map(({ mod }) => mod.id), true) : undefined} />
         : <ListHead model={model} search={search} onSearch={setSearch} />}
       <SheetScroll dense={instance.mods.length >= DENSE_FROM}>
-        {!sections.length && (
+        {!sections.length && !pending && (
           <Empty
             title={t("build.empty.noMatchTitle")}
-            action={<ButtonLink icon="search" to={discoverUrl({ tab: "mod", instance: instance.id, query: search.trim() })}>{t("build.empty.searchDiscover")}</ButtonLink>}
+            action={<ButtonLink icon="search" to={discoverUrl({ tab: "mod", instance: instance.id, query })}>{t("build.empty.searchDiscover")}</ButtonLink>}
           >
-            {t("build.empty.noMatch", { query: search.trim() })}
+            {t("build.empty.noMatch", { query })}
           </Empty>
         )}
-        <div {...roving}>
+        <div {...roving} className="content-parts">
           {sections.map(({ kind, entries }, i) => (
             <section key={kind} aria-label={t(KIND_LABEL_KEYS[kind])}>
               <Part title={t(KIND_LABEL_KEYS[kind])} count={entries.length} end={i === 0 && tools} />
               {entries.map((entry) => (
-                <ContentRow key={entry.mod.id} model={model} entry={entry} picked={selection.picked.has(entry.mod.id)} onPick={onPick} showSize={sort === "size"} />
+                <ContentRow
+                  key={entry.mod.id} model={model} entry={entry} picked={selection.picked.has(entry.mod.id)} onPick={onPick} showSize={sort === "size"} onPoint={onPoint}
+                />
               ))}
             </section>
           ))}
@@ -107,7 +122,7 @@ function ListHead({ model, search, onSearch }: { model: ContentModel; search: st
       {instance.mods.some((m) => m.kind === "mod") && <ProfilePick instance={instance} locked={model.locked} />}
       {n > 0 && (
         <Button icon="update" disabled={model.locked || model.jobRunning} aria-label={t(n === 1 ? "build.updateAllLabel.one" : "build.updateAllLabel.other", { n })} onClick={() => setUpdating(true)}>
-          {n}<span className="word">{t("build.updateAll")}</span>
+          <span>{n}<span className="word"> {t("build.updateAll")}</span></span>
         </Button>
       )}
       <ButtonLink look="strong" icon="plus" to={discoverUrl({ tab: instance.loader === "vanilla" ? "resourcepack" : "mod", instance: instance.id })}>{t("common.add")}</ButtonLink>
@@ -130,23 +145,39 @@ function PickedHead({ model, selection, selectAll }: { model: ContentModel; sele
     // Der Kopf wechselt zurück zur Suche; der Fokus soll nicht auf die Seite fallen.
     focusSoon(() => document.querySelector<HTMLElement>(".sheet .head input[type=search]"));
   };
+  // Nicht ins Suchfeld: Dort gälte Strg+Z dem Text, nicht dem Entfernen.
+  const removePicked = () => {
+    model.remove(pickedLive);
+    focusAfterRemoving(pickedLive);
+    clear();
+  };
   return (
     <SheetHead>
       <div className="content-picked">
-        <b>{pickedLive.length}<span className="word"> {t("build.selected")}</span></b>
+        <b>{pickedLive.length} {t("build.selected")}</b>
         {selectAll && <SlimButton className="word" aria-label={t("detail.content.selectAll")} onClick={selectAll}>{t("build.layer.all")}</SlimButton>}
       </div>
       <Button disabled={!switchable.length} onClick={done(() => void model.setOn(switchable, true))}>{t("detail.content.switchOn")}</Button>
       <Button disabled={!switchable.length} onClick={done(() => void model.setOn(switchable, false))}>{t("detail.content.switchOff")}</Button>
-      {updatable.length > 0 && <Button disabled={model.locked || model.jobRunning} onClick={updatable.length > 1 ? () => setUpdating(true) : done(() => model.runUpdates(updatable))}>{t("detail.content.updateAction")}</Button>}
-      <Button bad disabled={model.locked} onClick={done(() => model.remove(pickedLive))}>{t("common.remove")}</Button>
+      {/* Wird es eng, stehen diese beiden nur als Symbol da (content.css), damit die Anzahl ihr Wort behält. */}
+      {updatable.length > 0 && (
+        <Button
+          className="content-act" icon="update" aria-label={t("detail.content.updateAction")} title={t("detail.content.updateAction")} disabled={model.locked || model.jobRunning}
+          onClick={updatable.length > 1 ? () => setUpdating(true) : done(() => model.runUpdates(updatable))}
+        >
+          <span>{t("detail.content.updateAction")}</span>
+        </Button>
+      )}
+      <Button className="content-act" bad icon="trash" aria-label={t("common.remove")} title={t("common.remove")} disabled={model.locked} onClick={removePicked}>
+        <span>{t("common.remove")}</span>
+      </Button>
       <IconButton icon="close" label={t("detail.content.clearSelection")} onClick={done(() => undefined)} />
       <UpdatesDialog instance={model.instance} ids={updatable} open={updating} onOpenChange={setUpdating} />
     </SheetHead>
   );
 }
 
-function EmptyList({ model: { instance, jobRunning }, modsOnly, pickFiles }: { model: ContentModel; modsOnly: boolean; pickFiles: (() => void) | undefined }) {
+function EmptyList({ model: { instance, locked, jobRunning }, modsOnly, pickFiles }: { model: ContentModel; modsOnly: boolean; pickFiles: (() => void) | undefined }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [addingLoader, setAddingLoader] = useState(false);
@@ -154,7 +185,7 @@ function EmptyList({ model: { instance, jobRunning }, modsOnly, pickFiles }: { m
   if (instance.loader === "vanilla")
     return (
       <>
-        <Empty title={t("build.empty.vanillaTitle")} action={<><Button look="strong" icon="plus" onClick={() => setAddingLoader(true)}>{t("build.empty.addLoader")}</Button>{ownFile}</>}>
+        <Empty title={t("build.empty.vanillaTitle")} action={<><Button look="strong" icon="plus" disabled={locked} onClick={() => setAddingLoader(true)}>{t("build.empty.addLoader")}</Button>{ownFile}</>}>
           {t("build.empty.vanillaText")}
         </Empty>
         {addingLoader && <AddLoaderDialog instance={instance} onClose={() => setAddingLoader(false)} />}

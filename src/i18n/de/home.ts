@@ -3,7 +3,7 @@ import type { Dict } from "../types.ts";
 /** Start, Spielen und Rahmen der Instanz. */
 export const home = {
   // Start
-  "home.others": "Andere Instanzen",
+  "home.others": "Zuletzt gespielte Instanzen",
   "home.manage": "Verwalten",
   "home.resumeWorld": "Weiter in {name}",
   "home.resumeServer": "Auf {name}",
@@ -13,7 +13,7 @@ export const home = {
   "home.neverPlayed": "Noch nie gespielt",
 
   // Spielen
-  "home.installsFirst": "Wird vorher installiert",
+  "home.installsFirst": "Installiert erst",
   "home.running": "Läuft",
   "home.crashed": "Abgestürzt",
   "home.showCause": "Ansehen",

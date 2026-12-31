@@ -11,6 +11,10 @@ export const keyOf = (a: ActiveAccount) => (a.kind === "microsoft" ? `ms:${a.id}
 export const pickLaunchAccount = (known: ActiveAccount[], defaultAccount: string | null, current: ActiveAccount | null): ActiveAccount | null =>
   known.find((account) => keyOf(account) === defaultAccount) ?? current;
 
+/** Beschriftung des Wegs zu einem Microsoft-Konto: „Weiteres“ erst, wenn es schon eines gibt. */
+export const microsoftAddKey = (accounts: ActiveAccount[]) =>
+  accounts.some(({ kind }) => kind === "microsoft") ? "accounts.addMicrosoft" : "components.account.msLogin";
+
 /** Warum ein Spielername nicht geht, den `isValidPlayerName` ablehnt. */
 export const invalidNameReason = (name: string) => (name.length < 3 ? "short" : name.length > 16 ? "long" : "chars");
 

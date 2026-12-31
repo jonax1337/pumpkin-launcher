@@ -1,15 +1,18 @@
 @layer components {
   /* Zuletzt gespielte Instanzen unten rechts */
-  .recent { position: absolute; right: 32px; bottom: 51px; width: 284px; }
+  .recent { position: absolute; right: 32px; bottom: 51px; width: clamp(272px, 23vw, 380px); }
   .mini { position: relative; border-radius: var(--r); }
   .mini:is(:hover, :focus-within) { background: var(--tint); }
+  .mini:has([aria-current]) { background: var(--tint2); }
   .mini > :first-child { width: 100%; height: 60px; padding: 0 8px; display: flex; align-items: center; gap: 12px; }
   .mini :is(img, i) { width: 60px; height: 52px; display: grid; place-items: center; flex: none; }
   .mini span { min-width: 0; }
   .mini b { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .mini small { font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
+  .mini :is(small, .flag) { display: flex; height: 21px; font-size: var(--t-s); line-height: 21px; }
+  .mini small { font-weight: 500; color: var(--quiet); }
+  .mini [aria-current] small { color: var(--ink); }
   .mini .go { position: absolute; right: 8px; top: 10px; opacity: 0; }
   .mini:is(:hover, :focus-within) .go { opacity: 1; }
-  .mini:is(:hover, :focus-within) img + span { padding-right: 44px; }
+  .mini:is(:hover, :focus-within):has(.go) img + span { padding-right: 44px; }
   .mini .go:hover { background: var(--ink); color: var(--room); }
 }

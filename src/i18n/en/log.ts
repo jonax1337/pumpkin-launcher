@@ -3,6 +3,7 @@ import { log as deLog } from "../de/log.ts";
 /** Gleiche Schlüssel wie das deutsche Wörterbuch; tsc erzwingt die Vollständigkeit. */
 export const log: typeof deLog = {
   "log.all": "All",
+  "log.errors": "Errors",
   "log.level": "Level",
   "log.warning": "Warning",
   "log.sessionAria": "Log, {name}",

@@ -2,6 +2,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { currentLanguage, t } from "@/i18n/core";
 import { api } from "@/lib/api";
 import type { Instance, InstanceScene, ModLoader, NewInstance, Sharing } from "@/lib/types";
+import type { Landscape } from "@/stage/landscapes";
+import { giveLandscape } from "./giveLandscape";
 import { CATALOG_STALE_MS } from "./staleTimes";
 import { appKeys, instanceKeys, isServerListKey } from "./queryKeys";
 
@@ -22,21 +24,25 @@ export function useGroups() {
   return useQuery({ ...instanceListQuery, select: groupsOf }).data ?? [];
 }
 
+/** Bis die Instanz geladen ist, gilt ihr Stand aus der Liste: so verschwinden Name und Spielen beim Öffnen nicht. */
 export function useInstance(id: string | undefined) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: instanceKeys.detail(id ?? ""),
     queryFn: () => api.getInstance(id!),
     enabled: !!id,
+    placeholderData: () => qc.getQueryData<Instance[]>(instanceKeys.all)?.find((instance) => instance.id === id),
   });
 }
 
 export function useCreateInstance() {
   const qc = useQueryClient();
   return useMutation({
-    // RAM ist nicht Teil von `NewInstance` und wird direkt danach gesetzt.
-    mutationFn: async ({ memoryMb, ...input }: NewInstance & { memoryMb: number | null }) => {
+    // RAM und Landschaft sind nicht Teil von `NewInstance` und werden direkt danach gesetzt, noch bevor die Liste die Instanz zeigt:
+    // Sonst stünde sie dort einen Moment lang mit der Landschaft aus ihrer ID.
+    mutationFn: async ({ memoryMb, landscape, ...input }: NewInstance & { memoryMb: number | null; landscape: Landscape }) => {
       const instance = await api.createInstance(input);
-      return memoryMb == null ? instance : api.updateInstance({ ...instance, memoryMb });
+      return giveLandscape(qc, memoryMb == null ? instance : await api.updateInstance({ ...instance, memoryMb }), landscape);
     },
     // Auch nach einem Teilfehler: die Instanz gibt es dann schon.
     onSettled: () => qc.invalidateQueries({ queryKey: instanceKeys.all }),

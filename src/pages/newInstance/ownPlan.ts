@@ -30,6 +30,30 @@ export function freshLandscapes(all: readonly Landscape[], used: readonly Landsc
   return [...all].reverse().sort((a, b) => uses(a) - uses(b));
 }
 
+/**
+ * Führt `install` der Reihe nach aus. Was scheitert, hält die übrigen nicht auf und steht in `failed`; ein Abbruch beendet alles und
+ * wird weitergeworfen. `stopIfAsked` wirft, sobald jemand abbrechen will: Ein laufender Download hört das nicht, deshalb wird
+ * vor jedem Eintrag und nach dem letzten gefragt.
+ */
+export async function installEach<T>(
+  items: readonly T[], install: (item: T, done: number) => Promise<void>, isAbort: (error: unknown) => boolean, stopIfAsked = () => {},
+) {
+  const failed: T[] = [];
+  let reason: unknown;
+  for (const [done, item] of items.entries()) {
+    stopIfAsked();
+    try {
+      await install(item, done);
+    } catch (error) {
+      if (isAbort(error)) throw error;
+      failed.push(item);
+      reason = error;
+    }
+  }
+  stopIfAsked();
+  return { failed, reason };
+}
+
 /** So viele der seltensten Landschaften teilen sich Modpacks, Dateien und Vorlagen. */
 const VARIETY = 4;
 

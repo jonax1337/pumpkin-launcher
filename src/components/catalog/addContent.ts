@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { toast } from "sonner";
 import { t } from "@/i18n";
+import { loaderLine } from "@/components/common";
 import { openManualDownloads } from "@/components/ManualDownloads";
 import { enqueueContent } from "@/hooks/contentQueue";
 import { worldKeys } from "@/hooks/queryKeys";
@@ -33,8 +34,31 @@ interface AddRequest {
   versionId?: string;
 }
 
-/** Projekte, deren passende Version gerade gesucht wird; danach übernehmen Warteschlange und laufender Vorgang. */
+/**
+ * Projekte, deren Version gerade gesucht wird oder deren Lauf noch nicht zu Ende ist, je Anlass einmal. Überbrückt die Augenblicke,
+ * in denen ein Auftrag weder wartet noch läuft: Sonst stünde dort kurz wieder „Hinzufügen“.
+ */
 export const useResolving = create<{ ids: string[] }>(() => ({ ids: [] }));
+
+/** Führt `id` in `useResolving`, bis die zurückgegebene Funktion gerufen wird. */
+export function holdProject(id: string): () => void {
+  useResolving.setState(({ ids }) => ({ ids: [...ids, id] }));
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    useResolving.setState(({ ids }) => {
+      const own = ids.indexOf(id);
+      return { ids: ids.filter((_, at) => at !== own) };
+    });
+  };
+}
+
+/** Unter welchem Namen ein Modpack gerade angelegt wird, je Projekt: Die Instanz dazu gibt es erst am Ende. */
+export const usePackNames = create<Record<string, string>>(() => ({}));
+
+/** Projekte, deren Version `addContent` gerade sucht: Ein zweiter Klick tut dann nichts. */
+const searching = new Set<string>();
 
 /** Was ein Lauf an einer Instanz geändert hat. */
 interface Added {
@@ -75,8 +99,13 @@ async function offerManualDownload({ project, source }: AddRequest, instance: In
 }
 
 /** Reiht den Lauf ein; `null`, wenn er scheitert oder jemand ihn vorher aus der Warteschlange nimmt. */
-function runQueued(target: string, label: string, run: ContentRun): Promise<Instance | null> {
-  return new Promise((resolve) => {
+export function runQueued(target: string, label: string, run: ContentRun): Promise<Instance | null> {
+  return new Promise((done) => {
+    const release = holdProject(target);
+    const resolve = (result: Instance | null) => {
+      release();
+      done(result);
+    };
     let started = false;
     const start = async () => {
       started = true;
@@ -84,7 +113,7 @@ function runQueued(target: string, label: string, run: ContentRun): Promise<Inst
       await startContentInstall(run, resolve);
       resolve(null);
     };
-    enqueueContent({ target, label, start });
+    enqueueContent({ target, label, instanceIds: run.instanceIds, start });
     const stop = useContentQueue.subscribe(({ jobs }) => {
       // Auch wer an die Reihe kommt, verlässt die Warteschlange; er startet noch im selben Durchgang.
       if (!jobs.some((job) => job.start === start)) queueMicrotask(() => !started && (stop(), resolve(null)));
@@ -184,13 +213,19 @@ function announce({ project }: AddRequest, added: Added[]) {
   else toast(text, { description });
 }
 
+/** Welches Ziel nichts bekommt und was es ist; bei Mods entscheidet auch der Loader. */
+function misfitMessage({ project, type }: AddRequest, instance: Instance): string {
+  const line = type === "mod" ? loaderLine(instance) : `Minecraft ${instance.minecraftVersion}`;
+  return t("discover.add.misfit", { name: project.title, instance: instance.name, line });
+}
+
 /** Sucht je Ziel die Version. Was es nicht gibt oder nur von Hand zu laden ist, meldet es gleich selbst. */
 async function resolveAll(request: AddRequest) {
-  const { project, source, to } = request;
+  const { source, to } = request;
   const found = await Promise.all(to.map(async (target) => ({ ...target, version: await resolveVersion(request, target.instance) })));
   const ready: (Destination & { versionId: string })[] = [];
   for (const { version, ...target } of found) {
-    if (!version) toast.error(t("components.content.notForMc", { name: project.title, version: target.instance.minecraftVersion }));
+    if (!version) toast.error(misfitMessage(request, target.instance));
     else if (catalogApi(source).isProvider && !version.files[0]?.url) await offerManualDownload(request, target.instance, version);
     else ready.push({ ...target, versionId: version.id });
   }
@@ -203,8 +238,9 @@ async function resolveAll(request: AddRequest) {
  */
 export async function addContent(request: AddRequest) {
   const { id, title } = request.project;
-  if (useResolving.getState().ids.includes(id)) return;
-  useResolving.setState(({ ids }) => ({ ids: [...ids, id] }));
+  if (searching.has(id)) return;
+  searching.add(id);
+  const release = holdProject(id);
   let ready: Awaited<ReturnType<typeof resolveAll>>;
   try {
     ready = await resolveAll(request);
@@ -212,7 +248,9 @@ export async function addContent(request: AddRequest) {
     toast.error(t("components.content.loadFailed", { name: title }), { description: errorMessage(error) });
     return;
   } finally {
-    useResolving.setState(({ ids }) => ({ ids: ids.filter((other) => other !== id) }));
+    searching.delete(id);
+    // runQueued hält das Projekt ab hier selbst; dazwischen zeichnet nichts.
+    release();
   }
   const results = await Promise.all(ready.map(({ instance, world, versionId }) =>
     world ? addToWorld(request, instance, world, versionId) : addToInstance(request, instance, versionId)));

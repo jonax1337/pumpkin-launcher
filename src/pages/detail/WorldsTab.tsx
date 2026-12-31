@@ -7,6 +7,7 @@ import { lightOfDayTime } from "@/lib/time";
 import type { Instance, QuickPlay } from "@/lib/types";
 import type { StageLight } from "@/stage/lights";
 import { InstanceStage } from "./InstanceStage";
+import { LockFoot } from "./LockFoot";
 import { ServerSection } from "./worlds/ServerSection";
 import { WorldSection } from "./worlds/WorldSection";
 import { LOCK_NOTES, rememberTarget, useLock, useStartTarget } from "./worlds/worldState";
@@ -44,11 +45,7 @@ export function WorldsTab({ instance }: { instance: Instance }) {
   return (
     <>
       <InstanceStage instance={instance} light={pointed ?? lightOfDayTime(startedWorld?.dayTime ?? null) ?? undefined} />
-      {lock ? (
-        <Note icon="lock" role="status">{t(LOCK_NOTES[lock])}</Note>
-      ) : (
-        startsIntoWorlds === false && !!worlds.data?.length && <Note>{t("worlds.needsNewerGame")}</Note>
-      )}
+      {startsIntoWorlds === false && !!worlds.data?.length && <Note>{t("worlds.needsNewerGame")}</Note>}
       {searchable && (
         <SheetHead>
           <SearchField label={t("worlds.search")} value={query} onChange={setQuery} />
@@ -72,6 +69,7 @@ export function WorldsTab({ instance }: { instance: Instance }) {
           <ServerSection instance={instance} query={servers} shown={shownServers} locked={lock !== null} onPlay={play} playBlocked={playBlocked} />
         )}
       </SheetScroll>
+      {lock && <LockFoot>{t(LOCK_NOTES[lock])}</LockFoot>}
     </>
   );
 }

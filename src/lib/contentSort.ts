@@ -1,4 +1,4 @@
-// Sortierung der Inhaltsliste. Reine Funktionen ohne Abhängigkeit zur Oberfläche (Prüf-Skript: contentList.check.mjs).
+// Sortierung und Suche der Inhaltsliste. Reine Funktionen ohne Abhängigkeit zur Oberfläche (Prüf-Skript: contentList.check.mjs).
 import type { Mod } from "./types";
 
 /** `urgent`: Hinweise, dann Updates, dahinter der Rest mit Abhängigkeiten hinter ihrem Nutzer. */
@@ -18,6 +18,10 @@ interface SortContext {
   placeOf: (mod: Mod) => number;
   language: string;
 }
+
+/** Trifft der Name oder der Dateiname? Die Endung zählt nicht: jede Mod hieße sonst „jar“. `needle` ist kleingeschrieben. */
+export const matchesSearch = (title: string, fileName: string, needle: string) =>
+  `${title}\n${fileName.replace(/\.(jar|zip)$/i, "")}`.toLowerCase().includes(needle);
 
 /** Ohne Groß- und Kleinschreibung, Zahlen als Zahlen („Mod 2“ vor „Mod 10“). */
 const byName = (language: string) => new Intl.Collator(language, { numeric: true, sensitivity: "base" }).compare;

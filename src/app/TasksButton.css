@@ -1,11 +1,13 @@
 @layer components {
+  /* Liegt auf der Ecke des Knopfs: Die Titelleiste wird dadurch nicht breiter. */
+  .tool .tasks-alert { position: absolute; top: 3px; left: 21px; display: grid; border-radius: 50%; background: var(--room); color: var(--bad); }
   .menu.tasks-panel { width: 380px; max-width: calc(100vw - 16px); max-height: min(calc(100vh - 70px), var(--radix-popover-content-available-height)); padding: 0; }
   /* Wie .view: Der Fokus auf der Fläche selbst zeichnet keinen Rahmen, die Knöpfe darin schon. */
   .tasks-panel:focus { outline: 0; }
   .tasks-panel section { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
   .tasks-panel section:last-child { border: 0; }
   .tasks-panel .main { flex: 1; min-width: 0; }
-  .tasks-panel b { display: block; font-weight: 650; }
+  .tasks-panel b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-weight: 650; }
   .tasks-panel small { display: block; font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
   .tasks-panel .tasks-result { display: flex; align-items: center; gap: 12px; }
   .tasks-panel .tasks-drop { margin-right: -10px; }

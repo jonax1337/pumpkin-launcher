@@ -1,6 +1,7 @@
+import type { ComponentProps } from "react";
 import { SHORTCUT } from "@/app/shortcuts";
 import { useI18n } from "@/i18n";
-import { Button, ButtonLink, Icon, Menu, PickButton, SearchField, Segments, type MenuEntry } from "@/ui";
+import { Button, ButtonLink, Icon, Menu, PickButton, SearchField, Segments, Tip, type MenuEntry } from "@/ui";
 import { newInstanceUrl } from "@/lib/routes";
 import { ALL_LOADERS, LOADER_LABELS, type ModLoader } from "@/lib/types";
 import { resetFilters, setFilters } from "./libraryStore";
@@ -12,6 +13,19 @@ export type View = "models" | "list";
 function choices<T extends string>(all: string, value: T | "all", options: [T, string][], choose: (value: T | "all") => void): MenuEntry[] {
   const entry = (option: T | "all", text: string): MenuEntry => ({ id: option, text, checked: option === value, onSelect: () => choose(option) });
   return [entry("all", all), "-", ...options.map(([option, text]) => entry(option, text))];
+}
+
+/** Auslöser der Sortierung: Im schmalen Fenster steht nur sein Zeichen da, den Rest sagt der Tooltip. */
+function SortButton({ label, current, ...props }: { label: string; current: string } & ComponentProps<"button">) {
+  return (
+    <Tip label={label}>
+      <button type="button" className="pick lib-sort" aria-label={label} {...props}>
+        <Icon name="sort" size={18} />
+        <b className="ell font-semibold">{current}</b>
+        <Icon name="down" size={18} />
+      </button>
+    </Tip>
+  );
 }
 
 /** Suche, Loader, Version, Sortierung, Ansicht, Auswählen und Neue Instanz. `resettable`: Gefiltert, und es gibt Treffer. */
@@ -36,29 +50,24 @@ export function LibraryToolbar({ filters, versions, sort, onSort, view, onView, 
       <Menu
         align="start"
         items={choices(t("library.allLoaders"), filters.loader, ALL_LOADERS.map((value) => [value, loaderName(value)]), (value) => setFilters({ loader: value }))}
-        trigger={<PickButton value={loader} data-on={filters.loader !== "all" || undefined} />}
+        trigger={<PickButton className="lib-loader" value={loader} data-on={filters.loader !== "all" || undefined} />}
       />
       <Menu
         align="start"
         items={choices(t("library.allVersions"), filters.version, versions.map((value) => [value, value]), (value) => setFilters({ version: value }))}
-        trigger={<PickButton value={version} data-on={filters.version !== "all" || undefined} />}
+        trigger={<PickButton className="lib-version-pick" value={version} data-on={filters.version !== "all" || undefined} />}
       />
       <Menu
         align="start"
         items={sorts.map(([value, text]) => ({ id: value, text, checked: value === sort, onSelect: () => onSort(value) }))}
-        trigger={
-          <button type="button" className="pick lib-sort" aria-label={t("library.sortedBy", { sort: sortLabel })} title={t("library.sortedBy", { sort: sortLabel })}>
-            <Icon name="filter" size={18} />
-            <b className="ell font-semibold">{sortLabel}</b>
-            <Icon name="down" size={18} />
-          </button>
-        }
+        trigger={<SortButton label={t("library.sortedBy", { sort: sortLabel })} current={sortLabel} />}
       />
-      {resettable && hasFilters(filters) && (
-        <Button look="bare" className="lib-reset" icon="close" iconSize={18} aria-label={t("pages.instances.resetSearch")} onClick={resetFilters}>
+      {/* Der Platz bleibt auch ohne Filter frei: Sonst wiche beim Tippen die Suche unter dem Zeiger. */}
+      <Tip label={t("pages.instances.resetSearch")}>
+        <Button className={resettable && hasFilters(filters) ? "lib-reset" : "lib-reset invisible"} icon="close" iconSize={18} aria-label={t("pages.instances.resetSearch")} onClick={resetFilters}>
           <span>{t("library.reset")}</span>
         </Button>
-      )}
+      </Tip>
       <span className="lib-push" />
       <Segments
         className="lib-views" label={t("library.view")} value={view} onChange={onView}
@@ -67,7 +76,11 @@ export function LibraryToolbar({ filters, versions, sort, onSort, view, onView, 
           { value: "list", label: null, icon: "list", ariaLabel: t("pages.instances.viewList") },
         ]}
       />
-      <Button onClick={onChoose}>{t("pages.instances.pick")}</Button>
+      <Tip label={t("pages.instances.pick")}>
+        <Button className="lib-select" icon="check" iconSize={18} aria-label={t("pages.instances.pick")} onClick={onChoose}>
+          <span>{t("pages.instances.pick")}</span>
+        </Button>
+      </Tip>
       <ButtonLink look="strong" icon="plus" to={newInstanceUrl()} aria-keyshortcuts={SHORTCUT.newInstance}>{t("components.newInstance.title")}</ButtonLink>
     </div>
   );

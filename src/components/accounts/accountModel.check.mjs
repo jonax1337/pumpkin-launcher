@@ -1,6 +1,6 @@
 // Run: node src/components/accounts/accountModel.check.mjs (Node with TypeScript stripping).
 import assert from 'node:assert/strict';
-import { headPixels, invalidNameReason, keyOf, pickLaunchAccount } from './accountModel.ts';
+import { headPixels, invalidNameReason, keyOf, microsoftAddKey, pickLaunchAccount } from './accountModel.ts';
 
 const ms = { kind: 'microsoft', id: 'm1', username: 'Alex' };
 const offline = { kind: 'offline', name: 'Steve' };
@@ -8,6 +8,11 @@ const known = [ms, offline];
 
 assert.equal(keyOf(ms), 'ms:m1');
 assert.equal(keyOf(offline), 'off:Steve');
+
+// „Weiteres Microsoft-Konto“ nur, wenn es schon eines gibt; Spielernamen zählen nicht.
+assert.equal(microsoftAddKey([]), 'components.account.msLogin');
+assert.equal(microsoftAddKey([offline]), 'components.account.msLogin');
+assert.equal(microsoftAddKey(known), 'accounts.addMicrosoft');
 
 // Das eigene Konto der Instanz gewinnt gegen das aktive: Der Beitritt prüft dieses, nicht das aktive Konto.
 assert.equal(pickLaunchAccount(known, 'off:Steve', ms), offline);

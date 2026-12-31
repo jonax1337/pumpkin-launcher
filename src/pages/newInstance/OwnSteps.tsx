@@ -62,13 +62,14 @@ function VersionList({ plan, patch, query }: StepProps & { query: string }) {
   const group = useRef<HTMLDivElement>(null);
   const { versions, releases, version, previews } = plan;
   const loaded = !!versions.data;
+  const showChosen = (block: ScrollLogicalPosition) => group.current?.querySelector('[aria-checked="true"]')?.scrollIntoView({ block });
   // Die gewählte Version steht beim Öffnen im Blick, auch wenn sie weit unten in der Liste liegt.
-  useLayoutEffect(() => {
-    group.current?.querySelector('[aria-checked="true"]')?.scrollIntoView({ block: "center" });
-  }, [loaded]);
+  useLayoutEffect(() => void showChosen("center"), [loaded]);
+  // Ein Hinweis zur Wahl nimmt der Liste unten Platz weg: Die angeklickte Zeile bleibt sichtbar.
+  useLayoutEffect(() => void showChosen("nearest"), [plan.notes.length]);
 
   if (versions.error && !versions.data) return <ErrorBox title={t("components.version.loadFailed")} error={versions.error} onRetry={() => void versions.refetch()} />;
-  if (!versions.data) return versions.fetchStatus === "paused" ? <Empty title={t("components.offline.title")} /> : <SkelRows n={10} />;
+  if (!versions.data) return <SkelRows n={10} />;
 
   const words = query.trim().toLowerCase();
   const list = (previews ? versions.data : releases).filter((v) => `${v.id} ${nameOf(v)}`.toLowerCase().includes(words));
@@ -84,7 +85,7 @@ function VersionList({ plan, patch, query }: StepProps & { query: string }) {
       <ChoiceGroup label={t("components.newInstance.mcVersion")}>
         {list.map((v, i) => (
           <ChoiceRow key={v.id} checked={v.id === version} stop={v.id === version || (!chosenShown && i === 0)} onClick={() => patch({ version: v.id, build: null })}>
-            <div className="main new-version"><b>{v.id}</b><span className="ell">{nameOf(v)}</span></div>
+            <div className="main new-version"><b>{v.id}</b><span>{nameOf(v)}</span></div>
             {v === releases[0] && <Flag>{t("create.version.newest")}</Flag>}
             <span className="sub new-date">{monthOf(v.releaseTime)}</span>
           </ChoiceRow>

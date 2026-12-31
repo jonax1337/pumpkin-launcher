@@ -88,7 +88,8 @@ export function WorldRow({ instance, world, sharesName, running, jobsBlocked, on
           </small>
         </div>
         <div className="worlds-when">
-          {light && <span>{t(`worlds.light.${light}`)}</span>}
+          {/* Die Tageszeit im Spiel: mit Symbol, damit sie nicht als Datum über „zuletzt gespielt“ gelesen wird. */}
+          {light && <Flag icon={light === "night" ? "moon" : "sun"}>{t(`worlds.light.${light}`)}</Flag>}
           {backingUp ? (
             <span role="status">
               <Flag icon="backup">{t("detail.worlds.backingUp")}</Flag>

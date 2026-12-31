@@ -7,10 +7,15 @@
   .settings-list .opt { flex-wrap: wrap; gap: 8px 24px; }
   .settings-list .opt > div:first-child { flex: 1 1 220px; min-width: 0; }
   .settings-list .opt > .control { flex-wrap: wrap; justify-content: flex-end; max-width: 100%; margin-left: auto; }
-  .settings-list .opt small { overflow-wrap: anywhere; }
+  .settings-list .opt small { overflow-wrap: break-word; }
   .settings-list .opt .flag { margin-top: 2px; }
   .settings-list > [data-setting]:last-child > .opt:last-child, .settings-list > section:last-child > .opt:last-child { border-bottom: 0; }
   .settings-value { margin-left: 12px; font-weight: 550; color: var(--quiet); }
+  /* Die Auswahl bleibt neben dem Namen, der Regler bekommt darunter die ganze Zeile: Beim Umschalten wandert nichts. */
+  .opt.settings-memory > .control { display: contents; }
+  .settings-memory .seg { margin-left: auto; }
+  .settings-memory .range { flex: 1 0 100%; }
+  .settings-memory .range input { flex: 1; }
   /* Der Wert steht groß neben dem Namen, nicht noch einmal am Regler. */
   .settings-memory .range output { display: none; }
   .settings-lead { padding-top: 16px; }
@@ -21,7 +26,7 @@
   .settings-arguments { margin-top: 12px; font: 400 var(--t-s)/20px ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
   /* Umbruch nur zwischen den Argumenten. */
   .settings-arguments span { display: inline-block; max-width: 100%; }
-  .settings-path { margin: 8px 0; font-weight: 650; overflow-wrap: anywhere; }
+  .settings-path { margin: 8px 0; font-weight: 650; overflow-wrap: break-word; }
   .settings-env { display: grid; grid-template-columns: 1fr 1.4fr 40px; gap: 4px 8px; margin-bottom: 8px; }
   .settings-env .flag { grid-column: 1 / -1; }
   .settings-progress { width: 200px; }
@@ -30,18 +35,20 @@
   .settings-disclaimer { padding-top: 16px; }
 
   /* Speicher */
-  .settings-loading { display: grid; gap: 16px; padding-top: 16px; }
   .settings-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; padding: 16px 0 12px; }
   .settings-total b { font-size: 38px; font-weight: 800; font-stretch: 112%; letter-spacing: -.02em; line-height: 1; }
   .settings-total span { color: var(--quiet); font-weight: 550; }
   .settings-volumes { display: flex; align-items: flex-start; margin: 8px -4px 0; }
-  .settings-volumes button { min-width: 0; width: calc(max(var(--edge), 62px * var(--tz)) + 8px); padding: 0 4px 10px; border-radius: var(--r); text-align: center; }
+  .settings-volumes > * { min-width: 0; width: calc(max(var(--edge), 62px * var(--tz)) + 8px); padding: 0 4px 10px; border-radius: var(--r); text-align: center; }
   .settings-volumes button:hover { background: var(--tint); }
   .settings-volumes i { display: flex; align-items: flex-end; height: calc(var(--high) * 1.06); }
   /* Das Bild hat Rand um das Modell: so groß und so verschoben, füllt das Modell genau die Kante. */
   .settings-volumes img { display: block; width: calc(var(--edge) * 1.258); max-width: none; margin: 0 0 calc(var(--edge) * -.119) calc(var(--edge) * -.128); pointer-events: none; }
-  .settings-volumes b { margin-top: 10px; font-size: var(--t-s); font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  /* Immer zwei Zeilen hoch, damit die Höhe nicht an den Namen hängt. */
+  .settings-volumes b { min-height: 2.5em; margin-top: 10px; font-size: var(--t-s); font-weight: 650; line-height: 1.25; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .settings-volumes small { display: block; margin-top: 2px; font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
+  /* So hoch wie mit dem Knopf, ob er da ist oder nicht. */
+  .settings-shared .part { min-height: 70px; }
   .row.settings-usage { width: 100%; min-height: 60px; padding-block: 10px; text-align: left; }
   button.settings-usage:hover { background: var(--tint); }
   .settings-usage > img { width: 44px; height: 38px; flex: none; }

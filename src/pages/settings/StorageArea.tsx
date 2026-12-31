@@ -1,19 +1,24 @@
-import { useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { sheetWidth } from "@/app/Screen";
 import { loaderLine } from "@/components/common";
+import { DoneButton, useDone } from "@/components/DoneButton";
 import { ErrorBox } from "@/components/ErrorBox";
 import { Thumb } from "@/components/Thumb";
+import { useInstances } from "@/hooks/useInstances";
 import { useClearCache } from "@/hooks/useStorage";
 import { useI18n } from "@/i18n";
+import { TEXT_SCALE } from "@/app/useAppearance";
 import { Button, Icon, Part, Row, Skel, type IconName } from "@/ui";
 import { formatSize } from "@/lib/format";
 import { instanceUrl } from "@/lib/routes";
 import type { StorageOverview } from "@/lib/types";
 import { useStage } from "@/stage/StageProvider";
+import { useCurrentInstance } from "@/store/current";
 import { landscapeFor } from "@/store/look";
+import { useSettings } from "@/store/settings";
 import { placed } from "./roomStage";
-import { modelEdges } from "./settingsModel";
+import { edgeLimit, modelEdges } from "./settingsModel";
 import { useInstanceUsage, type InstanceUsage } from "./useInstanceUsage";
 
 const BYTES_PER_MB = 1024 * 1024;
@@ -30,29 +35,37 @@ const onResize = (notify: () => void) => {
   return () => removeEventListener("resize", notify);
 };
 
-/** Breite des Inhalts im Bogen. */
-const useContentWidth = () => useSyncExternalStore(onResize, () => sheetWidth(innerWidth) - SHEET_PADDING);
+/** Wie viel Platz die Modelle haben: die Breite des Inhalts im Bogen und die Textgröße, mit der die Namen wachsen. */
+function useModelSpace() {
+  const width = useSyncExternalStore(onResize, () => sheetWidth(innerWidth) - SHEET_PADDING);
+  const textScale = TEXT_SCALE[useSettings((s) => s.textSize)];
+  return { width, textScale };
+}
 
-/** Das Modell zum Speicher: die gezeigte Instanz, sonst die größte. */
+/** Höhe und Kante der Modelle als CSS-Variablen. */
+const sized = (name: "--high" | "--edge", px: number) => ({ [name]: `${Math.round(px)}px` }) as CSSProperties;
+
+/** Das Modell zum Speicher: die gezeigte Instanz, sonst die größte; während der Messung die gewählte, damit keines verschwindet. */
 export function StorageStage({ shownId, nav }: { shownId: string | null; nav: () => HTMLElement | null }) {
   const { usage } = useInstanceUsage();
-  const shown = usage.find(({ instance }) => instance.id === shownId) ?? usage[0];
-  useStage(shown ? placed({ model: landscapeFor(shown.instance) }, nav) : null);
+  const current = useCurrentInstance();
+  const shown = (usage.find(({ instance }) => instance.id === shownId) ?? usage[0])?.instance ?? current;
+  useStage(shown ? placed({ model: landscapeFor(shown) }, nav) : null);
   return null;
 }
 
 /** Die Instanzen nebeneinander als Modelle, deren Rauminhalt ihrem Platz entspricht. */
-function Volumes({ usage, edges, onShow }: { usage: InstanceUsage; edges: number[]; onShow: Show }) {
+function Volumes({ usage, edges, high, onShow }: { usage: InstanceUsage; edges: number[]; high: number; onShow: Show }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   return (
-    <div className="settings-volumes" style={{ "--high": `${Math.round(edges[0])}px` } as CSSProperties}>
+    <div className="settings-volumes" style={sized("--high", high)}>
       {usage.map(({ instance, bytes }, index) => (
         <button
           key={instance.id}
           type="button"
           title={t("settings.storage.openInstance", { name: instance.name })}
-          style={{ "--edge": `${Math.round(edges[index])}px` } as CSSProperties}
+          style={sized("--edge", edges[index])}
           onPointerEnter={() => onShow(instance.id)}
           onFocus={() => onShow(instance.id)}
           onClick={() => navigate(instanceUrl(instance.id))}
@@ -87,7 +100,7 @@ function UsageList({ usage, most, onShow }: { usage: InstanceUsage; most: number
           key={instance.id}
           type="button"
           className="row settings-usage"
-          title={`${t("settings.storage.openInstance", { name: instance.name })} · ${loaderLine(instance)}`}
+          title={`${t("settings.storage.openInstance", { name: instance.name })}, ${loaderLine(instance)}`}
           onPointerEnter={() => onShow(instance.id)}
           onFocus={() => onShow(instance.id)}
           onClick={() => navigate(instanceUrl(instance.id))}
@@ -109,8 +122,8 @@ function UsageList({ usage, most, onShow }: { usage: InstanceUsage; most: number
   );
 }
 
-/** Ein Posten der gemeinsamen Dateien; `most` zeigt ihn mit Balken neben den Instanzen. */
-function SharedRow({ icon, name, note, bytes, most }: { icon: IconName; name: string; note?: string; bytes: number; most?: number }) {
+/** Ein Posten der gemeinsamen Dateien; `most` zeigt ihn mit Balken neben den Instanzen, ohne `bytes` wird noch gemessen. */
+function SharedRow({ icon, name, note, bytes, most }: { icon: IconName; name: string; note?: string; bytes?: number; most?: number }) {
   return (
     <Row className="settings-usage">
       <span className="settings-usage-icon">
@@ -119,17 +132,19 @@ function SharedRow({ icon, name, note, bytes, most }: { icon: IconName; name: st
       <div className="main">
         <b>{name}</b>
         {note && <small>{note}</small>}
-        {most !== undefined && <Bar bytes={bytes} most={most} />}
+        {most !== undefined && <Bar bytes={bytes ?? 0} most={most} />}
       </div>
-      <span className="settings-size">{formatSize(bytes)}</span>
+      <span className="settings-size">{bytes === undefined ? <Skel className="h-4" /> : formatSize(bytes)}</span>
     </Row>
   );
 }
 
 function Breakdown({ overview, usage, onShow }: { overview: StorageOverview; usage: InstanceUsage; onShow: Show }) {
   const { t } = useI18n();
-  const clear = useClearCache();
-  const edges = modelEdges(usage.map(({ bytes }) => bytes), useContentWidth());
+  const [freed, confirm] = useDone();
+  const clear = useClearCache(confirm);
+  const { width, textScale } = useModelSpace();
+  const edges = modelEdges(usage.map(({ bytes }) => bytes), width, textScale);
   const total = overview.instances.reduce((sum, { bytes }) => sum + bytes, overview.modCacheBytes + overview.sharedBytes);
   const freeMb = overview.instancesFreeMb ?? overview.freeMb;
   // Balken der Liste und der gemeinsamen Dateien teilen sich den Maßstab.
@@ -143,20 +158,71 @@ function Breakdown({ overview, usage, onShow }: { overview: StorageOverview; usa
           {freeMb == null ? t("settings.storage.usedOnly") : t("settings.storage.used", { free: formatSize(freeMb * BYTES_PER_MB) })}
         </span>
       </p>
-      {edges ? <Volumes usage={usage} edges={edges} onShow={onShow} /> : <UsageList usage={usage} most={most} onShow={onShow} />}
-      <Part
-        title={t("settings.storage.sharedTitle")}
-        end={
-          overview.unusedCacheBytes > 0 && (
-            <Button disabled={clear.isPending} onClick={() => clear.mutate()}>
+      {edges ? (
+        <Volumes usage={usage} edges={edges} high={edgeLimit(usage.length, width, textScale)!} onShow={onShow} />
+      ) : (
+        <UsageList usage={usage} most={most} onShow={onShow} />
+      )}
+      <Shared
+        sharedBytes={overview.sharedBytes}
+        cacheBytes={overview.modCacheBytes}
+        most={sharedMost}
+        action={
+          // Nach dem Löschen bleibt der Knopf noch stehen: Er sagt, wie viel frei wurde.
+          (freed || overview.unusedCacheBytes > 0) && (
+            <DoneButton done={!!freed} doneLabel={freed} disabled={clear.isPending} onClick={() => !freed && clear.mutate()}>
               {t("settings.storage.deleteUnused", { size: formatSize(overview.unusedCacheBytes) })}
-            </Button>
+            </DoneButton>
           )
         }
       />
-      <SharedRow icon="cube" name={t("settings.storage.game")} bytes={overview.sharedBytes} most={sharedMost} />
-      <SharedRow icon="package" name={t("settings.storage.cachedMods")} note={t("settings.storage.cachedNote")} bytes={overview.modCacheBytes} most={sharedMost} />
     </>
+  );
+}
+
+/** Die gemeinsamen Dateien unter den Instanzen, gemessen oder noch nicht. */
+function Shared({ sharedBytes, cacheBytes, most, action }: { sharedBytes?: number; cacheBytes?: number; most?: number; action?: ReactNode }) {
+  const { t } = useI18n();
+  return (
+    <div className="settings-shared">
+      <Part title={t("settings.storage.sharedTitle")} end={action} />
+      <SharedRow icon="cube" name={t("settings.storage.game")} bytes={sharedBytes} most={most} />
+      <SharedRow icon="package" name={t("settings.storage.cachedMods")} note={t("settings.storage.cachedNote")} bytes={cacheBytes} most={most} />
+    </div>
+  );
+}
+
+/** Während der Messung: dieselben Höhen wie mit Ergebnis, damit darunter nichts springt. Die Anzahl der Instanzen steht schon fest. */
+function Measuring() {
+  const { t } = useI18n();
+  const count = useInstances().data?.length ?? 0;
+  const { width, textScale } = useModelSpace();
+  const high = edgeLimit(count, width, textScale);
+  return (
+    <div aria-busy="true">
+      <p className="settings-total">
+        {/* Platzhalter mit Schrift: So stimmen Höhe und Grundlinie mit der gemessenen Zahl überein. */}
+        <b aria-hidden="true" className="skel text-transparent select-none">00 GB</b>
+        <span role="status">{t("settings.storage.measuring")}</span>
+      </p>
+      {high ? (
+        <div className="settings-volumes" style={sized("--high", high)}>
+          {Array.from({ length: count }, (_, index) => (
+            <span key={index} style={sized("--edge", high * 0.75)}>
+              <i><Skel className="h-(--edge) w-full" /></i>
+              <b>{"\u00a0"}</b>
+              <small>{"\u00a0"}</small>
+            </span>
+          ))}
+        </div>
+      ) : (
+        Array.from({ length: Math.min(count, FIRST_ROWS) }, (_, index) => (
+          <Row key={index} className="settings-usage"><Skel className="h-9 flex-1" /></Row>
+        ))
+      )}
+      {!high && count > FIRST_ROWS && <div className="settings-after"><Skel className="h-10 w-56" /></div>}
+      <Shared most={high ? undefined : 1} />
+    </div>
   );
 }
 
@@ -164,15 +230,7 @@ function Breakdown({ overview, usage, onShow }: { overview: StorageOverview; usa
 export function StorageArea({ onShow }: { onShow: Show }) {
   const { t } = useI18n();
   const { overview, usage } = useInstanceUsage();
-  if (overview.isPending) {
-    return (
-      <div className="settings-loading">
-        <Skel className="h-10 w-48" />
-        <Skel className="h-40" />
-        <Skel className="h-14" />
-      </div>
-    );
-  }
+  if (overview.isPending) return <Measuring />;
   if (overview.isError) {
     return <ErrorBox title={t("settings.storage.loadFailed")} error={overview.error} onRetry={() => void overview.refetch()} />;
   }

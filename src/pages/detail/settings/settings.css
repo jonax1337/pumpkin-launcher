@@ -15,7 +15,11 @@
   .setup-fold > .control { gap: 8px; font-weight: 600; }
   .setup-env { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
   .setup .setup-notes textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
-  .setup-notes textarea:read-only { color: var(--quiet); }
+  /* Gesperrt ohne Feldfläche, aber lesbar und kopierbar: den Seed braucht man gerade bei laufendem Spiel. */
+  .field.setup-notes:has(:read-only) { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+  .setup-notes textarea:read-only { color: var(--quiet); cursor: default; }
+  /* Leer gibt es nichts zu lesen: dann wie jedes gesperrte Feld. */
+  .field.setup-notes:has(:read-only:placeholder-shown) { opacity: .5; }
   .setup-changes { display: grid; grid-template-columns: 160px 1fr; padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; line-height: 1.5; }
   .setup-changes:last-child { border: 0; }
   .setup-changes h3 { font-size: var(--t-m); font-weight: 650; }

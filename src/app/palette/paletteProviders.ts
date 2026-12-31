@@ -18,6 +18,8 @@ type Go = (to: string) => void;
 
 export interface InstanceActions {
   phaseOf: (instanceId: string) => Phase;
+  /** Warum die Instanz gerade nicht starten kann, wenn ein anderer Vorgang an ihr arbeitet. */
+  blockerOf: (instanceId: string) => string | null;
   open: (instance: Instance, tab?: InstanceTab) => void;
   /** Dieselbe Funktion wie der Spielen-Knopf (`usePlay`); mit `quickPlay` direkt in Welt oder Server. */
   play: (instance: Instance, quickPlay: QuickPlay | null) => void;
@@ -25,17 +27,24 @@ export interface InstanceActions {
   stop: (instance: Instance) => void;
 }
 
-/** Phasen, in denen nicht gestartet werden kann; der Grund steht dann in der zweiten Zeile. */
+/** Phasen, in denen nicht gestartet werden kann; der Grund steht dann in der zweiten Zeile. „Lädt“ gehört nicht dazu: `usePlay` wartet den Status ab. */
 const PLAY_BLOCKED_BY: Partial<Record<Phase, TKey>> = {
-  loading: "ui.dialog.pending",
   preparing: "components.game.installing",
   starting: "components.game.starting",
 };
 
+function blockReason(instance: Instance, actions: InstanceActions): string | null {
+  const phase = actions.phaseOf(instance.id);
+  const key = PLAY_BLOCKED_BY[phase];
+  if (key) return t(key);
+  // Ein laufendes Spiel lässt sich immer beenden.
+  return phase === "running" ? null : actions.blockerOf(instance.id);
+}
+
 export function instanceItem(instance: Instance, actions: InstanceActions): PaletteItem {
   const phase = actions.phaseOf(instance.id);
   const running = phase === "running";
-  const blockedBy = PLAY_BLOCKED_BY[phase];
+  const blockedBy = blockReason(instance, actions);
   const start = running
     ? { verb: t("palette.verb.stop"), run: () => actions.stop(instance) }
     : { verb: t("common.play"), run: () => actions.play(instance, null) };
@@ -43,7 +52,7 @@ export function instanceItem(instance: Instance, actions: InstanceActions): Pale
     id: `play:${instance.id}`,
     group: "instances",
     name: instance.name,
-    detail: blockedBy ? t(blockedBy) : loaderLine(instance),
+    detail: blockedBy ?? loaderLine(instance),
     keywords: [instance.group ?? "", ...words(running ? "palette.kw.stop" : "palette.kw.play")],
     art: { landscape: landscapeFor(instance) },
     played: !!instance.lastPlayedAt,
@@ -54,9 +63,7 @@ export function instanceItem(instance: Instance, actions: InstanceActions): Pale
 
 /** Warum gerade nicht in eine Welt oder auf einen Server gestartet werden kann; dort hilft auch Beenden nicht. */
 function targetBlocked(instance: Instance, actions: InstanceActions) {
-  const phase = actions.phaseOf(instance.id);
-  const key = phase === "running" ? "components.game.running" : PLAY_BLOCKED_BY[phase];
-  return key && t(key);
+  return actions.phaseOf(instance.id) === "running" ? t("components.game.running") : blockReason(instance, actions);
 }
 
 /** Zweite Zeile eines Servers, bei Bedarf mit der Instanz dahinter. */
@@ -97,7 +104,7 @@ export function serverItem(instance: Instance, server: Server, shared: boolean, 
     id: `server:${instance.id}:${server.address}`,
     group: "worlds",
     name: server.name,
-    detail: serverLine(blocked ?? server.address, place),
+    detail: blocked ?? serverLine(server.address, place),
     keywords: [server.address, instance.name, ...resumeWords(instance, target)],
     art: { icon: "server" },
     server: blocked ? undefined : { instanceId: instance.id, address: server.address, place },

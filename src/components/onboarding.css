@@ -1,8 +1,9 @@
 /* Erster Start: Frage und nächster Schritt in der Ecke wie auf dem Start, rechts daneben die Anfänge. */
 @layer components {
-  .who.welcome { width: min(860px, calc(100% - 430px)); }
+  /* Neben der Liste (356 px und 32 px Rand) bleibt mindestens eine Lücke von 24 px. */
+  .who.welcome { width: min(860px, calc(100% - var(--edge) - 412px)); }
   .welcome-starts { position: absolute; right: 32px; bottom: 51px; width: 356px; }
-  .welcome-starts button { display: flex; align-items: center; gap: 14px; width: 100%; height: 76px; padding: 0 12px; border-radius: var(--r); }
+  .welcome-starts button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 6px 12px; border-radius: var(--r); }
   .welcome-starts button:hover:not(:disabled) { background: var(--tint); }
   .welcome-starts button[aria-checked="true"] { background: var(--tint2); }
   .welcome-starts button:disabled { opacity: .55; }

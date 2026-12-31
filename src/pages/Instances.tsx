@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { useNavigate } from "react-router";
 import { Screen, TOP } from "@/app/Screen";
 import { ErrorBox } from "@/components/ErrorBox";
@@ -17,16 +17,17 @@ import { DeleteDialog } from "./instances/DeleteDialog";
 import { EmptyLibrary } from "./instances/EmptyLibrary";
 import { GroupNameDialog } from "./instances/GroupNameDialog";
 import { GroupSection } from "./instances/GroupSection";
-import { InstanceEntry } from "./instances/InstanceEntry";
+import { InstanceEntry, ListHeads } from "./instances/InstanceEntry";
 import { useLibrarySelection } from "./instances/librarySelection";
 import { resetFilters, useLibraryFilters } from "./instances/libraryStore";
 import { LibraryToolbar } from "./instances/LibraryToolbar";
 import {
-  hasFilters, matchesFilters, orderedGroups, sectionsOf, shelfSize, versionsOf, type LibraryFilters, type Section, type Sort,
+  groupSpan, hasFilters, matchesFilters, orderedGroups, sectionsOf, shelfSize, versionsOf, type LibraryFilters, type Section, type Sort,
 } from "./instances/libraryModel";
 import { SelectionBar } from "./instances/SelectionBar";
 import { useDragToGroup, type DropTarget } from "./instances/useDragToGroup";
 import { useGroupActions } from "./instances/useGroupActions";
+import { useKeepPlace } from "./instances/useKeepPlace";
 import { useLibraryKeys } from "./instances/useLibraryKeys";
 import { useLibrarySort } from "./instances/useLibrarySort";
 import "./instances/library.css";
@@ -91,17 +92,25 @@ function Library({ instances }: { instances: Instance[] }) {
   const shown = instances.filter((instance) => matchesFilters(instance, filters)).sort(SORTS[sort]);
   const sections = sectionsOf(shown, groups);
   const visibleIds = sections.filter(([group]) => !isClosed(group)).flatMap(([, members]) => members.map((instance) => instance.id));
-  const { columns, picture } = shelfSize(everything.map(([group, members]) => ({ count: members.length, closed: isClosed(group) })), width, height, TOP);
+  const { columns, picture } = shelfSize(everything.map(([, members]) => members.length), width, height, TOP);
 
   const selection = useLibrarySelection(visibleIds);
   const pickedInstances = instances.filter((instance) => selection.picked.includes(instance.id));
   const actions = useGroupActions(instances, groups);
-  const askDelete = () => setRemoving(pickedInstances);
+  const askDelete = (ids: string[]) => setRemoving(instances.filter((instance) => ids.includes(instance.id)));
   const { drag, onPointerDown } = useDragToGroup(
     (id) => (selection.isChosen(id) ? [id, ...selection.picked.filter((other) => other !== id)] : [id]),
     (ids: string[], target: DropTarget) => (target === "new" ? setNaming({ ids }) : actions.move(ids, target.group)),
   );
   useLibraryKeys(selection, visibleIds, askDelete, !!drag);
+  useKeepPlace();
+
+  // Mit der Auswahlleiste verschwindet der Knopf, der den Fokus hatte: Er geht an „Auswählen“ zurück.
+  const wasChoosing = useRef(false);
+  useEffect(() => {
+    if (wasChoosing.current && !selection.choosing && document.activeElement === document.body) document.querySelector<HTMLElement>(".lib-select")?.focus();
+    wasChoosing.current = selection.choosing;
+  }, [selection.choosing]);
 
   useEffect(() => {
     if (!drag) return;
@@ -152,7 +161,7 @@ function Library({ instances }: { instances: Instance[] }) {
     { id: "reset", text: t("pages.instances.resetSearch"), icon: "close", disabled: !hasFilters(filters), onSelect: resetFilters },
     "-",
     { id: "pick", text: t("pages.instances.pick"), icon: "check", disabled: !visibleIds.length || selection.choosing, onSelect: selection.start },
-    { id: "select-all", text: t("pages.instances.selectAll"), icon: "check", disabled: !visibleIds.length || count === visibleIds.length, onSelect: () => selection.choose(visibleIds) },
+    { id: "select-all", text: t("pages.instances.selectAll"), icon: "models", disabled: !visibleIds.length || count === visibleIds.length, onSelect: () => selection.choose(visibleIds) },
   ];
 
   const section = ([group, members]: Section) => {
@@ -162,7 +171,7 @@ function Library({ instances }: { instances: Instance[] }) {
       <GroupSection
         key={group ?? ""} name={group} heading={grouped} count={members.length} closed={closed} list={list}
         onFold={() => setCollapsed(group ?? "", !closed)} menu={group === null ? [] : groupMenu(group)}
-        span={list || closed ? 1 : Math.min(members.length, columns)}
+        span={list ? 1 : groupSpan(members.length, columns)}
         target={!own && !!drag?.target && drag.target !== "new" && drag.target.group === group}
       >
         {members.map((instance) => (
@@ -182,7 +191,7 @@ function Library({ instances }: { instances: Instance[] }) {
         <SelectionBar
           picked={pickedInstances} total={visibleIds.length} groups={groups}
           onChooseAll={() => selection.choose(visibleIds)} onMove={actions.move} onNewGroup={(ids) => setNaming({ ids })}
-          onDelete={askDelete} onDone={selection.end}
+          onDelete={() => askDelete(selection.picked)} onDone={selection.end}
         />
       ) : (
         <LibraryToolbar
@@ -200,13 +209,14 @@ function Library({ instances }: { instances: Instance[] }) {
           ref={(shelf) => void (shelf && (shelf.scrollTop = shelfScroll))}
         >
           <div className={list ? "lib-sorted" : "lib-table"} style={{ "--cols": columns, "--pic": `${picture}px` } as CSSProperties}>
+            {list && shown.length > 0 && <ListHeads showCreated={sort === "created"} />}
             {shown.length ? sections.map(section) : <NoResults filters={filters} />}
           </div>
         </div>
       </ContextMenu>
       {drag && dragged && (
         <>
-          <div className="lib-ghost" style={{ translate: `${drag.x}px ${drag.y}px` }}>
+          <div className="lib-ghost" data-over-new={drag.target === "new" || undefined} style={{ translate: `${drag.x}px ${drag.y}px` }}>
             <Thumb landscape={landscapeFor(dragged)} />
             <b>{drag.ids.length === 1 ? dragged.name : t("library.instances", { n: drag.ids.length })}</b>
           </div>

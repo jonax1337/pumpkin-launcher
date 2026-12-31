@@ -6,17 +6,21 @@ import { Thumb } from "@/components/Thumb";
 import { dequeueContent } from "@/hooks/contentQueue";
 import { cancelContent } from "@/hooks/useContent";
 import { useInstances } from "@/hooks/useInstances";
+import { useNow } from "@/components/play/useNow";
 import { useCancelInstall } from "@/hooks/usePlay";
 import { useRunningTasks } from "@/hooks/useRunningTasks";
 import { useI18n } from "@/i18n";
 import { Button, Flag, Icon, IconButton, Progress, SlimButton, TextButton, Tip, toastUndo, Trunc, type IconName } from "@/ui";
 import type { BlockedFile } from "@/lib/content-types";
 import { openPage } from "@/lib/links";
+import { formatClock } from "@/lib/format";
 import { progressLabel, progressShare } from "@/lib/progress";
-import { installStepLabel, type InstallProgress } from "@/lib/types";
+import { installStepLabel, type Instance, type InstallProgress } from "@/lib/types";
 import type { QueuedContent } from "@/store/contentQueue";
 import type { useContentState } from "@/store/contentState";
+import { useGame } from "@/store/game";
 import { landscapeFor } from "@/store/look";
+import { askStop } from "@/store/stopAsk";
 import { useTasks, type DoneTask } from "@/store/tasks";
 import "./TasksButton.css";
 
@@ -36,7 +40,8 @@ function TaskRow({ name, instanceId, fallback = "download", status, end, childre
   return (
     <section>
       <TaskIcon instanceId={instanceId} fallback={fallback} />
-      <div className="main"><Trunc as="b" text={name} />{status}</div>
+      {/* Zwei Zeilen: Bei „… in Instanz installieren“ steht am Ende, was geschieht. */}
+      <div className="main"><b title={name}>{name}</b>{status}</div>
       {end}
       {children && <div className="below">{children}</div>}
     </section>
@@ -46,6 +51,21 @@ function TaskRow({ name, instanceId, fallback = "download", status, end, childre
 /** Kreuz am Zeilenende. Ohne Tooltip des Kits: Er stünde schon beim Fokus über der Nachbarzeile. */
 function DropButton({ name, label, onClick }: { name: string; label: string; onClick: () => void }) {
   return <IconButton icon="close" label={label} aria-label={`${name}: ${label}`} title={label} tip={false} className="tasks-drop" onClick={onClick} />;
+}
+
+/** Ein laufendes Spiel: seit wann, und „Beenden“ mit derselben Rückfrage wie überall. */
+function GameRow({ instance, since, onStop }: { instance: Instance; since: number; onStop: (instance: Instance) => void }) {
+  const { t } = useI18n();
+  const now = useNow(true);
+  const quit = t("components.game.quit");
+  return (
+    <TaskRow
+      name={instance.name}
+      instanceId={instance.id}
+      status={<small>{`${t("components.game.runningSince")} ${formatClock(now - since)}`}</small>}
+      end={<Button aria-label={`${instance.name}: ${quit}`} onClick={() => onStop(instance)}>{quit}</Button>}
+    />
+  );
 }
 
 function InstallRow({ progress: { instanceId, step, done, total } }: { progress: InstallProgress }) {
@@ -64,7 +84,7 @@ function InstallRow({ progress: { instanceId, step, done, total } }: { progress:
 function ContentRow({ content }: { content: ReturnType<typeof useContentState.getState> }) {
   const { t } = useI18n();
   const name = content.label ?? t("ui.tasks.loadingContents");
-  const step = progressLabel(content.progress);
+  const step = content.cancelling ? t("components.job.cancelling") : progressLabel(content.progress);
   return (
     <TaskRow
       name={name}
@@ -77,10 +97,16 @@ function ContentRow({ content }: { content: ReturnType<typeof useContentState.ge
   );
 }
 
-function QueuedRow({ job: { id, label } }: { job: QueuedContent }) {
+/** `next`: Der Vorgang kommt nach dem laufenden dran. */
+function QueuedRow({ job: { id, label, instanceIds }, next }: { job: QueuedContent; next: boolean }) {
   const { t } = useI18n();
   return (
-    <TaskRow name={label} status={<small>{t("tasks.waiting")}</small>} end={<DropButton name={label} label={t("common.remove")} onClick={() => dequeueContent(id)} />} />
+    <TaskRow
+      name={label}
+      instanceId={instanceIds?.[0]}
+      status={<small>{t(next ? "tasks.next" : "tasks.waiting")}</small>}
+      end={<DropButton name={label} label={t("common.remove")} onClick={() => dequeueContent(id)} />}
+    />
   );
 }
 
@@ -137,7 +163,7 @@ function ManualRow({ entry }: { entry: ManualEntry }) {
 }
 
 /** Abgeschlossen oder gescheitert; „Öffnen“ führt zu dem, woran gearbeitet wurde. */
-function HistoryRow({ task: { id, label, sub, state, to, retry } }: { task: DoneTask }) {
+function HistoryRow({ task: { id, label, sub, state, to, retry, status } }: { task: DoneTask }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const instanceId = to && matchPath("/instances/:id", to.split("?")[0])?.params.id;
@@ -158,7 +184,7 @@ function HistoryRow({ task: { id, label, sub, state, to, retry } }: { task: Done
         name={label}
         instanceId={instanceId}
         fallback="error"
-        status={<Flag tone="bad" icon="error">{t("tasks.failed")}</Flag>}
+        status={<Flag tone="bad" icon="error">{status ?? t("tasks.failed")}</Flag>}
         end={<DropButton name={label} label={t("common.remove")} onClick={() => useTasks.getState().remove(id)} />}
       >
         <p>{sub}</p>
@@ -188,8 +214,19 @@ function HistoryRow({ task: { id, label, sub, state, to, retry } }: { task: Done
   );
 }
 
-/** Alles, was das Fenster zeigt, in seiner Reihenfolge: was läuft, was den Nutzer braucht, der Rest. */
+/** Die laufenden Spiele: Aus dem Menü lässt sich jedes beenden, auch wenn mehrere laufen. */
+function useRunningGames() {
+  const started = useGame((s) => s.started);
+  const instances = useInstances().data ?? [];
+  return instances.flatMap((instance) => (started[instance.id] ? [{ instance, since: started[instance.id] }] : []));
+}
+
+/**
+ * Alles, was das Fenster zeigt, in seiner Reihenfolge: die Spiele, was läuft, was den Nutzer braucht, der Rest.
+ * `busy` ist die Zahl am Knopf: offene Aufgaben. Ein laufendes Spiel ist keine, es arbeitet nichts auf ein Ende hin.
+ */
 function useTaskList() {
+  const games = useRunningGames();
   const { installs, content, queued } = useRunningTasks();
   const entries = useManualDownloads((s) => s.entries);
   const history = useTasks((s) => s.history);
@@ -198,6 +235,7 @@ function useTaskList() {
   const jobs = queued ?? [];
   const busy = running.length + (content ? 1 : 0) + manual.length + jobs.length;
   return {
+    games,
     running,
     content,
     manual,
@@ -205,7 +243,7 @@ function useTaskList() {
     failed: history.filter((task) => task.state === "fail"),
     done: history.filter((task) => task.state === "done"),
     busy,
-    total: busy + history.length,
+    total: games.length + busy + history.length,
   };
 }
 
@@ -220,9 +258,16 @@ function useKeepFocus() {
   return panel;
 }
 
-function TaskPanel({ list, onGone }: { list: ReturnType<typeof useTaskList>; onGone: (e: Event) => void }) {
+function TaskPanel({ list, onStop, onGone }: {
+  list: ReturnType<typeof useTaskList>; onStop: (instance: Instance) => void; onGone: (e: Event) => void;
+}) {
   const { t } = useI18n();
   const panel = useKeepFocus();
+  // Was im offenen Fenster steht, gilt als gesehen, auch ein Fehler, der erst jetzt dazukommt.
+  const unseen = list.failed.some((task) => !task.seen);
+  useEffect(() => {
+    if (unseen) useTasks.getState().markSeen();
+  }, [unseen]);
   return (
     <Popover.Content
       ref={panel}
@@ -238,11 +283,12 @@ function TaskPanel({ list, onGone }: { list: ReturnType<typeof useTaskList>; onG
       }}
       onCloseAutoFocus={onGone}
     >
+      {list.games.map((game) => <GameRow key={game.instance.id} {...game} onStop={onStop} />)}
       {list.running.map((progress) => <InstallRow key={progress.instanceId} progress={progress} />)}
       {list.content && <ContentRow content={list.content} />}
       {list.manual.map((entry) => <ManualRow key={entry.key} entry={entry} />)}
       {list.failed.map((task) => <HistoryRow key={task.id} task={task} />)}
-      {list.jobs.map((job) => <QueuedRow key={job.id} job={job} />)}
+      {list.jobs.map((job, index) => <QueuedRow key={job.id} job={job} next={index === 0} />)}
       {list.done.map((task) => <HistoryRow key={task.id} task={task} />)}
       {list.done.length > 0 && (
         <footer><TextButton onClick={() => useTasks.getState().clearDone()}>{t("ui.tasks.clearDone")}</TextButton></footer>
@@ -251,12 +297,13 @@ function TaskPanel({ list, onGone }: { list: ReturnType<typeof useTaskList>; onG
   );
 }
 
-/** Aufgaben in der Titelleiste: nur da, wenn es welche gibt, mit der Zahl der offenen. Öffnet das Fenster darunter. */
+/** Aufgaben in der Titelleiste: nur da, wenn es welche oder laufende Spiele gibt, mit der Zahl der offenen Aufgaben. Öffnet das Fenster darunter. */
 export function TasksButton() {
   const { t } = useI18n();
   const list = useTaskList();
   const open = useTasksPanel((s) => s.open);
   const trigger = useRef<HTMLButtonElement>(null);
+  const stopping = useRef<Instance | null>(null);
   const empty = list.total === 0;
 
   // Ein Neuversuch meldet sich erst einen Moment, nachdem seine Fehlerzeile weg ist: deshalb eine Runde warten.
@@ -271,24 +318,41 @@ export function TasksButton() {
 
   const title = t("ui.tasks.title");
   const running = t(list.busy === 1 ? "ui.tasks.ariaRunning.one" : "ui.tasks.ariaRunning.other", { count: list.busy });
+  const failed = list.failed.filter((task) => !task.seen).length;
+  const playing = list.games.length;
+  const name = [
+    list.busy ? running : title,
+    playing ? t(playing === 1 ? "tasks.gamesAria.one" : "tasks.gamesAria.other", { count: playing }) : "",
+    failed ? t("tasks.failedAria", { count: failed }) : "",
+  ].filter(Boolean).join(", ");
+  // Das Fenster liegt über Dialogen: Es schließt zuerst, dann kommt die Rückfrage.
+  const stop = (instance: Instance) => {
+    stopping.current = instance;
+    useTasksPanel.setState({ open: false });
+  };
   // Mit der letzten Aufgabe verschwindet auch der Knopf; der Fokus geht dann auf die Seite statt auf body.
   const returnFocus = (e: Event) => {
-    if (trigger.current) return;
+    const game = stopping.current;
+    stopping.current = null;
+    if (trigger.current && !game) return;
     e.preventDefault();
-    document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
+    (trigger.current ?? document.querySelector<HTMLElement>("main"))?.focus({ preventScroll: true });
+    // Erst jetzt fragen: So merkt sich der Dialog den Knopf, zu dem der Fokus zurück soll.
+    if (game) askStop(game);
   };
   return (
     <Popover.Root open={open} onOpenChange={(next) => useTasksPanel.setState({ open: next })}>
       <Tip label={title}>
         <Popover.Trigger asChild>
-          <button ref={trigger} type="button" className="tool" aria-label={list.busy ? running : title}>
+          <button ref={trigger} type="button" className="tool" aria-label={name}>
             <Icon name="tasks" />
             {list.busy > 0 && <em>{list.busy}</em>}
+            {failed > 0 && <i className="tasks-alert"><Icon name="error" size={14} /></i>}
           </button>
         </Popover.Trigger>
       </Tip>
       <Popover.Portal>
-        <TaskPanel list={list} onGone={returnFocus} />
+        <TaskPanel list={list} onStop={stop} onGone={returnFocus} />
       </Popover.Portal>
     </Popover.Root>
   );

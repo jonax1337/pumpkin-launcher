@@ -20,11 +20,13 @@ import { isGameActive, useGame } from "@/store/game";
 import { useSettings } from "@/store/settings";
 import { StageProvider } from "@/stage/StageProvider";
 import { AppContextMenu } from "./AppContextMenu";
+import { useInputMode } from "./inputMode";
 import { CommandPalette } from "./palette/CommandPalette";
 import { useRoomColors } from "./room";
 import { StageStill } from "./StageStill";
 import { TitleBar } from "./TitleBar";
 import { useAppearance } from "./useAppearance";
+import { useFocusKeeper } from "./useFocusKeeper";
 import { usePageFocus } from "./usePageFocus";
 import { usePageTitle } from "./usePageTitle";
 import { useShortcuts } from "./useShortcuts";
@@ -55,6 +57,8 @@ export function Layout() {
   const { room, night } = useRoomColors();
   useShowWhenReady();
   useAppearance();
+  useInputMode();
+  useFocusKeeper();
   useGameEvents();
   useOpenedPack();
   useMigrateLooks();
@@ -82,8 +86,8 @@ export function Layout() {
           <CommandPalette />
           <ManualDownloads />
           <DeepLinks />
-          {/* Auf dem Start liegt unten „Spielen“. */}
-          <Toaster top={pathname === "/"} />
+          {/* Auf dem Start liegt unten „Spielen“ und in der Mitte das Modell. */}
+          <Toaster corner={pathname === "/"} />
         </StageProvider>
       </div>
     </AppContextMenu>

@@ -3,7 +3,7 @@ import { dialogOpen } from "@/app/dialogOpen";
 import { ErrorBox } from "@/components/ErrorBox";
 import { useScreenshots, useTrashScreenshots } from "@/hooks/useScreenshots";
 import { useI18n } from "@/i18n";
-import { Button, Empty, IconButton, SheetFoot, SheetScroll, Skel } from "@/ui";
+import { Button, Empty, IconButton, SheetFoot, SheetHead, SheetScroll, Skel } from "@/ui";
 import { revealLocalPath } from "@/lib/links";
 import type { Instance, Screenshot } from "@/lib/types";
 import { Gallery } from "./screenshots/Gallery";
@@ -33,18 +33,31 @@ export function ScreenshotsTab({ instance }: { instance: Instance }) {
   return <Shots instanceId={instance.id} shots={shots.data} />;
 }
 
-/** Platzhalter in der Form der ersten Reihe. */
+/** Platzhalter in der Form der Seite: Werkzeugzeile, dann je Tag eine Überschrift über zwei Hälften. */
 function Loading() {
   const { t } = useI18n();
+  const halves = (
+    <div className="shots-row two">
+      <div className="shots-tile"><Skel className="h-full" /></div>
+      <div className="shots-tile"><Skel className="h-full" /></div>
+    </div>
+  );
   return (
-    <SheetScroll className="shots-gallery" aria-busy aria-label={t("common.loading")}>
-      <div className="part"><Skel className="h-6 w-24" /></div>
-      <div className="shots-row three">
-        <Skel className="aspect-video" />
-        <Skel className="aspect-video" />
-        <Skel className="aspect-video" />
-      </div>
-    </SheetScroll>
+    <>
+      <SheetHead className="shots-head">
+        <Skel className="h-10 w-28" />
+        <Skel className="h-10 w-36" />
+      </SheetHead>
+      <SheetScroll className="shots-gallery" aria-busy aria-label={t("common.loading")}>
+        <div className="part"><Skel className="h-6 w-24" /></div>
+        {halves}
+        <div className="part shots-pair">
+          <Skel className="h-6 w-24" />
+          <Skel className="h-6 w-28" />
+        </div>
+        {halves}
+      </SheetScroll>
+    </>
   );
 }
 
@@ -122,21 +135,26 @@ function Shots({ instanceId, shots }: { instanceId: string; shots: Screenshot[] 
     trash(selection.chosen);
     selection.stop();
   };
-  const tools = (
-    <>
-      <Button icon="folder" onClick={() => revealLocalPath(shots[0].path)}>{t("shots.openFolder")}</Button>
-      <Button ref={startButton} onClick={selection.start}>{t("shots.select")}</Button>
-    </>
-  );
 
   return (
     <>
-      <Gallery shots={shots} picked={selection.picked} selecting={selection.selecting} tools={tools} onOpen={setShown} onPick={selection.pick} />
+      <SheetHead className="shots-head">
+        {/* Zuerst: Fällt er beim Auswählen weg, rückt der Knopf rechts daneben nicht. */}
+        {!selection.selecting && <Button ref={startButton} onClick={selection.start}>{t("shots.select")}</Button>}
+        <Button icon="folder" onClick={() => revealLocalPath(shots[0].path)}>{t("shots.openFolder")}</Button>
+      </SheetHead>
+      <Gallery shots={shots} picked={selection.picked} selecting={selection.selecting} onOpen={setShown} onPick={selection.pick} />
       {selection.selecting && (
         <SheetFoot className="shots-foot">
           <b role="status">{count ? t("shots.selected", { count }) : t("shots.pickHint")}</b>
           <Button onClick={selection.toggleAll}>{t(selection.all ? "shots.selectNone" : "shots.selectAll")}</Button>
-          <Button disabled={!count} onClick={() => revealLocalPath(selection.chosen[0].path)}>{t("components.instance.revealInFolder")}</Button>
+          {/* Wird es eng, nur als Symbol (screenshots.css), sonst fiele der Schließen-Knopf aus dem Fenster. */}
+          <Button
+            className="shots-reveal" icon="folder" aria-label={t("components.instance.revealInFolder")} title={t("components.instance.revealInFolder")}
+            disabled={!count} onClick={() => revealLocalPath(selection.chosen[0].path)}
+          >
+            <span>{t("components.instance.revealInFolder")}</span>
+          </Button>
           <Button bad disabled={!count} onClick={deleteChosen}>{t("common.delete")}</Button>
           <IconButton icon="close" label={t("shots.stop")} onClick={selection.stop} />
         </SheetFoot>

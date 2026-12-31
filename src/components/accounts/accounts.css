@@ -3,6 +3,8 @@
 @layer components {
   .menu.accounts-menu { min-width: 276px; }
   .accounts-menu .menu-item:has(small) { min-height: 52px; }
+  /* Die Symbole so breit wie die Gesichter darüber, damit alle Texte auf einer Kante beginnen. */
+  .accounts-menu .menu-item > .icon:first-child { width: 28px; }
   /* „1 ungelesen“ steht am rechten Rand. */
   .accounts-menu .menu-item > .ell:has(> .end) { display: flex; flex: 1; }
   .accounts-who { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -22,7 +24,7 @@
   .accounts-dialog .body p b { font-weight: 700; }
   .accounts-dialog .body p + p { margin-top: 8px; }
   .accounts-then { margin-bottom: 12px; }
-  .accounts-address { overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
+  .accounts-address { overflow-wrap: break-word; -webkit-user-select: all; user-select: all; }
   .accounts-code { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 12px 0 20px; }
   .accounts-code output { font-size: 54px; font-weight: 800; font-stretch: 112%; letter-spacing: .02em; line-height: 1; font-variant-numeric: tabular-nums; -webkit-user-select: all; user-select: all; }
   .accounts-wait { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-weight: 600; }

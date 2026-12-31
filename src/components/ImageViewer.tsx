@@ -112,7 +112,7 @@ export function ImageViewer({ images, index, onIndexChange, onClose, details = [
               </button>
               <div className="seg">
                 <button type="button" aria-pressed={zoom.isFit} onClick={zoom.fit}>{t("shots.viewer.fit")}</button>
-                <button type="button" aria-pressed={zoom.isActual} title={t("shots.viewer.actualSize")} onClick={zoom.actualSize}>1:1</button>
+                <button type="button" aria-pressed={zoom.isActual && !zoom.isFit} title={t("shots.viewer.actualSize")} onClick={zoom.actualSize}>1:1</button>
               </div>
             </div>
             {actions}

@@ -71,15 +71,17 @@ const importTask = ({ source, name }: ForeignChoice) =>
 /**
  * Importiert Instanzen nacheinander (die Oberfläche führt nur einen Inhalts-Vorgang zur Zeit aus); jede erscheint mit Fortschritt
  * im Aufgaben-Menü. Wird eine abgebrochen, im Dialog oder im Aufgaben-Menü, entfällt der Rest. `run` liefert die
- * angelegten Instanzen und merkt sie für die Bibliothek vor, die sie hervorhebt.
+ * angelegten Instanzen und merkt sie für die Bibliothek vor, die sie hervorhebt; `taken` sind die Ordner, die schon fertig sind.
  */
 export function useImportInstances() {
   const install = useContentInstall();
   const qc = useQueryClient();
   const [running, setRunning] = useState(false);
+  const [taken, setTaken] = useState<string[]>([]);
 
   async function run(choices: ForeignChoice[]): Promise<Instance[]> {
     setRunning(true);
+    setTaken([]);
     const created: Instance[] = [];
     try {
       for (const choice of choices) {
@@ -87,6 +89,7 @@ export function useImportInstances() {
           const instance = await install.mutateAsync(importTask(choice));
           if (!instance) continue;
           created.push(instance);
+          setTaken((paths) => [...paths, choice.source.path]);
         } catch (err) {
           // Andere Fehler meldet der zentrale Toast und das Aufgaben-Menü; die übrigen Instanzen laufen weiter.
           if (isCancelled(err)) break;
@@ -100,5 +103,5 @@ export function useImportInstances() {
     return created;
   }
 
-  return { run, running };
+  return { run, running, taken };
 }

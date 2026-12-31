@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFileDrop } from "@/hooks/useFileDrop";
-import { useI18n } from "@/i18n";
+import { t, useI18n } from "@/i18n";
 import { Button, Empty, Flag, Note, Part, Row, SheetScroll } from "@/ui";
 import { api } from "@/lib/api";
 import { TYPE_ONE_KEYS } from "@/lib/catalog";
@@ -22,6 +22,9 @@ const importPack = (path: string, name: string, operationId: string) =>
 
 const FILE_KINDS = [{ type: ".mrpack", from: "create.file.mrpack" }, { type: ".zip", from: "create.file.zip" }] as const;
 
+/** Der Dialog für eine Modpack-Datei; auch der erste Start öffnet ihn. */
+export const pickPackFiles = () => api.pickPaths({ filters: [{ name: t(TYPE_ONE_KEYS.modpack), extensions: ["mrpack", "zip"] }] });
+
 /** Eine Modpack-Datei von der Platte: ausgewählt oder irgendwo auf das Fenster gezogen, gleich welcher Reiter offen ist. */
 export function useFileWay({ params, patch, names, fresh, target }: WayContext, busy: boolean): Way & { held: boolean } {
   const { t } = useI18n();
@@ -37,7 +40,7 @@ export function useFileWay({ params, patch, names, fresh, target }: WayContext, 
     patch(pack ? { tab: "file", path: pack } : { tab: "file" });
   }
   const held = useFileDrop(!busy, take);
-  const choose = () => api.pickPaths({ filters: [{ name: t(TYPE_ONE_KEYS.modpack), extensions: ["mrpack", "zip"] }] }).then(take).catch(toastError);
+  const choose = () => pickPackFiles().then(take).catch(toastError);
 
   async function create(name: string): Promise<Created[]> {
     const instance = await runJob({

@@ -18,15 +18,20 @@ export function LookLayer({ model }: { model: ContentModel }) {
     <SheetScroll>
       <div className="sr" role="status" aria-live="polite">{said}</div>
       <Part
-        title={<>{t(KIND_LABEL_KEYS.resourcepack)}{packs.active.length > 1 && <span className="sub ml-2.5">{t("build.look.priority")}</span>}</>}
+        title={<span className="flex flex-wrap items-baseline gap-x-2.5">{t(KIND_LABEL_KEYS.resourcepack)}{packs.active.length > 1 && <span className="sub">{t("build.look.priority")}</span>}</span>}
         end={<ButtonLink icon="plus" to={add("resourcepack")}>{t("build.look.addPack")}</ButtonLink>}
       />
-      {hasPacks ? <PackList model={model} say={say} /> : <p className="sub content-none">{t("build.look.noPacks")}</p>}
-      {hasPacks && packs.failed && <p className="sub content-none">{t("detail.content.resourcePackHint")}</p>}
-      {instance.loader !== "vanilla" && (
+      {/* Erst mit der gelesenen Auswahl: sonst kippten Schalter und Reihenfolge, nachdem die Zeilen schon stehen. */}
+      {!packs.pending && (
         <>
-          <Part title={t(KIND_LABEL_KEYS.shader)} end={<ButtonLink icon="plus" to={add("shader")}>{t("build.look.addShader")}</ButtonLink>} />
-          <Shaders model={model} />
+          {hasPacks ? <PackList model={model} say={say} /> : <p className="sub content-none">{t("build.look.noPacks")}</p>}
+          {hasPacks && packs.failed && <p className="sub content-none">{t("detail.content.resourcePackHint")}</p>}
+          {instance.loader !== "vanilla" && (
+            <>
+              <Part title={t(KIND_LABEL_KEYS.shader)} end={<ButtonLink icon="plus" to={add("shader")}>{t("build.look.addShader")}</ButtonLink>} />
+              <Shaders model={model} />
+            </>
+          )}
         </>
       )}
     </SheetScroll>
@@ -41,13 +46,13 @@ function Shaders({ model }: { model: ContentModel }) {
   const chosen = shaders.find((m) => m.fileName === shaderFile);
   // Von Hand abgelegt: Iris lädt ihn, die Inhaltsliste kennt ihn nicht.
   const unlisted = shaderFile && !chosen ? shaderFile : null;
-  const active = chosen?.enabled ? chosen : null;
+  const active = chosen && model.isOn(chosen) ? chosen : null;
   const disabled = model.locked || !packs.available;
   return (
     <>
       {(active || unlisted) && <ShaderProblem model={model} />}
       <ChoiceGroup label={t(KIND_LABEL_KEYS.shader)}>
-        <ChoiceRow checked={!active && !unlisted} disabled={disabled} onClick={() => void model.chooseShader(null)}>
+        <ChoiceRow checked={packs.available && !active && !unlisted} disabled={disabled} onClick={() => void model.chooseShader(null)}>
           <span className="ico blank"><Icon name="sun" /></span>
           <RowText title={t("build.look.noShader")} />
         </ChoiceRow>

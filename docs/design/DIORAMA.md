@@ -29,7 +29,7 @@ To see it, follow the [development setup](../../CONTRIBUTING.md#development-setu
 - **One room.** The whole window has one flat color. It comes from the landscape of the instance on screen, so a glance at the color tells where you are. Pages without an instance keep the room of the current one.
 - **At most one sheet.** Lists, settings and text stand on a single sheet attached to the right window edge, between the title bar and the bottom. The model keeps the space to its left. Library, Discover and the announcements use a wider sheet with a narrow column beside it.
 - **Rows, not cards.** Content on the sheet is rows with a hairline. There is no surface on a surface.
-- **The same corner.** The instance name and Play stand at the bottom left, on Start and inside an instance. Going from one to the other moves the model, not the button.
+- **The same corner.** The instance name and Play stand at the bottom left, on Start and inside an instance. Going from one to the other moves the model, not the button. The name is followed by facts, Play, the menu and then everything else. While something works on the instance, a line above the name shows its progress with **Cancel**, and Play loses its orange until it is ready again.
 
 ## Color
 
@@ -62,7 +62,12 @@ One family, Pumpkin Sans (a subset of Mona Sans by GitHub), bundled as a variabl
 
 - Corners are 3 px. There are no gradients, glass effects, glows or soft shadows; only Play has a visible side, because it is a block that can be pressed.
 - Controls are 40 px high, 32 px inside rows.
-- Motion shows what changed: the model comes apart when an instance opens, a sheet slides in, Play goes down when pressed. Nothing moves on its own.
+- Motion shows what changed. Nothing moves on its own.
+- **One change, one movement.** Model, sheet and room color take the same 320 ms and the same curve (`SCENE_MS` in `src/stage/`, `--slide` in `ui.css`). Something that would arrive later, such as labels, waits at its final place and fades in. Labels belong to the model, so they are gone the moment it starts to leave.
+- **The model stays the same thing.** Between Home and the instance it glides and comes apart; from the library it flies out of the picture that was clicked. A different model does not glide, it stands there finished and grows the last few percent.
+- **The sheet is a sheet.** It slides in from the right edge, moves from the old edge to the new one between two pages, and slides out with its content. It never fades.
+- Installing lands one layer after another from the bottom, as far as the progress has come. From creating an instance to its first start this is one continuous build that never starts over.
+- Switching between day and night cuts in one frame. Another room blends.
 - With reduced motion (launcher setting or system), models and sheets jump to their place.
 
 ## The model
@@ -82,6 +87,7 @@ One family, Pumpkin Sans (a subset of Mona Sans by GitHub), bundled as a variabl
 
 - Every fact stands once. No chains of facts separated by dots, no sentences that explain what is visible.
 - Buttons say what they do: "Back up", not "OK". A dialog that destroys something names it and the consequence.
+- A failure stands once, where people already look: on the instance itself when it is on screen, as a message when it is not. It names the reason and offers the next step.
 - Whatever can be undone happens at once and offers **Undo** (also `Ctrl+Z`). Only what cannot be undone asks first.
 
 ## Checklist for a new screen
@@ -90,4 +96,5 @@ One family, Pumpkin Sans (a subset of Mona Sans by GitHub), bundled as a variabl
 2. Build it from `@/ui`, with Tailwind for layout only.
 3. Design empty, loading, failed, one entry and hundreds of entries, and a very long name.
 4. Try it at 980 × 620 (the smallest window) and 1920 × 1080, by day and by night, with the largest text size.
-5. Use it with the keyboard alone: visible focus, Escape goes one step back.
+5. Use it with the keyboard alone: visible focus, Escape goes one step back, and focus stays in place when a button starts working or removes itself.
+6. Go offline while it is open. What needs no network keeps working; the rest says why it does not.

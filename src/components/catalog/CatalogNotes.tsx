@@ -1,12 +1,10 @@
 import type { ReactNode } from "react";
 import { useI18n } from "@/i18n";
 import { Button, Note } from "@/ui";
-import type { Source } from "@/lib/content-types";
 import { LOADER_LABELS } from "@/lib/types";
 import { addIris, enableIris } from "./addContent";
 import { useProjectJob } from "./addState";
 import { IRIS_PROJECT_ID, irisOf, irisSupported, lacksIris } from "./iris";
-import { SourcesDown } from "./SourcesDown";
 import { isLocked, useCatalog } from "./targets";
 
 const Said = ({ what, children }: { what: string; children: ReactNode }) => <><b>{what}</b> {children}</>;
@@ -28,24 +26,27 @@ function IrisNote() {
   return <Note tone="warn" actions={action}><Said what={what}>{t("discover.note.irisText")}</Said></Note>;
 }
 
-/** Was über der Liste steht: ausgefallene Quellen, ein laufendes Spiel, fehlende Iris. */
-export function CatalogNotes({ failed, retrying, onRetry }: { failed: Source[]; retrying: boolean; onRetry: () => void }) {
+/** Was über der Liste steht: ein laufendes oder noch installierendes Spiel, fehlende Iris. */
+export function CatalogNotes() {
   const { t } = useI18n();
   const { type, targets } = useCatalog();
-  const running = targets.find((target) => isLocked(target, type));
+  const locked = targets.find((target) => isLocked(target, type));
   const unsupported = type === "shader" ? targets.find(({ instance }) => instance.loader !== "vanilla" && !irisSupported(instance)) : undefined;
   return (
     <>
-      <SourcesDown failed={failed} retrying={retrying} onRetry={onRetry} />
-      {running && type !== "modpack" && type !== "resourcepack" && (
-        <Note icon="lock"><Said what={t("discover.note.running", { name: running.instance.name })}>{t(`discover.note.running.${type}`)}</Said></Note>
+      {locked && type !== "modpack" && type !== "resourcepack" && (
+        <Note icon="lock">
+          {locked.live === "installing"
+            ? <Said what={t("discover.note.installing", { name: locked.instance.name })}>{t("discover.note.installingText")}</Said>
+            : <Said what={t("discover.note.running", { name: locked.instance.name })}>{t(`discover.note.running.${type}`)}</Said>}
+        </Note>
       )}
-      {!running && unsupported && (
+      {!locked && unsupported && (
         <Note tone="warn">
           <Said what={t("discover.note.irisUnsupported", { loader: LOADER_LABELS[unsupported.instance.loader] })}>{t("discover.note.irisUnsupportedText", { name: unsupported.instance.name })}</Said>
         </Note>
       )}
-      {!running && type === "shader" && <IrisNote />}
+      {!locked && type === "shader" && <IrisNote />}
     </>
   );
 }

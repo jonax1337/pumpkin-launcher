@@ -1,8 +1,8 @@
 import { create } from "zustand";
+import { CopyButton, DoneButton, useDone } from "@/components/DoneButton";
 import { useCopyDebugInfo, useShareLog } from "@/hooks/useSupport";
 import { useI18n } from "@/i18n";
 import { Button, Dialog, DialogActions, DialogClose, LabeledField, Option, TextField } from "@/ui";
-import { copyWithToast } from "@/lib/clipboard";
 import { openPage } from "@/lib/links";
 import type { ExitPayload, LogKind } from "@/lib/types";
 
@@ -40,7 +40,7 @@ export function ShareLogDialog() {
           <>
             <DialogClose>{t("common.close")}</DialogClose>
             <Button onClick={() => openPage(url)}>{t("log.share.openBrowser")}</Button>
-            <Button look="strong" onClick={() => copyWithToast(url, t("hooks.support.linkCopied"))}>{t("common.copy")}</Button>
+            <CopyButton look="strong" text={url} copied={t("hooks.support.linkCopied")}>{t("common.copy")}</CopyButton>
           </>
         ) : (
           <DialogActions
@@ -68,10 +68,13 @@ export function ShareLogDialog() {
 /** Einstellungen › Über: die Debug-Info für eine Fehlermeldung. */
 export function SupportSection() {
   const { t } = useI18n();
-  const debugInfo = useCopyDebugInfo();
+  const [done, confirm] = useDone();
+  const debugInfo = useCopyDebugInfo(null, () => confirm(t("hooks.support.debugCopied")));
   return (
     <Option label={t("log.diagnose.label")} hint={t("log.diagnose.hint")}>
-      <Button icon="copy" disabled={debugInfo.isPending} onClick={() => debugInfo.mutate()}>{t("common.copy")}</Button>
+      <DoneButton icon="copy" done={!!done} doneLabel={t("hooks.support.debugCopied")} disabled={debugInfo.isPending} onClick={() => debugInfo.mutate()}>
+        {t("common.copy")}
+      </DoneButton>
     </Option>
   );
 }

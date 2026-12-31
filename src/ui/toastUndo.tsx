@@ -20,9 +20,10 @@ export function toastUndo(message: string, undo: () => void, description?: strin
   return id;
 }
 
-/** Nimmt die letzte Aktion zurück, solange ihre Meldung mit „Rückgängig“ noch steht; `false`, wenn es keine gibt. */
+/** Nimmt die letzte Aktion zurück, solange „Rückgängig“ noch steht, in der Meldung oder auf der Seite; `false`, wenn es nirgends steht. */
 export function clickUndo() {
-  const button = document.querySelector<HTMLButtonElement>("[data-sonner-toast][data-front=true] [data-undo]");
+  const button = document.querySelector<HTMLButtonElement>("[data-sonner-toast][data-front=true] [data-undo]")
+    ?? document.querySelector<HTMLButtonElement>(".view [data-undo]");
   button?.click();
   return !!button;
 }

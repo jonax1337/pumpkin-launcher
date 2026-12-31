@@ -8,7 +8,7 @@ import { useI18n } from "@/i18n";
 import { Button, Dialog, DialogClose, Flag, Option, Progress } from "@/ui";
 import { api } from "@/lib/api";
 import { errorMessage } from "@/lib/errors";
-import { formatClock } from "@/lib/format";
+import { formatTime } from "@/lib/format";
 import { useUpdateRun } from "@/store/updateRun";
 import pkg from "../../package.json";
 
@@ -38,7 +38,7 @@ function useUpdateState() {
   if (isFetching) return t("settings.update.asking");
   if (!online) return t("settings.update.offline");
   if (error) return <Flag tone="bad" icon="error">{t("components.update.searchFailed")}: {errorMessage(error)}</Flag>;
-  return isFetched ? t("settings.update.current", { time: formatClock(dataUpdatedAt) }) : t("settings.update.never");
+  return isFetched ? t("settings.update.current", { time: formatTime(dataUpdatedAt) }) : t("settings.update.never");
 }
 
 /** Gefundene Version: nachlesen, was neu ist, und installieren. */

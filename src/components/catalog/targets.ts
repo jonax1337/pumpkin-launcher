@@ -1,12 +1,14 @@
 import { createContext, use } from "react";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, type UseQueryResult } from "@tanstack/react-query";
+import { useShallow } from "zustand/react/shallow";
+import { derivePhase, isGameLive } from "@/components/play/phase";
 import { instanceStatusQuery, useInstances } from "@/hooks/useInstances";
 import { worldKeys } from "@/hooks/queryKeys";
 import { worldsQuery } from "@/hooks/useWorlds";
 import { api } from "@/lib/api";
 import { projectKey, type CatalogHit, type CatalogType, type Source } from "@/lib/content-types";
 import { ownerKey } from "@/lib/mods";
-import type { Datapack, Instance, Mod, World } from "@/lib/types";
+import type { Datapack, Instance, InstanceStatus, Mod, World } from "@/lib/types";
 import { useCurrentInstance } from "@/store/current";
 import { useGame } from "@/store/game";
 import type { CatalogAddress } from "./address";
@@ -14,11 +16,22 @@ import { isPackFile } from "./catalogModel";
 import { kindsFor } from "./fit";
 import { lacksIris } from "./iris";
 
+type LiveGame = "running" | "installing";
+
+/** Läuft (oder startet) das Spiel der Instanz, oder installiert es noch? */
+export const useLiveGame = () => {
+  const { launching, installs } = useGame(useShallow(({ launching, installs }) => ({ launching, installs })));
+  return (id: string, status: UseQueryResult<InstanceStatus>): LiveGame | null => {
+    const phase = derivePhase({ preparing: !!installs[id], launching: !!launching[id], crashed: false, status });
+    return phase === "preparing" ? "installing" : isGameLive(phase) ? "running" : null;
+  };
+};
+
 /** Eine Instanz, für die gesucht wird. */
 export interface Target {
   instance: Instance;
-  /** Minecraft startet oder läuft darin. */
-  live: boolean;
+  /** Was Minecraft darin gerade tut; `null`, wenn es ruht. */
+  live: LiveGame | null;
   /** Datenpakete: die Welt, die sie bekommt; `null`, wenn es keine gibt, `undefined`, solange das offen ist. */
   world?: World | null;
   /** Was in `world` schon liegt. */
@@ -42,7 +55,7 @@ function useAimedInstances(type: CatalogType, aims: string[] | null): Instance[]
 export function useTargets(type: CatalogType, { aims, world: wanted }: Pick<CatalogAddress, "aims" | "world">): Target[] {
   const instances = useAimedInstances(type, aims);
   const inWorlds = type === "datapack";
-  const launching = useGame((state) => state.launching);
+  const liveGame = useLiveGame();
   const statuses = useQueries({ queries: instances.map(({ id }) => instanceStatusQuery(id)) });
   const worlds = useQueries({ queries: instances.map(({ id }) => ({ ...worldsQuery(id), enabled: inWorlds })) });
   const chosen = worlds.map(({ data }) => data && ((instances.length === 1 && data.find((world) => world.id === wanted)) || latestWorld(data)));
@@ -53,16 +66,16 @@ export function useTargets(type: CatalogType, { aims, world: wanted }: Pick<Cata
     }),
   });
   return instances.map((instance, i) => ({
-    instance, live: !!launching[instance.id] || !!statuses[i].data?.running, world: chosen[i], datapacks: packs[i].data ?? [],
+    instance, live: liveGame(instance.id, statuses[i]), world: chosen[i], datapacks: packs[i].data ?? [],
   }));
 }
 
 /** Kann die Instanz Inhalte dieser Art überhaupt laden? */
 export const accepts = (instance: Instance, type: CatalogType) => type === "datapack" || kindsFor(instance).some((kind) => kind === type);
 
-/** Mods lädt nur ein beendetes Spiel, auch die Iris, die ein Shader mitbringt; Datenpakete liegen in der offenen Welt. */
+/** Mods lädt nur ein fertig installiertes und beendetes Spiel, auch die Iris, die ein Shader mitbringt; Datenpakete liegen in der offenen Welt. */
 export const isLocked = ({ instance, live }: Target, type: CatalogType) =>
-  live && (type === "mod" || type === "datapack" || (type === "shader" && lacksIris(instance)));
+  !!live && (type === "mod" || type === "datapack" || (type === "shader" && lacksIris(instance)));
 
 export const installedMod = (instance: Instance, source: Source, projectId: string): Mod | undefined =>
   instance.mods.find((mod) => ownerKey(mod) === projectKey(source, projectId));

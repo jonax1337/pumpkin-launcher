@@ -15,6 +15,7 @@ For installation and a first game, start with the [launcher guide](README.md#dow
 - **New instance** is a page of its own: build one layer by layer, take a modpack, open a pack file, start from a template or bring setups over from another launcher.
 - **Discover** can search for one instance: it then shows only what fits and adds it with one click.
 - Deleting content and screenshots can be undone; `Ctrl+Z` does the same as **Undo**.
+- Text size in three steps under **Settings → Appearance**, or with `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0`.
 - The world list shows each world's time of day (Minecraft up to 26.x).
 
 ### Removed
@@ -29,12 +30,17 @@ For installation and a first game, start with the [launcher guide](README.md#dow
 ### Changed
 
 - The smallest window size is 980 × 620.
-- An installation or update started while another one runs waits for its turn.
+- An installation or update started while another one runs waits for its turn. The instance shows its progress above its name, with **Cancel** beside it.
+- Canceling while an own setup is being built takes the unfinished instance away again and keeps your choices.
+- A failed installation or start is shown on the instance itself, with the reason and **Try again**.
+- A crash appears together with its cause and the button that fixes it.
 
 ### Fixed
 
 - Mods that need MixinExtras are no longer reported as missing it on Fabric; the loader brings it along.
 - A page that fails to load shows what went wrong and a retry button; the title bar keeps working.
+- Losing the internet connection while the launcher is open no longer holds up playing, renaming or deleting instances until it returns.
+- With the keyboard, focus stays where you are when a button starts working or an entry disappears.
 
 ## 0.7.0 — 2026-11-12
 

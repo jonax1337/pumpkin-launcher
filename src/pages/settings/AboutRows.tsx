@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { PrivacyNotice } from "@/components/PrivacyNotice";
 import { showShortcuts } from "@/components/ShortcutsDialog";
 import { useI18n } from "@/i18n";
@@ -8,9 +8,11 @@ import type { RowProps } from "./GameRows";
 
 export function ShortcutsRow({ label }: RowProps) {
   const { t } = useI18n();
+  // „Ansehen“ steht hier zweimal: Die Beschreibung sagt, was gemeint ist.
+  const titleId = useId();
   return (
-    <Option label={label}>
-      <Button onClick={showShortcuts}>{t("settings.view")}</Button>
+    <Option label={<span id={titleId}>{label}</span>}>
+      <Button aria-describedby={titleId} onClick={showShortcuts}>{t("settings.view")}</Button>
     </Option>
   );
 }
@@ -18,9 +20,10 @@ export function ShortcutsRow({ label }: RowProps) {
 export function PrivacyRow({ label }: RowProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  const titleId = useId();
   return (
-    <Option label={label} hint={t("settings.about.privacyHint")}>
-      <Button onClick={() => setOpen(true)}>{t("settings.view")}</Button>
+    <Option label={<span id={titleId}>{label}</span>} hint={t("settings.about.privacyHint")}>
+      <Button aria-describedby={titleId} onClick={() => setOpen(true)}>{t("settings.view")}</Button>
       {open && (
         <Dialog open width={640} onOpenChange={setOpen} title={label} footer={<DialogClose>{t("common.close")}</DialogClose>}>
           <PrivacyNotice />

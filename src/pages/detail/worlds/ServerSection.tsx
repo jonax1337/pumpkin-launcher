@@ -42,7 +42,7 @@ export function ServerSection({ instance, query, shown, locked, onPlay, playBloc
         end={
           <>
             {hasServers && <IconButton icon="refresh" label={t("worlds.probeAll")} disabled={fetching} onClick={() => void refresh()} />}
-            <Button icon="plus" disabled={locked || !query.data} onClick={() => setEditing({ index: null })}>{t("detail.servers.addTitle")}</Button>
+            <Button icon="plus" disabled={locked || query.isError} onClick={() => setEditing({ index: null })}>{t("detail.servers.addTitle")}</Button>
           </>
         }
       />

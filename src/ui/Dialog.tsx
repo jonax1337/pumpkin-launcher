@@ -1,9 +1,44 @@
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useId, type CSSProperties, type ReactNode } from "react";
 import { Dialog as D } from "radix-ui";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
 import { autoFocusTarget, useReturnFocus } from "./dialogBehavior";
+
+/**
+ * Läuft der Inhalt über, wird er ein benannter Bereich, den man mit der Tastatur ansteuern und rollen kann. `data-more-above` und
+ * `data-more-below` ziehen eine Haarlinie an der Kante, hinter der es weitergeht.
+ */
+function useScrollableBody(titleId: string) {
+  return useCallback((body: HTMLDivElement | null) => {
+    if (!body) return;
+    const region: Record<string, string> = { tabindex: "0", role: "region", "aria-labelledby": titleId };
+    const update = () => {
+      const scrolls = body.scrollHeight > body.clientHeight;
+      for (const [name, value] of Object.entries(region)) {
+        if (scrolls) body.setAttribute(name, value);
+        else body.removeAttribute(name);
+      }
+      body.toggleAttribute("data-more-above", scrolls && body.scrollTop > 0);
+      // Ein Pixel Spiel: Bei vergrößerter Darstellung endet das Rollen auf einem Bruchteil davor.
+      body.toggleAttribute("data-more-below", scrolls && body.scrollTop + body.clientHeight < body.scrollHeight - 1);
+    };
+    update();
+    // Fenster und Inhalt ändern sich unabhängig vom Rendern des Dialogs (nachgeladene Zeilen und Bilder).
+    const size = new ResizeObserver(update);
+    size.observe(body);
+    const content = new MutationObserver(update);
+    content.observe(body, { childList: true, subtree: true, characterData: true });
+    body.addEventListener("scroll", update, { passive: true });
+    body.addEventListener("load", update, true);
+    return () => {
+      size.disconnect();
+      content.disconnect();
+      body.removeEventListener("scroll", update);
+      body.removeEventListener("load", update, true);
+    };
+  }, [titleId]);
+}
 
 /**
  * Dialog: Überschrift, scrollender Inhalt, Knöpfe rechts unten. Kein Kreuz: Escape, ein Klick daneben und der Abbrechen-Knopf
@@ -22,6 +57,8 @@ export function Dialog({ open, onOpenChange, title, width, className, footer, fo
   busy?: boolean;
 }) {
   const returnFocus = useReturnFocus(open);
+  const titleId = useId();
+  const body = useScrollableBody(titleId);
   return (
     <D.Root open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
       <D.Portal>
@@ -40,8 +77,8 @@ export function Dialog({ open, onOpenChange, title, width, className, footer, fo
           }}
           onCloseAutoFocus={returnFocus}
         >
-          <header><D.Title asChild><h2>{title}</h2></D.Title></header>
-          <div className="body">{children}</div>
+          <header><D.Title asChild><h2><span id={titleId}>{title}</span></h2></D.Title></header>
+          <div ref={body} className="body border-y border-transparent focus-visible:-outline-offset-3 data-more-above:border-t-(--line) data-more-below:border-b-(--line)">{children}</div>
           {(footer || footLeft) && <footer>{footLeft && <span className="left sub">{footLeft}</span>}{footer}</footer>}
         </D.Content>
       </D.Portal>

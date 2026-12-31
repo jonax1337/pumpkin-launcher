@@ -1,8 +1,11 @@
-import { memo } from "react";
+import { memo, useEffect } from "react";
 import { useI18n } from "@/i18n";
 import { ContextMenu, Flag, Icon, IconButton, Menu, Progress, Row, Switch, Tip } from "@/ui";
+import { isMoving } from "@/lib/dom";
 import { formatSize } from "@/lib/format";
+import type { Layer } from "@/stage/landscapes";
 import { ContentIcon } from "./ContentIcon";
+import { blockOf } from "./contentLayers";
 import type { ContentEntry, Warn } from "./types";
 import type { ContentModel } from "./useInstanceContent";
 
@@ -13,6 +16,8 @@ type RowProps = {
   onPick: (id: string, on: boolean) => void;
   /** Zeigt die Dateigröße, wenn die Liste nach ihr sortiert ist. */
   showSize: boolean;
+  /** Die Schicht der Zeile unter Zeiger oder Fokus, damit das Modell sie zeigen kann; `null`, wenn beides weg ist. */
+  onPoint: (block: Layer | null) => void;
 };
 
 /**
@@ -24,7 +29,7 @@ function signature({ model, entry: { mod, owners }, picked, showSize }: RowProps
   const updating = model.isUpdating(mod);
   return [
     mod, owners.join("\n"), picked, showSize && model.sizeOf(mod), model.titleOf(mod), model.iconOf(mod), model.descriptionOf(mod),
-    model.isOn(mod), model.canSwitch(mod), model.locked, model.jobRunning, model.updateFor.get(mod.id), updating, updating && model.updatePercent,
+    model.isKnown(mod), model.isOn(mod), model.canSwitch(mod), model.locked, model.jobRunning, model.updateFor.get(mod.id), updating, updating && model.updatePercent,
     model.packs.isIncompatible(mod), ...model.warnsOf(mod).map((w) => `${w.text}|${w.detail}|${w.actionLabel}`),
   ];
 }
@@ -63,6 +68,14 @@ function WarnText({ warns }: { warns: Warn[] }) {
   );
 }
 
+/** Der Knopf nimmt sich selbst weg (Fortschritt, Hinweis behoben): Sein Fokus bleibt in der Zeile, beim Menüknopf daneben. */
+function keepFocusInRow(button: HTMLButtonElement | null) {
+  if (!button) return;
+  return () => {
+    if (document.activeElement === button) button.closest(".content-row")?.querySelector<HTMLElement>(".more")?.focus({ preventScroll: true });
+  };
+}
+
 function UpdateButton({ model, entry: { mod } }: RowProps) {
   const { t } = useI18n();
   if (model.isUpdating(mod)) return <Progress value={model.updatePercent} label={t("detail.content.updating")} />;
@@ -70,7 +83,7 @@ function UpdateButton({ model, entry: { mod } }: RowProps) {
   if (!update) return null;
   return (
     <button
-      type="button" className="up" disabled={model.locked || model.jobRunning}
+      ref={keepFocusInRow} type="button" className="up" disabled={model.locked || model.jobRunning}
       title={mod.packManaged ? `${update.versionNumber}\n${t("detail.content.packManagedTip")}` : update.versionNumber}
       aria-label={t("detail.content.updateTo", { name: model.titleOf(mod), version: update.versionNumber })} onClick={() => model.runUpdates([mod.id])}
     >
@@ -82,7 +95,9 @@ function UpdateButton({ model, entry: { mod } }: RowProps) {
 /** Ein Inhalt: Bild (wählt ihn aus), Name, Version oder Hinweis, Menü, was zu tun ist, Schalter. */
 export const ContentRow = memo(function ContentRow(props: RowProps) {
   const { t } = useI18n();
-  const { model, entry: { mod }, picked, onPick } = props;
+  const { model, entry: { mod }, picked, onPick, onPoint } = props;
+  const known = model.isKnown(mod);
+  const block = blockOf(mod.kind);
   const name = model.titleOf(mod);
   const notes = useNotes(props);
   const incompatible = model.packs.isIncompatible(mod);
@@ -90,9 +105,18 @@ export const ContentRow = memo(function ContentRow(props: RowProps) {
   const description = model.descriptionOf(mod);
   const about = [...warns.map(detailOf), description].filter((text) => !!text).join(" ");
   const menu = model.menuFor(mod);
+  // Eine entfernte Zeile meldet kein Verlassen mehr: Ohne das bliebe ihre Schicht am Modell hervorgehoben.
+  useEffect(() => () => onPoint(null), [onPoint]);
   return (
     <ContextMenu items={menu}>
-      <Row className="content-row" off={!model.isOn(mod)} data-mod={mod.id}>
+      <Row
+        className="content-row" off={known && !model.isOn(mod)} data-mod={mod.id}
+        onPointerMove={(e) => isMoving(e) && onPoint(block)}
+        onPointerLeave={() => onPoint(null)}
+        // Nach Mausklicks setzt die App den Fokus selbst zurück; das Modell zeigt dann nicht auf die Zeile.
+        onFocus={() => document.documentElement.dataset.input !== "pointer" && onPoint(block)}
+        onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && onPoint(null)}
+      >
         <button type="button" className="ico content-pick" role="checkbox" aria-checked={picked} aria-label={t("detail.content.selectItem", { name })} onClick={() => onPick(mod.id, !picked)}>
           <ContentIcon mod={mod} url={model.iconOf(mod)} className="content-img" />
           <span className="check"><Icon name="check" size={16} /></span>
@@ -102,9 +126,9 @@ export const ContentRow = memo(function ContentRow(props: RowProps) {
           {warns.length ? <WarnText warns={warns} /> : incompatible ? <Flag tone="warn" icon="warn">{t("detail.packs.incompatible")}</Flag> : <small>{notes.map((note) => <span key={note}>{note}</span>)}</small>}
         </div>
         <Menu items={menu} trigger={<IconButton icon="more" className="more" tip={false} label={t("detail.content.moreAbout", { name })} aria-description={about} />} />
-        {warns[0] && <button type="button" className="up" disabled={model.locked} aria-label={`${warns[0].actionLabel}: ${name}, ${warns[0].text}`} onClick={warns[0].fix}>{warns[0].actionLabel}</button>}
+        {warns[0] && <button ref={keepFocusInRow} type="button" className="up" disabled={model.locked} aria-label={`${warns[0].actionLabel}: ${name}, ${warns[0].text}`} onClick={warns[0].fix}>{warns[0].actionLabel}</button>}
         <UpdateButton {...props} />
-        <Switch checked={model.isOn(mod)} disabled={!model.canSwitch(mod)} label={name} onChange={(on) => void model.setOn([mod], on)} />
+        <Switch className={known ? undefined : "invisible"} checked={model.isOn(mod)} disabled={!model.canSwitch(mod)} label={name} onChange={(on) => void model.setOn([mod], on)} />
       </Row>
     </ContextMenu>
   );

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { Fragment, useId, useRef, useState } from "react";
 import { useConfirmTarget } from "@/hooks/useConfirmTarget";
 import { useInstancesMoveRunning, useSetInstancesDir, useStorageOverview } from "@/hooks/useStorage";
 import { useI18n } from "@/i18n";
@@ -8,8 +8,18 @@ import { formatSize } from "@/lib/format";
 import { toastError } from "@/lib/toast";
 import { isGameActive, useGame } from "@/store/game";
 import type { RowProps } from "./GameRows";
+import { pathParts } from "./settingsModel";
 
 const BYTES_PER_MB = 1024 * 1024;
+
+/** Ein Pfad, der nur nach einem Trennzeichen umbricht, nicht mitten im Ordnernamen. */
+const Path = ({ path }: { path: string }) =>
+  pathParts(path).map((part, index) => (
+    <Fragment key={index}>
+      {part}
+      <wbr />
+    </Fragment>
+  ));
 
 /** Instanzordner auf einen anderen Ort ziehen: wählen, bestätigen, verschieben. */
 function useMoveInstances(current: string | undefined) {
@@ -53,7 +63,7 @@ function useMoveInstances(current: string | undefined) {
         text: (path) => (
           <>
             <p>{t("settings.storage.moveText")}</p>
-            <p className="settings-path">{path}</p>
+            <p className="settings-path"><Path path={path} /></p>
             <p>{t("settings.storage.moveWarning")}</p>
           </>
         ),
@@ -74,19 +84,22 @@ export function InstancesFolderRow({ label }: RowProps) {
   const overview = useStorageOverview().data;
   const { pickFolder, dialog, moving, busy } = useMoveInstances(overview?.instancesDir);
   const playing = useGame(isGameActive);
+  // Zwei „Öffnen“ im selben Bereich: Die Beschreibung sagt, welcher Ordner gemeint ist.
+  const titleId = useId();
   return (
     <Option
-      label={label}
+      label={<span id={titleId}>{label}</span>}
       hint={
         overview && (
           <>
-            {overview.instancesDir}
+            <Path path={overview.instancesDir} />
             {playing && <><br /><Flag icon="info">{t("settings.storage.moveLocked")}</Flag></>}
           </>
         )
       }
     >
-      <Button disabled={!overview || busy} onClick={() => void api.storageOpenInstancesDir().catch(toastError)}>{t("common.open")}</Button>
+      {/* Auch wenn das Messen scheitert: Gerade dann will man in den Ordner sehen. */}
+      <Button aria-describedby={titleId} disabled={busy} onClick={() => void api.storageOpenInstancesDir().catch(toastError)}>{t("common.open")}</Button>
       <Button disabled={!overview || busy || playing} onClick={() => void pickFolder()}>
         {t(moving ? "settings.storage.moving" : "settings.storage.moveButton")}
       </Button>
@@ -102,9 +115,20 @@ export function DataFolderRow({ label }: RowProps) {
   const free = overview?.freeMb != null && overview.instancesFreeMb != null && overview.freeMb !== overview.instancesFreeMb
     ? formatSize(overview.freeMb * BYTES_PER_MB)
     : undefined;
+  const titleId = useId();
   return (
-    <Option label={label} hint={overview && [overview.dataDir, free && t("settings.storage.freeOnDrive", { size: free })].filter(Boolean).join(" · ")}>
-      <Button disabled={!overview} onClick={() => void api.storageOpenDir().catch(toastError)}>{t("common.open")}</Button>
+    <Option
+      label={<span id={titleId}>{label}</span>}
+      hint={
+        overview && (
+          <>
+            <Path path={overview.dataDir} />
+            {free && <span className="ml-3.5 whitespace-nowrap">{t("settings.storage.freeOnDrive", { size: free })}</span>}
+          </>
+        )
+      }
+    >
+      <Button aria-describedby={titleId} onClick={() => void api.storageOpenDir().catch(toastError)}>{t("common.open")}</Button>
     </Option>
   );
 }

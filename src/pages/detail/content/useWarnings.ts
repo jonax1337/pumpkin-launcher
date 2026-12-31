@@ -49,5 +49,7 @@ export function useWarnings(instance: Instance, issues: ContentIssue[]) {
 
   const issuesOf = (mod: Mod) => issues.filter((issue) => issue.modId === mod.id).map(issueFinding);
   const shader = shaderFinding();
-  return { shader, findingsOf: (mod: Mod): Finding[] => [...(mod.kind === "shader" && shader ? [shader] : []), ...issuesOf(mod)] };
+  // Wo es Iris nicht gibt, hilft nur, den Shader herauszunehmen: danach ist nichts mehr zu sagen.
+  const concerns = (mod: Mod) => mod.kind === "shader" && (mod.enabled || shader?.kind !== "shadersUnsupported");
+  return { shader, findingsOf: (mod: Mod): Finding[] => [...(shader && concerns(mod) ? [shader] : []), ...issuesOf(mod)] };
 }

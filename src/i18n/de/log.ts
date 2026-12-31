@@ -3,6 +3,7 @@ import type { Dict } from "../types.ts";
 /** Protokoll, Teilen und Debug-Info. */
 export const log = {
   "log.all": "Alles",
+  "log.errors": "Fehler",
   "log.level": "Stufe",
   "log.warning": "Warnung",
   "log.sessionAria": "Protokoll, {name}",

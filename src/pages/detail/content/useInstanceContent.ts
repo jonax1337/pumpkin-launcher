@@ -18,6 +18,7 @@ import { useContentState } from "@/store/contentState";
 import { useInstanceBusyReason } from "../guards";
 import { contentMenuEntries } from "./contentMenu";
 import { focusAfterRemoving } from "./focus";
+import { isShaderOn, shaderAfterSwitch } from "./shaderChoice";
 import type { Warn } from "./types";
 import { useContentActions } from "./useContentActions";
 import { useContentNames } from "./useContentNames";
@@ -81,17 +82,24 @@ export function useInstanceContent(instance: Instance, identifyFile: (mod: Mod) 
   const remove = useStableFn(useRemoval(instance, titleOf));
   const identify = useStableFn(identifyFile);
 
-  const setOn = useStableFn(async (mods: Mod[], on: boolean) => {
-    const [inGame, files] = [mods.filter((m) => m.kind === "resourcepack"), mods.filter((m) => m.kind !== "resourcepack")];
-    // Nacheinander: Das Backend lehnt eine zweite Änderung ab, solange die erste läuft. Fehler meldet die Mutation selbst.
-    if (files.length && !(await actions.setEnabled(files, on).then(() => true, () => false))) return;
-    if (inGame.length) packs.setActive(inGame, on);
-  });
+  /** Legt Dateien in den Ordner oder heraus; `false`, wenn das scheitert (die Mutation meldet es selbst). */
+  const setFiles = (mods: Mod[], on: boolean) => actions.setEnabled(mods, on).then(() => true, () => false);
 
   /** Shader im Spiel wählen, `null` = ohne; ein ausgeschalteter kommt dafür zurück in den Ordner. */
   const chooseShader = useStableFn(async (mod: Mod | null) => {
-    if (mod && !mod.enabled) await setOn([mod], true);
+    if (mod && !mod.enabled && !(await setFiles([mod], true))) return;
     packs.setShaderFile(mod?.fileName ?? null);
+  });
+
+  /** Jede Art schaltet auf ihre Weise: Mods über die Datei, Pakete und Shader über die Auswahl des Spiels. */
+  const setOn = useStableFn(async (mods: Mod[], on: boolean) => {
+    const ofKind = (kind: Mod["kind"]) => mods.filter((m) => m.kind === kind);
+    const [files, inGame] = [ofKind("mod"), ofKind("resourcepack")];
+    // Nacheinander: Das Backend lehnt eine zweite Änderung ab, solange die erste läuft.
+    if (files.length && !(await setFiles(files, on))) return;
+    if (inGame.length) packs.setActive(inGame, on);
+    const shader = shaderAfterSwitch(ofKind("shader"), on, packs.shaderFile);
+    if (shader !== undefined) await chooseShader(shader);
   });
 
   /** Iris hinzufügen oder, wenn sie nur aus ist, einschalten. */
@@ -100,13 +108,21 @@ export function useInstanceContent(instance: Instance, identifyFile: (mod: Mod) 
     void (iris ? setOn([iris], true) : addIris([instance]));
   });
 
+  /** Bei Paketen und Shadern sagt erst die gelesene Auswahl des Spiels, ob sie an sind. */
+  const isKnown = (mod: Mod) => mod.kind === "mod" || packs.available;
+  const isOn = (mod: Mod) => {
+    if (mod.kind === "resourcepack") return packs.isActive(mod);
+    return mod.kind === "shader" ? isShaderOn(mod, packs.shaderFile) : mod.enabled;
+  };
+
   const warnOf = (finding: Finding, mod: Mod): Warn => ({
     text: finding.text,
     detail: finding.detail,
     ...warnAction(finding, mod, {
       findMod: (name) => void navigate(discoverUrl({ tab: "mod", instance: instance.id, query: name })),
       bringIris,
-      switchOff: () => void setOn([mod], false),
+      // Ein Shader, den es hier nicht gibt, muss aus dem Ordner: nur abgewählt bliebe der Hinweis stehen.
+      switchOff: () => void (mod.kind === "shader" ? setFiles([mod], false) : setOn([mod], false)),
       pickVersion: () => setVersionRequest({ mod, broken: true }),
     }),
   });
@@ -131,9 +147,9 @@ export function useInstanceContent(instance: Instance, identifyFile: (mod: Mod) 
     /** Fortschritt des Updates in Prozent, ohne Wert unbekannt. */
     updatePercent: percentOf(progressShare(progress)),
     packs,
-    isOn: (mod: Mod) => (mod.kind === "resourcepack" ? packs.isActive(mod) : mod.enabled),
-    /** Ressourcenpakete lassen sich erst schalten, wenn die Auswahl des Spiels gelesen ist. */
-    canSwitch: (mod: Mod) => !locked && (mod.kind !== "resourcepack" || (packs.available && mod.enabled)),
+    isOn,
+    isKnown,
+    canSwitch: (mod: Mod) => !locked && isKnown(mod) && (mod.kind !== "resourcepack" || mod.enabled),
     setOn,
     chooseShader,
     bringIris,
@@ -155,7 +171,7 @@ export function useInstanceContent(instance: Instance, identifyFile: (mod: Mod) 
         onIdentify: () => identify(mod),
         onRemove: () => {
           remove([mod.id]);
-          focusAfterRemoving(mod.id);
+          focusAfterRemoving([mod.id]);
         },
       }),
   };

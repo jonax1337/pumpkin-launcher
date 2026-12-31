@@ -9,12 +9,13 @@ import { LanguageProvider } from "@/i18n";
 import { Layout } from "@/app/Layout";
 import { queryClient } from "@/lib/queryClient";
 import { discoverUrl, settingsUrl } from "@/lib/routes";
-import { PageError } from "@/pages/PageError";
+import { PageError, RootError } from "@/pages/PageError";
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <Layout />,
+    ErrorBoundary: RootError,
     HydrateFallback: () => null,
     children: [{ ErrorBoundary: PageError, children: [
       { index: true, lazy: async () => ({ Component: (await import("@/pages/Home")).HomePage }) },

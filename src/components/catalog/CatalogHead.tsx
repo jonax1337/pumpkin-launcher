@@ -39,9 +39,16 @@ function CatalogSearch({ query }: { query: string }) {
   return <SearchField value={text} onChange={setText} label={searchLabel(type)} />;
 }
 
-/** Ein Filter: ohne Wahl steht sein Name auf dem Knopf, sonst die Wahl. */
-function FilterPick({ name, chosen, items }: { name: string; chosen?: string; items: MenuEntry[] }) {
-  return <Menu items={items} trigger={<PickButton value={chosen ?? name} aria-label={chosen ? `${name}: ${chosen}` : name} />} />;
+/**
+ * Ein Filter: ohne Wahl steht sein Name auf dem Knopf, sonst die Wahl. Wechselt die Wahl von selbst, nennt `widest` alle Werte:
+ * Der Knopf ist dann immer so breit wie der längste.
+ */
+function FilterPick({ name, chosen, widest, items }: { name: string; chosen?: string; widest?: string[]; items: MenuEntry[] }) {
+  const shown = chosen ?? name;
+  const face = widest
+    ? <span className="disc-widest">{widest.map((text) => <span key={text} data-off={text !== shown || undefined}>{text}</span>)}</span>
+    : shown;
+  return <Menu items={items} trigger={<PickButton value={face} aria-label={chosen ? `${name}: ${chosen}` : name} />} />;
 }
 
 interface Choice { value: string; text: string }
@@ -83,38 +90,43 @@ export function CatalogHead({ address, sort, onSort }: { address: CatalogAddress
   return (
     <SheetHead>
       <CatalogSearch query={address.query} />
-      {!targets.length && <VersionPick version={address.version} />}
-      {!targets.length && hasLoaders(type) && filters && (
-        <FilterPick
-          name={t("components.common.loader")} chosen={loaders.find(({ value }) => value === loader)?.text}
-          items={choices(t("discover.filter.allLoaders"), loaders, loader, (next) => change({ loader: next }))}
-        />
-      )}
-      {categories && (
-        <FilterPick
-          name={t("discover.filter.category")} chosen={category ? categoryName(category) : undefined}
-          items={[
-            ...(source === ALL_SOURCES && sources.length > 1 ? [{ label: t("discover.filter.categoryModrinthOnly") }] : []),
-            ...choices(t("discover.filter.allCategories"), categoriesFor(type).map(({ slug, name }) => ({ value: slug, text: name })), category, (next) => change({ category: next })),
-          ]}
-        />
-      )}
-      {sources.length > 1 && (
-        <FilterPick
-          name={t("discover.filter.source")} chosen={source === ALL_SOURCES ? undefined : SOURCES[source].label}
-          items={choices(t("discover.filter.allSources"), sources.map((one) => ({ value: one, text: SOURCES[one].label })), source, (next) => {
-            const chosen = sources.find((one) => one === next) ?? ALL_SOURCES;
-            // Kategorien kennt nicht jede Quelle; die Suche bleibt.
-            change({ source: chosen, category: choiceInfo(chosen).categories ? category : null });
-          })}
-        />
-      )}
-      {filters && (
-        <FilterPick
-          name={t("discover.filter.sort")} chosen={sortLabel(sort)}
-          items={SORTS.map((one) => ({ id: one, text: sortLabel(one), checked: one === sort, onSelect: () => onSort(one) }))}
-        />
-      )}
+      {/* Als Gruppe: Wird es eng, rücken die Filter gemeinsam unter die Suche, statt sie zu quetschen. */}
+      <div className="disc-filters">
+        {!targets.length && <VersionPick version={address.version} />}
+        {!targets.length && hasLoaders(type) && filters && (
+          <FilterPick
+            name={t("components.common.loader")} chosen={loaders.find(({ value }) => value === loader)?.text}
+            items={choices(t("discover.filter.allLoaders"), loaders, loader, (next) => change({ loader: next }))}
+          />
+        )}
+        {categories && (
+          <FilterPick
+            name={t("discover.filter.category")} chosen={category ? categoryName(category) : undefined}
+            items={[
+              ...(source === ALL_SOURCES && sources.length > 1 ? [{ label: t("discover.filter.categoryModrinthOnly") }] : []),
+              ...choices(t("discover.filter.allCategories"), categoriesFor(type).map(({ slug, name }) => ({ value: slug, text: name })), category, (next) => change({ category: next })),
+            ]}
+          />
+        )}
+        {sources.length > 1 && (
+          <FilterPick
+            name={t("discover.filter.source")} chosen={source === ALL_SOURCES ? undefined : SOURCES[source].label}
+            items={choices(t("discover.filter.allSources"), sources.map((one) => ({ value: one, text: SOURCES[one].label })), source === ALL_SOURCES ? null : source, (next) => {
+              const chosen = sources.find((one) => one === next) ?? ALL_SOURCES;
+              // Kategorien kennt nicht jede Quelle; die Suche bleibt.
+              change({ source: chosen, category: choiceInfo(chosen).categories ? category : null });
+            })}
+          />
+        )}
+        {filters && (
+          <FilterPick
+            name={t("discover.filter.sort")} chosen={sortLabel(sort)}
+            // Beim ersten getippten Zeichen wird aus „Downloads“ „Relevanz“: Das Suchfeld daneben spränge sonst.
+            widest={SORTS.map(sortLabel)}
+            items={SORTS.map((one) => ({ id: one, text: sortLabel(one), checked: one === sort, onSelect: () => onSort(one) }))}
+          />
+        )}
+      </div>
     </SheetHead>
   );
 }

@@ -12,6 +12,8 @@ export const discover = {
   "discover.kinds": "Arten",
   "discover.aim.for": "Für",
   "discover.aim.new": "Neue Instanz",
+  "discover.aim.making": "Entsteht",
+  "discover.aim.made": "Angelegt",
   "discover.aim.none": "Ohne Ziel",
   "discover.aim.and": "und {name}",
   "discover.aim.andMore": "und {n} weitere",
@@ -43,6 +45,8 @@ export const discover = {
   "discover.note.running.mod": "Neue Mods kommen erst nach dem Beenden dazu.",
   "discover.note.running.shader": "Iris kommt erst nach dem Beenden dazu, und ohne wirkt kein Shader.",
   "discover.note.running.datapack": "Neue Datenpakete kommen erst nach dem Beenden dazu.",
+  "discover.note.installing": "{name} wird installiert.",
+  "discover.note.installingText": "Danach kannst du hier wieder etwas hinzufügen.",
   "discover.note.irisMissing": "Iris fehlt.",
   "discover.note.irisMissingIn": "Iris fehlt in {name}.",
   "discover.note.irisOff": "Iris ist ausgeschaltet.",
@@ -54,6 +58,7 @@ export const discover = {
 
   // Hinzufügen
   "discover.add.withIris": "Mit Iris hinzufügen",
+  "discover.add.misfit": "{name} passt nicht in {instance} ({line})",
   "discover.add.in": "Schon drin",
   "discover.add.busy": "Lädt",
   "discover.add.waiting": "Wartet",

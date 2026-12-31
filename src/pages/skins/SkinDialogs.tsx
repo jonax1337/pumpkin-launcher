@@ -2,6 +2,7 @@ import { NameDialog } from "@/components/NameDialog";
 import { useAddPlayerSkin, useDeleteSkin, useResetSkin, useUpdateSkin } from "@/hooks/useSkins";
 import { useI18n } from "@/i18n";
 import { ConfirmDialog } from "@/ui";
+import { errorMessage } from "@/lib/errors";
 import type { LibrarySkin } from "@/lib/types";
 
 export type SkinDialog =
@@ -22,6 +23,7 @@ function PlayerSkinDialog({ onAdded, onClose }: { onAdded: (skin: LibrarySkin) =
       title={t("skins.playerTitle")}
       label={t("pages.skins.playerField")}
       help={t("pages.skins.playerHelp")}
+      error={add.error ? errorMessage(add.error) : undefined}
       initial=""
       maxLength={MAX_PLAYER_NAME_LEN}
       pending={add.isPending}

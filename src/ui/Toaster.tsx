@@ -7,14 +7,14 @@ import { Icon } from "./Icon";
 const TOAST_DURATION_MS = 6500;
 
 /**
- * Meldungen (Sonner), dunkel auf hell: unten in der Mitte, mit `top` oben. Über einem Bogen rückt sie app/shell.css zurecht.
+ * Meldungen (Sonner), dunkel auf hell: unten in der Mitte, mit `corner` oben rechts. Über einem Bogen rückt sie app/shell.css zurecht.
  * Sonner hält einen globalen Speicher: genau ein Toaster je App.
  */
-export function Toaster({ top }: { top?: boolean }) {
+export function Toaster({ corner }: { corner?: boolean }) {
   const { t } = useI18n();
   return (
     <Sonner
-      position={top ? "top-center" : "bottom-center"} closeButton gap={8} offset={top ? 72 : 24} style={{ "--width": "min(560px, 70vw)" } as CSSProperties} visibleToasts={3} containerAriaLabel={t("ui.toast.containerAria")}
+      position={corner ? "top-right" : "bottom-center"} closeButton gap={8} offset={corner ? { top: 72, right: 32 } : 24} style={{ "--width": corner ? "340px" : "min(560px, 70vw)" } as CSSProperties} visibleToasts={3} containerAriaLabel={t("ui.toast.containerAria")}
       icons={{
         success: <Icon name="check" />, info: <Icon name="info" />, warning: <Icon name="warn" />, error: <Icon name="error" />,
         loading: <Icon name="refresh" />, close: <Icon name="close" size={18} />,

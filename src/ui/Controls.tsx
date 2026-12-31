@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { PlainButton } from "./Button";
 import { Icon } from "./Icon";
 import { Tip } from "./Tooltip";
 import type { IconName } from "./icons";
@@ -9,7 +10,7 @@ import { useRoving } from "./roving";
 
 /** Schalter: wirkt sofort. Die sichtbare Beschriftung steht in der Zeile, `label` ist der Name für Vorleser. */
 export function Switch({ checked, onChange, label, className, onClick, ...props }: { checked: boolean; onChange: (on: boolean) => void; label: string } & Omit<ComponentProps<"button">, "onChange">) {
-  return <button type="button" role="switch" aria-checked={checked} aria-label={label} className={cn("switch", className)} {...props} onClick={(e) => { onClick?.(e); onChange(!checked); }} />;
+  return <PlainButton role="switch" aria-checked={checked} aria-label={label} className={cn("switch", className)} {...props} onClick={(e) => { onClick?.(e); onChange(!checked); }} />;
 }
 
 /** Nur das Zeichen des Kästchens, wenn eine ganze Zeile (`role="checkbox"` oder `"radio"`) anklickbar ist. */
@@ -49,10 +50,10 @@ export function ChoiceGroup({ label, className, children }: { label: string; cla
 /** Zeile einer Einfachauswahl: gewählt = Fläche und Haken rechts. `stop`: Tab-Halt der Gruppe, solange nichts gewählt ist. */
 export function ChoiceRow({ checked, stop = checked, className, children, ...props }: { checked: boolean; stop?: boolean } & ComponentProps<"button">) {
   return (
-    <button type="button" role="radio" aria-checked={checked} tabIndex={stop ? 0 : -1} className={cn("row choice", className)} {...props}>
+    <PlainButton role="radio" aria-checked={checked} tabIndex={stop ? 0 : -1} className={cn("row choice", className)} {...props}>
       {children}
       <CheckMark />
-    </button>
+    </PlainButton>
   );
 }
 

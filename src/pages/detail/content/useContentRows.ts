@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useI18n } from "@/i18n";
-import { sortRows, type ContentSort } from "@/lib/contentSort";
+import { matchesSearch, sortRows, type ContentSort } from "@/lib/contentSort";
 import type { ContentModel } from "./useInstanceContent";
 import { orderByDependency } from "./orderByDependency";
 import type { ContentEntry } from "./types";
@@ -21,5 +21,5 @@ export function useContentRows(model: ContentModel, sort: ContentSort, needle: s
   const rankOf = ({ mod }: ContentEntry) => (mod.kind !== "resourcepack" ? 0 : active.includes(mod) ? active.indexOf(mod) : active.length);
   const ranked = [...ordered].sort((a, b) => rankOf(a) - rankOf(b));
   const sorted = sortRows(ranked, sort, { titleOf, sizeOf: model.sizeOf, urgencyOf, isOn: model.isOn, placeOf: (mod) => places.get(mod) ?? 0, language });
-  return needle ? sorted.filter(({ mod }) => `${titleOf(mod)}\n${mod.fileName}`.toLowerCase().includes(needle)) : sorted;
+  return needle ? sorted.filter(({ mod }) => matchesSearch(titleOf(mod), mod.fileName, needle)) : sorted;
 }

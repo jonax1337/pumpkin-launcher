@@ -21,16 +21,17 @@ const DEPTH = CAMERA.y / CAMERA_DISTANCE;
 const OPEN_HEIGHT = (46.5 * RISE) / (2 * HALF);
 /** Breite des Modells im Verhältnis zur Kantenlänge. */
 const OPEN_WIDTH = 0.76;
-/** Breite der Beschriftungen samt Platz für die Linien. */
-const LABELS_WIDTH = 188;
-/** Freier Rand links, über und unter dem aufgeklappten Modell. */
-const SPACE = { left: 12, top: 112, bottom: 12 };
+/** Freier Rand links und unter dem aufgeklappten Modell. */
+const SPACE = { left: 12, bottom: 12 };
+/** Breite der Beschriftungen samt Platz für die Linien und der Rand über dem Modell; im kleinen Fenster beides knapper. */
+export const ROOMY = { labels: 188, top: 112 };
+export const TIGHT = { labels: 136, top: 80 };
 
 /** Platz des aufgeklappten Modells: `free` ist die Breite neben dem Bogen, `floor` die Oberkante des Namens. */
-export function openPlace(free: number, floor: number): ModelPlace {
-  const high = floor - SPACE.top - SPACE.bottom;
-  const wide = free - LABELS_WIDTH;
-  return { x: SPACE.left + wide / 2, y: SPACE.top + high * 0.51, size: Math.min(wide / OPEN_WIDTH, high / OPEN_HEIGHT) };
+export function openPlace(free: number, floor: number, { labels, top } = ROOMY): ModelPlace {
+  const high = floor - top - SPACE.bottom;
+  const wide = free - labels;
+  return { x: SPACE.left + wide / 2, y: top + high * 0.51, size: Math.min(wide / OPEN_WIDTH, high / OPEN_HEIGHT) };
 }
 
 /** Höhe der rechten Ecke einer Schicht über der Mitte des Modells, als Anteil der Kantenlänge. */

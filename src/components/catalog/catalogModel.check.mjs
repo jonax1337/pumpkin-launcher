@@ -1,7 +1,7 @@
 // Run: node src/components/catalog/catalogModel.check.mjs (Node with TypeScript stripping).
 import assert from 'node:assert/strict';
 import { addressParams, readAddress } from './address.ts';
-import { compareMc, isPackFile, mcSpan, mergeSearches, misfitOf, undoAdd } from './catalogModel.ts';
+import { compareMc, isPackFile, mcSpan, mergeSearches, misfitOf, newFromPack, undoAdd, withInstance } from './catalogModel.ts';
 
 // ---------- Adresse ----------
 const read = (search) => readAddress(new URLSearchParams(search));
@@ -66,5 +66,19 @@ assert.deepEqual(ids(mergeSearches([[[hit('a'), hit('b')]], [[hit('c'), hit('a')
 assert.deepEqual(ids(mergeSearches([[[hit('a', 1)]], [[hit('b', 9)]]], 'downloads')), ['b', 'a']);
 assert.deepEqual(ids(mergeSearches([[[hit('a', 5)], [hit('z', 99)]]], 'downloads')), ['a', 'z'], 'Nachgeladenes schiebt sich nicht davor');
 assert.equal(mergeSearches([[[hit('1', 0, 'ftb'), hit('1', 0, 'technic')]]], 'relevance').length, 2, 'gleiche Nummer, andere Quelle');
+
+// ---------- Liste nach einem Lauf ----------
+const [first, second] = [{ id: 'a', mods: [] }, { id: 'b', mods: [] }];
+const changed = { id: 'a', mods: ['sodium'] };
+assert.deepEqual(withInstance([first, second], changed), [changed, second], 'gleicher Platz, neuer Stand');
+assert.deepEqual(withInstance([first], second), [first, second], 'eine neue Instanz kommt hinten an');
+assert.deepEqual(withInstance([], first), [first]);
+
+// ---------- Gerade angelegtes Modpack ----------
+const packed = (id, projectId, type = 'modrinth') => ({ id, modpack: { type, projectId } });
+const owned = [packed('old', 'p'), packed('file', 'p', 'file'), { id: 'own', modpack: null }, packed('other', 'q')];
+assert.equal(newFromPack(owned, 'p', ['old']), undefined, 'Abbruch oder Fehler: nichts Neues');
+assert.equal(newFromPack([...owned, packed('new', 'p')], 'p', ['old']).id, 'new');
+assert.equal(newFromPack([packed('ftb', 7, 'ftb')], '7', []).id, 'ftb', 'Nummern als Zeichenkette');
 
 console.log('catalogModel.check: ok');

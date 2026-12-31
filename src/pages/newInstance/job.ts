@@ -15,10 +15,12 @@ interface QueuedWork<R> {
   label: string;
   /** Meldet Fehler selbst und wirft nicht. */
   work: () => Promise<R>;
+  /** Die Instanz, an der er arbeiten wird; die Bibliothek zeigt an ihr „Vorgemerkt“. */
+  instanceId?: string;
 }
 
 /** Führt etwas aus, sobald kein anderer Vorgang läuft; `null`, wenn man es vorher aus der Warteschlange nimmt. */
-export function inQueue<R>({ target, name, label, work }: QueuedWork<R>): Promise<R | null> {
+export function inQueue<R>({ target, name, label, work, instanceId }: QueuedWork<R>): Promise<R | null> {
   if (mustWait()) toast(t("components.pack.queuedToast", { name }));
   return new Promise((resolve) => {
     let started = false;
@@ -32,7 +34,7 @@ export function inQueue<R>({ target, name, label, work }: QueuedWork<R>): Promis
       started = true;
       resolve(await work());
     }
-    enqueueContent({ target, label, start });
+    enqueueContent({ target, label, start, instanceIds: instanceId ? [instanceId] : undefined });
   });
 }
 
@@ -55,7 +57,7 @@ export function runJob({ target, name, label, doneLabel, cancellable, instanceId
     await startContentInstall(install, (instance) => (made = instance));
     return made;
   }
-  return inQueue({ target, name, label, work });
+  return inQueue({ target, name, label, work, instanceId });
 }
 
 /** Stand eines Vorgangs, wie die Ecke mit dem Namen ihn zeigt. */
@@ -63,16 +65,21 @@ export interface JobState {
   /** Der Schritt in Worten. */
   label: string;
   percent: number | null;
-  /** Fehlt, wo sich der Vorgang nicht aufhalten lässt. */
+  /** Fehlt, wo sich der Vorgang nicht (mehr) aufhalten lässt. */
   cancel?: () => void;
+  /** Abgebrochen ist er schon, nur noch nicht zu Ende. */
+  cancelling?: boolean;
 }
 
 const percentOf = (share: number | null) => (share === null ? null : Math.round(share * 100));
 
 /** Der laufende oder vorgemerkte Vorgang zu einer Kennung; `null`, wenn es keinen gibt. */
 export function useJob(target: string): JobState | null {
-  const { active, target: running, cancellable, progress } = useContentState();
+  const { active, target: running, cancellable, cancelling, progress } = useContentState();
   const waiting = useContentQueue((state) => state.jobs.find((job) => job.target === target));
-  if (active && running === target) return { label: progressLabel(progress), percent: percentOf(progressShare(progress)), cancel: cancellable ? cancelContent : undefined };
+  if (active && running === target) {
+    const label = cancelling ? t("components.job.cancelling") : progressLabel(progress);
+    return { label, percent: percentOf(progressShare(progress)), cancel: cancellable ? cancelContent : undefined, cancelling };
+  }
   return waiting ? { label: t("components.pack.queuedChip"), percent: null, cancel: () => dequeueContent(waiting.id) } : null;
 }

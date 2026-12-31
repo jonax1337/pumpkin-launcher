@@ -36,6 +36,8 @@ interface ModelLayer {
   fade: IUniform<number>;
   /** Rechte Ecke der Schicht, an der die Beschriftung ansetzt. */
   edge: Vector3;
+  /** Höhe ihrer Unterseite, auf die sie beim Abbau zusammenklappt. */
+  base: number;
 }
 
 export interface Model {
@@ -231,7 +233,8 @@ export function buildModel({ blocks, parts = [], lamps = [] }: Shape, room: IUni
     }
     root.add(group);
     const { x, y, z } = layerCorner(own.length ? own : blocks, layer, scale, center);
-    return { group, open: uniforms.uOpen, fade: uniforms.uFade, edge: new Vector3(x, y, z) };
+    const base = (Math.min(...own.map((block) => block.y)) - 0.5) * scale;
+    return { group, open: uniforms.uOpen, fade: uniforms.uFade, edge: new Vector3(x, y, z), base: Number.isFinite(base) ? base : 0 };
   };
   const layers = { low: buildLayer("low"), mid: buildLayer("mid"), top: buildLayer("top"), things: buildLayer("things") };
   return { root, layers, floor: Math.min(...blocks.map((block) => block.y)) * scale - 0.5, lamps: lamps.map(placed) };

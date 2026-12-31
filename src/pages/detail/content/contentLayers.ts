@@ -1,6 +1,6 @@
 import type { TKey } from "@/i18n";
 import { readInstanceLayer, type InstanceLayer } from "@/lib/routes";
-import type { Instance } from "@/lib/types";
+import type { Instance, ModKind } from "@/lib/types";
 import type { Layer } from "@/stage/landscapes";
 
 /** Eine Beschriftung am Modell: Schicht der Adresse (null = alles) und die Schicht des Modells, zu der sie gehört. */
@@ -13,6 +13,9 @@ const LAYERS: ContentLayer[] = [
   { id: "loader", block: "mid", label: "build.layer.loader" },
   { id: "minecraft", block: "low", label: "build.layer.minecraft" },
 ];
+
+/** Die Schicht des Modells, in der ein Inhalt dieser Art steckt. */
+export const blockOf = (kind: ModKind): Layer => (kind === "mod" ? "top" : "things");
 
 const NEEDS_LOADER: (InstanceLayer | null)[] = ["mods", "loader"];
 

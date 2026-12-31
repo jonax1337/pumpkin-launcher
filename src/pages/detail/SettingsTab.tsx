@@ -1,8 +1,9 @@
 import { askDelete } from "@/components/instance";
 import { useI18n } from "@/i18n";
-import { Button, Note, Part, SheetScroll } from "@/ui";
+import { Button, Part, SheetScroll } from "@/ui";
 import type { Instance } from "@/lib/types";
 import { useInstanceBusyReason } from "./guards";
+import { LockFoot } from "./LockFoot";
 import { GameSection } from "./settings/GameSection";
 import { GeneralSection } from "./settings/GeneralSection";
 import { NotesSection } from "./settings/NotesSection";
@@ -17,7 +18,6 @@ export function SettingsTab({ instance }: { instance: Instance }) {
   const locked = reason !== null;
   return (
     <>
-      {locked && <Note icon="lock">{reason} {t("instanceSettings.locked")}</Note>}
       <SheetScroll className="setup">
         <GeneralSection instance={instance} locked={locked} />
         <GameSection instance={instance} locked={locked} />
@@ -26,9 +26,10 @@ export function SettingsTab({ instance }: { instance: Instance }) {
         <PackSection instance={instance} locked={locked} />
         <Part
           title={t("detail.settings.deleteInstance")}
-          end={<Button bad icon="trash" disabled={locked} onClick={() => askDelete(instance)}>{t("common.delete")}</Button>}
+          end={<Button bad icon="trash" disabled={locked} onClick={() => void askDelete(instance)}>{t("common.delete")}</Button>}
         />
       </SheetScroll>
+      {locked && <LockFoot>{reason} {t("instanceSettings.locked")}</LockFoot>}
     </>
   );
 }

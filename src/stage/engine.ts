@@ -3,7 +3,7 @@ import {
   WebGLRenderer, type Group,
 } from "three";
 import { figureBlocks, plinthBlocks } from "./figure";
-import { CAMERA, CENTER, FIGURE_SCALE, HALF, LANDSCAPE_CENTER, LANDSCAPE_SCALE, LIFT, LOOK_HEIGHT } from "./geometry";
+import { CAMERA, CENTER, FIGURE_SCALE, HALF, LANDSCAPE_CENTER, LANDSCAPE_SCALE, LIFT, LOOK_HEIGHT, SCENE_MS } from "./geometry";
 import { FLOATING, landscapeShape, type Landscape, type Layer } from "./landscapes";
 import { LIGHTS, type LightSpec, type StageLight } from "./lights";
 import { buildModel, disposeModel, LAMPS, LAYERS, type Model } from "./model";
@@ -35,26 +35,40 @@ export interface StageOptions {
   open?: number;
   /** Nur diese Schicht behält ihre Farbe. */
   active?: Layer | null;
+  /** Auf diese Schicht zeigt gerade jemand; die anderen treten ein wenig zurück. */
+  hint?: Layer | null;
   /** Diese Schicht ist herausgezogen. */
   fault?: Layer | null;
   /** Fertige Schichten, 0 bis 4, auch dazwischen. */
   build?: number;
   /** Dauer aller Bewegungen statt der üblichen. */
   ms?: number;
+  /** Ein Modell wandert nur innerhalb einer Szene. In einer anderen steht es sofort an seinem Ort, statt quer durch die Seite zu fliegen. */
+  scene?: string;
+  /** Kommt das Modell neu auf die Bühne, dann von hier und noch geschlossen: Dort stand eben sein Bild. */
+  from?: StagePose;
 }
 
-/** Fensterposition der rechten Ecke jeder Schicht. */
+/** Fensterposition der rechten Ecke jeder Schicht, dort, wo das Modell zur Ruhe kommt: Beschriftungen stehen so vom ersten Bild an still. */
 export type LayerEdges = Record<Layer, { x: number; y: number }>;
-type StageEdges = ReadonlyMap<string, LayerEdges>;
+/** `settled`: Das Modell steht schon an diesen Ecken. `built`: So viele Schichten liegen schon. */
+interface StageFrame {
+  edges: LayerEdges;
+  settled: boolean;
+  built: number;
+}
 
-const PLACE_MS = 420;
-const LAYERS_MS = 360;
+const FADE_MS = 160;
 const LIGHT_MS = 500;
 const SETTLE_MS = 260;
 
 /** Weg der herausgezogenen Schicht und Fallhöhe einer Schicht beim Aufbau. */
 const PULL = new Vector3(2.2, 0, -2.2);
-const DROP = 9;
+const DROP = 5;
+/** So flach (Anteil ihrer Höhe) gilt eine zusammenklappende Schicht als weg. */
+const FOLDED = 0.06;
+/** Mit diesem Anteil seiner Größe kommt ein Modell auf die Bühne. */
+const ENTER = 0.94;
 /** Der Ausschnitt ist größer als das Modell, damit weder offene Schichten noch der Schatten abgeschnitten werden. */
 const REACH = 2.4;
 /** Darunter (CSS-Pixel) gilt ein Modell als verschwunden. */
@@ -87,6 +101,8 @@ const SETTINGS: Record<StageLight, LightSetting> = { day: settingOf(LIGHTS.day),
 
 type Value = "x" | "y" | "size" | "turn" | "open" | "build" | `fade-${Layer}` | `pull-${Layer}`;
 type Values = Record<Value, number>;
+/** Solange sich davon etwas bewegt, stehen die Schichten noch nicht an ihren Ecken. */
+const PLACING: Value[] = ["x", "y", "size", "open", "pull-low", "pull-mid", "pull-top", "pull-things"];
 interface Move {
   from: number;
   to: number;
@@ -98,6 +114,8 @@ interface Actor {
   what: StageModel;
   model: Model;
   active: Layer | null;
+  hint: Layer | null;
+  scene?: string;
   askedTurn?: number;
   now: Values;
   goal: Values;
@@ -107,7 +125,6 @@ interface Actor {
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 const easeOut = (t: number) => 1 - (1 - t) ** 3;
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 
 const isLandscape = (what: StageModel): what is Landscape => typeof what === "string";
 const modelId = (what: StageModel) => (isLandscape(what) ? what : `figure:${what.slim ? "slim" : "classic"}:${what.id}`);
@@ -124,15 +141,17 @@ function put(actor: Actor, values: Partial<Values>) {
 function advance({ moves, now }: Actor, time: number): boolean {
   for (const [key, move] of moves) {
     const t = move.ms > 0 ? clamp01((time - move.start) / move.ms) : 1;
-    now[key] = mix(move.from, move.to, easeInOut(t));
+    now[key] = mix(move.from, move.to, easeOut(t));
     if (t === 1) moves.delete(key);
   }
   return moves.size > 0;
 }
 
 /** Stellt Schichten und Drehung eines Modells auf den Stand seines Platzes. */
-function arrange({ model: { root, layers }, now }: Actor) {
+function arrange({ model: { root, layers }, now, goal }: Actor) {
   root.rotation.y = now.turn;
+  // Aufgebaut fallen Schichten von oben; abgebaut klappen sie auf ihren Grund zusammen, statt über die Seite zu fliegen.
+  const folding = goal.build < now.build;
   LAYERS.forEach((name, i) => {
     const layer = layers[name];
     const landed = landedPart(now.build, i);
@@ -140,13 +159,15 @@ function arrange({ model: { root, layers }, now }: Actor) {
     const bare = i + 1 < LAYERS.length ? 1 - landedPart(now.build, i + 1) : 0;
     layer.open.value = Math.max(now.open, 1 - landed, bare);
     layer.fade.value = now[`fade-${name}`];
-    layer.group.visible = landed > 0;
-    layer.group.position.set(0, LIFT[name] * now.open + (1 - landed) * DROP, 0).addScaledVector(PULL, now[`pull-${name}`]);
+    // Zusammengeklappt bliebe die Schicht sonst noch lange als bunte Fläche liegen.
+    layer.group.visible = landed > (folding ? FOLDED : 0);
+    layer.group.scale.y = folding && landed > 0 ? landed : 1;
+    layer.group.position.set(0, LIFT[name] * now.open + (1 - landed) * (folding ? layer.base : DROP), 0).addScaledVector(PULL, now[`pull-${name}`]);
   });
 }
 
 /** Wie weit die Schicht `index` beim Aufbau schon gelandet ist. */
-const landedPart = (build: number, index: number) => easeOut(clamp01(build - index));
+const landedPart = (build: number, index: number) => clamp01(build - index);
 
 /** `null`, wo es kein WebGL 2 gibt: dann bleibt die Bühne leer. */
 function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer | null {
@@ -169,11 +190,13 @@ export class StageEngine {
   private readonly ground = new Mesh(new PlaneGeometry(64, 64).rotateX(-Math.PI / 2), new ShadowMaterial());
   private readonly lamps = Array.from({ length: LAMPS }, () => new PointLight("#ffb84d", 0, 10, 1.6));
   private readonly room = { value: new Color("#ffffff") };
+  private roomBlend = { from: new Color(), to: new Color(), start: -Infinity };
 
   private readonly actors = new Map<string, Actor>();
   /** In Reihenfolge der letzten Benutzung: vorn das am längsten ungenutzte. */
   private readonly models = new Map<string, Model>();
-  private readonly edges = new Map<string, LayerEdges>();
+  /** So viele Modelle zeigt das letzte Bild. */
+  private drawn = 0;
   private standing: Group | null = null;
   private light: { name: StageLight; from: LightSetting; to: LightSetting; start: number } = { name: "day", from: SETTINGS.day, to: SETTINGS.day, start: -Infinity };
   /** Werte zwischen zwei Lichtern, die erst zusammen mit dem Modell gelten. */
@@ -181,8 +204,10 @@ export class StageEngine {
   private shadowOpacity = 0;
 
   private readonly listeners = new AbortController();
-  private frameCallback: (edges: StageEdges) => void = () => {};
-  private tapCallback: (layer: Layer | null) => void = () => {};
+  private frameCallback: () => void = () => {};
+  private tapCallback: ((layer: Layer | null) => void) | null = null;
+  private hoverCallback: (layer: Layer | null) => void = () => {};
+  private hovered: Layer | null = null;
   private availabilityCallback: () => void = () => {};
 
   private queued = 0;
@@ -197,7 +222,6 @@ export class StageEngine {
     this.canvas = canvas;
     // Ohne Modell soll das Canvas weder Klicks fangen noch zusammengesetzt werden.
     canvas.style.visibility = "hidden";
-    canvas.style.cursor = "grab";
     this.renderer = createRenderer(canvas);
     if (!this.renderer) return;
 
@@ -211,6 +235,8 @@ export class StageEngine {
 
     const { signal } = this.listeners;
     canvas.addEventListener("pointerdown", this.grab, { signal });
+    canvas.addEventListener("pointermove", this.hover, { signal });
+    canvas.addEventListener("pointerleave", () => this.pointAt(null), { signal });
     // Nach dem Renderer angemeldet: three hat seinen Zustand dann schon erneuert.
     canvas.addEventListener("webglcontextlost", this.onLost, { signal });
     canvas.addEventListener("webglcontextrestored", this.onRestored, { signal });
@@ -233,14 +259,19 @@ export class StageEngine {
     this.renderer?.forceContextLoss();
   }
 
-  /** Nach jedem gezeichneten Bild, noch im selben Schritt. */
-  onFrame(callback: (edges: StageEdges) => void) {
+  /** Nach jedem gezeichneten Bild, noch im selben Schritt; `frameOf` sagt, was darauf steht. */
+  onFrame(callback: () => void) {
     this.frameCallback = callback;
   }
 
-  /** Klick auf das Modell `main`; `null` daneben. */
-  onTap(callback: (layer: Layer | null) => void) {
+  /** Klick auf das Modell `main`, `null` daneben; ohne `callback` lädt der Zeiger nur zum Drehen ein. */
+  onTap(callback: ((layer: Layer | null) => void) | null) {
     this.tapCallback = callback;
+  }
+
+  /** Der Zeiger liegt auf einer anderen Schicht von `main`, `null` daneben. */
+  onHover(callback: (layer: Layer | null) => void) {
+    this.hoverCallback = callback;
   }
 
   /** `available` hat sich geändert. */
@@ -248,67 +279,73 @@ export class StageEngine {
     this.availabilityCallback = callback;
   }
 
-  /** Kanten des zuletzt gezeichneten Bilds. */
-  edgesOf(key: string): LayerEdges | undefined {
-    return this.edges.get(key);
+  /** Wo die Schichten eines Modells stehen werden und ob sie es schon tun; `undefined`, wenn es keins gibt. */
+  frameOf(key: string): StageFrame | undefined {
+    const actor = this.actors.get(key);
+    if (!actor || actor.goal.size < MIN_SIZE) return undefined;
+    return { edges: this.edgesOf(actor), settled: !PLACING.some((value) => actor.moves.has(value)), built: Math.floor(actor.now.build) };
   }
 
-  /** Farbe des Raums hinter dem Modell. */
-  setRoom(color: string) {
-    this.room.value.set(color);
-    this.ground.material.color.set(color).multiplyScalar(0.2);
+  /** Farbe des Raums hinter dem Modell; `smooth` blendet im Takt der Oberfläche über. */
+  setRoom(color: string, smooth: boolean) {
+    this.roomBlend = { from: this.room.value.clone(), to: new Color(color), start: smooth ? performance.now() : -Infinity };
     this.request();
   }
 
-  setLight(name: StageLight) {
+  /** `smooth`: Das Licht blendet über. Beim ersten Bild steht es immer sofort, sonst blitzte nachts der Tag auf. */
+  setLight(name: StageLight, smooth: boolean) {
     if (this.light.name === name) return;
-    // Beim ersten Bild steht das Licht sofort, sonst blitzte nachts der Tag auf.
-    const start = this.edges.size > 0 ? performance.now() : -Infinity;
+    const start = smooth && this.drawn > 0 ? performance.now() : -Infinity;
     this.light = { name, from: this.light.to, to: SETTINGS[name], start };
-    for (const actor of this.actors.values()) this.tween(actor, this.fades(actor.active), LAYERS_MS);
+    for (const actor of this.actors.values()) this.tween(actor, this.fades(actor), FADE_MS);
     this.request();
   }
 
   /**
    * Zeigt ein Modell am Platz `key` (`main` lässt sich drehen und anklicken) oder blendet ihn mit `null` aus.
-   * Dasselbe Modell wandert weich an seinen neuen Ort.
+   * Dasselbe Modell wandert weich an seinen neuen Ort. Was neu auf die Bühne kommt, steht sofort fertig da und wächst nur ein wenig;
+   * was geht, ist mit seiner Seite weg.
    */
-  show(key: string, what: StageModel | null, pose?: StagePose, { open = 0, active = null, fault = null, build = LAYERS.length, ms }: StageOptions = {}) {
+  show(key: string, what: StageModel | null, pose?: StagePose, { open = 0, active = null, hint = null, fault = null, build = LAYERS.length, ms = SCENE_MS, scene, from }: StageOptions = {}) {
     if (!this.renderer) return;
     let actor = this.actors.get(key);
     if (!what || !pose) {
-      if (actor) this.tween(actor, { size: 0 }, ms ?? PLACE_MS);
+      if (!actor) return;
+      put(actor, { size: 0 });
+      this.request();
       return;
     }
     const { x, y, size, turn } = pose;
     const model = this.modelOf(what);
+    const layers = { open, build, ...pulls(fault) };
     if (!actor) {
-      const start = { x, y, size, turn: turn ?? 0, open, build, ...this.fades(null), ...pulls(null) };
-      actor = { what, model, active, askedTurn: turn, now: start, goal: { ...start }, moves: new Map() };
+      const start = { x, y, size: 0, turn: turn ?? 0, ...layers, ...this.fades({ active, hint }) };
+      actor = { what, model, active, hint, scene, askedTurn: turn, now: start, goal: { ...start }, moves: new Map() };
       this.actors.set(key, actor);
-      this.request();
-    } else if (actor.model !== model) {
-      // Aus dem Nichts erscheint es am neuen Ort statt vom alten herüberzuwandern.
-      if (actor.now.size < MIN_SIZE) put(actor, { x, y, size: size * 0.9 });
-      // Ein neues Modell beginnt von vorn, es dreht sich nicht erst dorthin.
-      if (turn === undefined) put(actor, { turn: 0 });
-      actor.model = model;
+    }
+    const absent = actor.now.size < MIN_SIZE;
+    // Nur eine neue Vorgabe dreht: sonst nähme jedes Neuzeichnen der Seite zurück, was der Nutzer gedreht hat.
+    const newTurn = turn !== actor.askedTurn ? turn : undefined;
+    if (absent || actor.model !== model || actor.scene !== scene) {
+      // Eine Figur wechselt nur die Kleider, sie kommt nicht neu herein.
+      const start = absent || isLandscape(what) ? size * ENTER : size;
+      put(actor, { x, y, size: start, ...layers, ...this.fades({ active, hint }) });
+      // Eine Figur, die sich gerade dreht, dreht sich mit neuen Kleidern weiter.
+      if (absent || turn === undefined) put(actor, { turn: turn ?? 0 });
+      if (absent && from) put(actor, { ...from, open: 0, ...pulls(null) });
       this.request();
     }
-    actor.what = what;
-    actor.active = active;
-    // Nur eine neue Vorgabe dreht: sonst nähme jedes Neuzeichnen der Seite zurück, was der Nutzer gedreht hat.
-    if (turn !== undefined && turn !== actor.askedTurn) this.tween(actor, { turn }, ms ?? PLACE_MS);
-    actor.askedTurn = turn;
-    this.tween(actor, { x, y, size }, ms ?? PLACE_MS);
-    this.tween(actor, { open, build, ...this.fades(active), ...pulls(fault) }, ms ?? LAYERS_MS);
+    Object.assign(actor, { what, model, active, hint, scene, askedTurn: turn });
+    if (newTurn !== undefined) this.tween(actor, { turn: newTurn }, ms);
+    this.tween(actor, { x, y, size, ...layers }, ms);
+    this.tween(actor, this.fades(actor), Math.min(ms, FADE_MS));
     this.dropUnusedModels();
   }
 
   /** Dreht um `by` (Bogenmaß) weiter. */
   turn(key: string, by: number) {
     const actor = this.actors.get(key);
-    if (actor) this.tween(actor, { turn: actor.goal.turn + by }, PLACE_MS);
+    if (actor) this.tween(actor, { turn: actor.goal.turn + by }, SCENE_MS);
   }
 
   /** Schicht unter einem Punkt des Fensters. */
@@ -316,7 +353,7 @@ export class StageEngine {
     const actor = this.actors.get(key);
     if (!actor || actor.now.size < MIN_SIZE) return null;
     arrange(actor);
-    this.aim(actor);
+    this.aim(actor.now.open);
     actor.model.root.updateMatrixWorld(true);
     const half = (actor.now.size * REACH) / 2;
     const ray = new Raycaster();
@@ -370,10 +407,10 @@ export class StageEngine {
     }
   }
 
-  /** Wie weit die Schichten neben der aktiven in den Raum zurücktreten. */
-  private fades(active: Layer | null) {
-    const strength = this.light.name === "night" ? 0.66 : 0.5;
-    const fade = (layer: Layer) => (active && active !== layer ? strength : 0);
+  /** Wie weit die Schichten neben der aktiven oder der gezeigten in den Raum zurücktreten. */
+  private fades({ active, hint }: Pick<Actor, "active" | "hint">) {
+    const beside = active ? (this.light.name === "night" ? 0.66 : 0.5) : hint ? 0.3 : 0;
+    const fade = (layer: Layer) => (layer === active || layer === hint ? 0 : beside);
     return { "fade-low": fade("low"), "fade-mid": fade("mid"), "fade-top": fade("top"), "fade-things": fade("things") };
   }
 
@@ -396,6 +433,8 @@ export class StageEngine {
     const { canvas } = this;
     const from = actor.now.turn;
     let moved = 0;
+    this.pointAt(null);
+    canvas.style.cursor = "grabbing";
     canvas.setPointerCapture(down.pointerId);
     const drag = new AbortController();
     const { signal } = drag;
@@ -410,15 +449,27 @@ export class StageEngine {
     );
     const release = (event: PointerEvent) => {
       drag.abort();
+      canvas.style.cursor = "";
       if (Math.abs(moved) >= TAP_SLOP) {
         if (isLandscape(actor.what)) this.tween(actor, { turn: Math.round(actor.now.turn / QUARTER) * QUARTER }, SETTLE_MS);
       } else if (event.type === "pointerup") {
-        this.tapCallback(this.layerAt("main", down.clientX, down.clientY));
+        this.tapCallback?.(this.layerAt("main", down.clientX, down.clientY));
       }
     };
     canvas.addEventListener("pointerup", release, { signal });
     canvas.addEventListener("pointercancel", release, { signal });
   };
+
+  private readonly hover = ({ buttons, clientX, clientY }: PointerEvent) => {
+    if (buttons === 0) this.pointAt(this.layerAt("main", clientX, clientY));
+  };
+
+  private pointAt(layer: Layer | null) {
+    this.canvas.style.cursor = layer ? (this.tapCallback ? "pointer" : "grab") : "";
+    if (layer === this.hovered) return;
+    this.hovered = layer;
+    this.hoverCallback(layer);
+  }
 
   // ---------- Zeichnen ----------
 
@@ -467,7 +518,7 @@ export class StageEngine {
 
   private drawSettled() {
     for (const { moves } of this.actors.values()) for (const move of moves.values()) move.ms = 0;
-    this.light.start = -Infinity;
+    this.light.start = this.roomBlend.start = -Infinity;
     this.draw(performance.now());
   }
 
@@ -475,18 +526,21 @@ export class StageEngine {
     const renderer = this.renderer!;
     this.stale = false;
     if (!this.fitted) this.fit(renderer);
-    let moving = this.blendLight(time);
+    const blending = [this.blendLight(time), this.blendRoom(time)];
+    let moving = blending.includes(true);
     // Bis zum ersten Modell (auch nach einem Kontextverlust) löschte three sonst mit deckendem Schwarz.
     renderer.setClearAlpha(0);
     renderer.clear();
-    for (const [key, actor] of this.actors) {
+    this.drawn = 0;
+    for (const actor of this.actors.values()) {
       if (advance(actor, time)) moving = true;
-      if (actor.now.size < MIN_SIZE) this.edges.delete(key);
-      else this.edges.set(key, this.drawActor(renderer, actor));
+      if (actor.now.size < MIN_SIZE) continue;
+      this.drawActor(renderer, actor);
+      this.drawn++;
     }
-    this.canvas.style.visibility = this.edges.size > 0 ? "" : "hidden";
+    this.canvas.style.visibility = this.drawn > 0 ? "" : "hidden";
     if (moving) this.request();
-    this.frameCallback(this.edges);
+    this.frameCallback();
   }
 
   /** Größe und Auflösung ändern sich erst mit dem nächsten Bild: ein neu bemessenes Canvas ist leer. */
@@ -513,11 +567,19 @@ export class StageEngine {
     return t < 1;
   }
 
-  private drawActor(renderer: WebGLRenderer, actor: Actor): LayerEdges {
+  private blendRoom(time: number): boolean {
+    const { from, to, start } = this.roomBlend;
+    const t = this.reducedMotion ? 1 : clamp01((time - start) / SCENE_MS);
+    this.room.value.lerpColors(from, to, easeOut(t));
+    this.ground.material.color.copy(this.room.value).multiplyScalar(0.2);
+    return t < 1;
+  }
+
+  private drawActor(renderer: WebGLRenderer, actor: Actor) {
     const { model, now } = actor;
     arrange(actor);
     this.lightActor(actor);
-    this.aim(actor);
+    this.aim(now.open);
     if (this.standing !== model.root) {
       this.standing?.removeFromParent();
       this.scene.add(model.root);
@@ -527,10 +589,16 @@ export class StageEngine {
     renderer.clearDepth();
     renderer.setViewport(now.x - side / 2, innerHeight - now.y - side / 2, side, side);
     renderer.render(this.scene, this.camera);
+  }
 
+  private edgesOf({ model, goal }: Actor): LayerEdges {
+    this.aim(goal.open);
+    const half = (goal.size * REACH) / 2;
     const edge = (layer: Layer) => {
-      const corner = model.layers[layer].edge.clone().add(model.layers[layer].group.position).project(this.camera);
-      return { x: now.x + (corner.x * side) / 2, y: now.y - (corner.y * side) / 2 };
+      const corner = model.layers[layer].edge.clone().addScaledVector(PULL, goal[`pull-${layer}`]);
+      corner.y += LIFT[layer] * goal.open;
+      corner.project(this.camera);
+      return { x: goal.x + corner.x * half, y: goal.y - corner.y * half };
     };
     return { low: edge("low"), mid: edge("mid"), top: edge("top"), things: edge("things") };
   }
@@ -551,8 +619,8 @@ export class StageEngine {
   }
 
   /** Die Kamera steigt mit dem Aufklappen, damit das Modell in der Mitte bleibt. */
-  private aim({ now }: Actor) {
-    const middle = (LIFT.things / 2) * now.open + LOOK_HEIGHT;
+  private aim(open: number) {
+    const middle = (LIFT.things / 2) * open + LOOK_HEIGHT;
     this.camera.position.set(CAMERA.x, CAMERA.y + middle, CAMERA.z);
     this.camera.lookAt(0, middle, 0);
     this.camera.updateMatrixWorld();

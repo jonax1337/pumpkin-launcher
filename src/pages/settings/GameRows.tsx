@@ -1,10 +1,10 @@
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { JavaChooser, MemoryChooser, MinMemoryChooser } from "@/components/common";
+import { CopyButton, DoneButton } from "@/components/DoneButton";
 import { useForeignLinks, useSetForeignLinks } from "@/hooks/useForeignLinks";
 import { useMemory } from "@/hooks/useMemory";
 import { useI18n } from "@/i18n";
-import { Button, Dialog, DialogClose, Flag, Option, Select, Switch, TextField, toastUndo } from "@/ui";
-import { copyWithToast } from "@/lib/clipboard";
+import { Button, Dialog, DialogClose, Flag, Option, Select, Switch, TextButton, TextField } from "@/ui";
 import { blurOnEnter } from "@/lib/dom";
 import { formatMemory, memoryTooHigh } from "@/lib/format";
 import { JVM_PRESETS, presetArgs, type JvmPreset } from "@/lib/jvm";
@@ -100,7 +100,7 @@ function ArgumentsDialog({ title, preset, onClose }: { title: string; preset: Ex
       title={title}
       footer={
         <>
-          <Button icon="copy" onClick={() => copyWithToast(args.join(" "), t("settings.jvm.copied"))}>{t("common.copy")}</Button>
+          <CopyButton text={args.join(" ")} copied={t("settings.jvm.copied")}>{t("common.copy")}</CopyButton>
           <DialogClose>{t("common.close")}</DialogClose>
         </>
       }
@@ -188,20 +188,39 @@ export function LinksRow({ label }: RowProps) {
   );
 }
 
-/** Setzt die Einstellungen zum Spiel auf Anfang und bietet den Weg zurück. */
-function resetGame(done: string) {
+/** Setzt die Einstellungen zum Spiel auf Anfang; liefert, was dabei anders wurde (`changed`: die alten Werte), und den Stand danach. */
+function resetGame() {
   const before = useSettings.getState();
   before.reset();
   const after = useSettings.getState();
   const changed = Object.fromEntries(Object.entries(before).filter(([key, value]) => after[key as keyof typeof after] !== value));
-  toastUndo(done, () => useSettings.setState(changed));
+  return { changed, after };
 }
 
+/** Bestätigt am Knopf selbst, und „Rückgängig“ steht daneben: Eine Meldung läge auf genau diesen Knöpfen. */
 export function ResetRow({ label }: RowProps) {
   const { t } = useI18n();
+  const [reset, setReset] = useState<ReturnType<typeof resetGame> | null>(null);
+  // Nur solange noch alles so steht, wie das Zurücksetzen es hinterließ: Sonst überschriebe „Rückgängig“ Neueres.
+  const done = useSettings((s) => !!reset && Object.entries(reset.after).every(([key, value]) => s[key as keyof typeof s] === value));
+  const button = useRef<HTMLButtonElement>(null);
+  const undoable = done && reset && Object.keys(reset.changed).length > 0;
   return (
     <Option label={label} hint={t("settings.reset.hint")}>
-      <Button onClick={() => resetGame(t("settings.reset.done"))}>{t("settings.reset.button")}</Button>
+      {undoable && (
+        <TextButton
+          data-undo=""
+          onClick={() => {
+            useSettings.setState(reset.changed);
+            button.current?.focus();
+          }}
+        >
+          {t("ui.list.undo")}
+        </TextButton>
+      )}
+      <DoneButton ref={button} done={done} doneLabel={t("settings.reset.done")} onClick={() => !done && setReset(resetGame())}>
+        {t("settings.reset.button")}
+      </DoneButton>
     </Option>
   );
 }

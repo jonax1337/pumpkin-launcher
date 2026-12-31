@@ -1,6 +1,6 @@
 // Run: node src/pages/instances/libraryModel.check.mjs (Node with TypeScript stripping).
 import assert from 'node:assert/strict';
-import { hasFilters, matchesFilters, movedGroup, nearestInDirection, NO_FILTERS, orderedGroups, rangeBetween, sectionsOf, shelfSize, versionsOf } from './libraryModel.ts';
+import { groupSpan, hasFilters, instanceLeft, matchesFilters, movedGroup, nearestInDirection, NO_FILTERS, orderedGroups, rangeBetween, sectionsOf, shelfSize, versionsOf } from './libraryModel.ts';
 
 const inst = (id, name, minecraftVersion, loader, group = null) => ({ id, name, minecraftVersion, loader, group });
 const survival = inst('a', 'Survival', '1.21.4', 'fabric', 'Freunde');
@@ -49,15 +49,18 @@ assert.deepEqual(rangeBetween(ids, 'a', 'a'), ['a']);
 assert.deepEqual(rangeBetween(ids, 'a', 'z'), []);
 
 // Regal: Wenige Instanzen werden groß und passen ganz ins Fenster, viele bekommen eine feste Spaltenzahl zum Scrollen.
-const few = shelfSize([{ count: 2, closed: false }, { count: 2, closed: false }, { count: 3, closed: false }], 1440, 900, 56);
+const few = shelfSize([2, 2, 3], 1440, 900, 56);
 // 752 px Höhe, zwei Reihen mit Kopf: (752 - 2*48 - 28 - 2*54) / 2 / 0.86 = 302.
 assert.deepEqual(few, { columns: 4, picture: 302 });
-const many = shelfSize([{ count: 60, closed: false }], 1440, 900, 56);
-assert.deepEqual(many, { columns: 5, picture: 243 });
-// Zugeklappte Gruppen brauchen nur ihren Kopf: Der Rest darf wieder größer werden.
-assert.ok(shelfSize([{ count: 60, closed: true }, { count: 3, closed: false }], 1440, 900, 56).picture > many.picture);
-// Kleinstes Fenster: drei Spalten in der Breite.
-assert.deepEqual(shelfSize([{ count: 30, closed: false }], 980, 620, 56), { columns: 3, picture: 273 });
+assert.deepEqual(shelfSize([60], 1440, 900, 56), { columns: 5, picture: 243 });
+// Kleinstes Fenster, kleine Bibliothek: Die Bilder werden kleiner, dafür steht alles da: (472 - 2*48 - 28 - 2*54) / 2 / 0.86 = 139.
+assert.deepEqual(shelfSize([2, 2, 3], 980, 620, 56), { columns: 4, picture: 139 });
+// Ab neun Instanzen wird nicht so weit verkleinert, zum Scrollen aber nicht doppelt so groß: vier Spalten, (884 - 3*32) / 4 = 197.
+assert.deepEqual(shelfSize([4, 2, 3], 980, 620, 56), { columns: 4, picture: 197 });
+assert.deepEqual(shelfSize([30], 980, 620, 56), { columns: 4, picture: 197 });
+
+// Eine Gruppe nimmt nie nur eine Spalte: Ihr Kopf hätte keinen Platz für den Namen.
+assert.deepEqual([1, 2, 3, 9].map((count) => groupSpan(count, 4)), [2, 2, 3, 4]);
 
 // Pfeiltasten: der nächste in der Richtung, die Abweichung zur Seite zählt mehr; am Rand nichts.
 const centers = [[100, 100], [300, 100], [100, 300], [320, 300]];
@@ -67,5 +70,13 @@ assert.equal(nearestInDirection(centers, 1, 'ArrowDown'), 3);
 assert.equal(nearestInDirection(centers, 3, 'ArrowLeft'), 2);
 assert.equal(nearestInDirection(centers, 0, 'ArrowLeft'), -1);
 assert.equal(nearestInDirection(centers, 0, 'ArrowUp'), -1);
+
+// Zurück aus einer Instanz: ihre Karte bekommt den Fokus. Neue Instanz und Wechsel innerhalb der Instanz zählen nicht.
+assert.equal(instanceLeft('/instances/x1', '/instances'), 'x1');
+assert.equal(instanceLeft('/instances/x1', '/'), 'x1');
+assert.equal(instanceLeft('/instances/x1', '/instances/x1'), null);
+assert.equal(instanceLeft('/instances/new', '/instances'), null);
+assert.equal(instanceLeft('/instances', '/instances/x1'), null);
+assert.equal(instanceLeft('/settings', '/'), null);
 
 console.log('libraryModel.check.mjs: ok');

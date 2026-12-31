@@ -10,7 +10,8 @@
   .finder-list { flex: 1; min-height: 0; overflow: auto; padding: 4px 10px 12px; }
   .finder-group { font-size: var(--t-s); font-weight: 600; color: var(--quiet); padding: 14px 14px 4px; }
   .finder-row { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 0 14px; border-radius: var(--r); cursor: pointer; }
-  .finder-row[aria-selected="true"] { background: var(--tint); }
+  /* Wie in den Menüs: Die Tönung allein hebt sich nachts kaum ab. */
+  .finder-row[aria-selected="true"] { background: var(--tint); box-shadow: inset 3px 0 0 var(--ink); }
   .finder-row[aria-disabled] { cursor: default; }
   .finder-row[aria-disabled] > :is(img, i) { opacity: .6; }
   .finder-row[aria-disabled] b { font-weight: 500; color: var(--quiet); }

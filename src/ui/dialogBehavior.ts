@@ -1,5 +1,6 @@
 /** Verhalten von Dialogen: Fokus-Rückgabe an den Auslöser und die Reihenfolge, in der ein Ziel für den Startfokus gesucht wird. */
 import { useLayoutEffect, useRef } from "react";
+import { focusNear, placeOf, type FocusPlace } from "./focusPlace";
 import { recentMenuOrigin } from "./menuOrigin";
 
 /**
@@ -8,11 +9,13 @@ import { recentMenuOrigin } from "./menuOrigin";
  */
 export function useReturnFocus(open: boolean) {
   const back = useRef<HTMLElement | null>(null);
+  const place = useRef<FocusPlace>([]);
   // Schon beim Öffnen merken, bevor der Inhalt (Portal, eine Runde später) per autoFocus ein Feld fokussiert.
   useLayoutEffect(() => {
     if (!open) return;
     const active = document.activeElement;
     back.current = active instanceof HTMLElement && active !== document.body && !active.closest("[role=menu]") ? active : recentMenuOrigin();
+    place.current = back.current ? placeOf(back.current) : [];
   }, [open]);
   return (e: Event) => {
     e.preventDefault();
@@ -20,9 +23,11 @@ export function useReturnFocus(open: boolean) {
     const active = document.activeElement;
     // Hat der Nutzer den Fokus schon woanders hingesetzt, dort lassen.
     if (active && active !== document.body && !root?.contains(active)) return;
-    const target = back.current?.isConnected ? back.current : document.querySelector<HTMLElement>("main");
+    const opener = back.current;
     back.current = null;
-    target?.focus({ preventScroll: true });
+    if (opener?.isConnected && !opener.matches(":disabled")) return opener.focus({ preventScroll: true });
+    // Der Auslöser ist fort oder wartet auf das, was der Dialog angestoßen hat: daneben weiter.
+    if (!focusNear(place.current)) document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
   };
 }
 

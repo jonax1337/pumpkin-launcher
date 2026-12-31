@@ -9,7 +9,7 @@ import { useRunningTasks } from "@/hooks/useRunningTasks";
 import { useI18n } from "@/i18n";
 import { Icon, Tip, type IconName } from "@/ui";
 import { api } from "@/lib/api";
-import { settingsUrl } from "@/lib/routes";
+import { settingsUrl, type InstanceOrigin } from "@/lib/routes";
 import { useUpdateRun } from "@/store/updateRun";
 import { TABS } from "./mainTabs";
 import { openPalette } from "./palette/CommandPalette";
@@ -17,7 +17,7 @@ import { SHORTCUT, shortcutLabel } from "./shortcuts";
 import { TasksButton } from "./TasksButton";
 
 /** Fensterknöpfe des rahmenlosen Fensters (nur in der App, im Browser nicht nötig). */
-function WindowButtons() {
+export function WindowButtons() {
   const { t } = useI18n();
   if (!api.capabilities.nativeWindow) return null;
   const win = getCurrentWindow();
@@ -61,8 +61,15 @@ function UpdateTool() {
   const update = useAppUpdate().data;
   const ready = useUpdateRun((s) => s.phase === "ready");
   if (!update) return null;
-  if (ready) return <button type="button" className="tool" onClick={() => void installAppUpdate(update)}><Icon name="update" />{t("shell.restart")}</button>;
-  return <Link to={settingsUrl("about")} className="tool"><Icon name="update" />{t("shell.update")}</Link>;
+  const word = t(ready ? "shell.restart" : "shell.update");
+  const content = <><Icon name="update" /><span className="word">{word}</span></>;
+  return (
+    <Tip label={t("ui.titlebar.updateAvailable")}>
+      {ready
+        ? <button type="button" className="tool" aria-label={word} onClick={() => void installAppUpdate(update)}>{content}</button>
+        : <Link to={settingsUrl("about")} className="tool" aria-label={word}>{content}</Link>}
+    </Tip>
+  );
 }
 
 function Tools({ online }: { online: boolean }) {
@@ -72,7 +79,7 @@ function Tools({ online }: { online: boolean }) {
     <div className="tools">
       {/* Der Bereich bleibt stehen, damit Vorleser den Wechsel melden. */}
       <span role="status">
-        {!online && <Tip label={t("shell.offlineHint")} describe><span className="tool"><Icon name="offline" />{t("ui.offline.label")}</span></Tip>}
+        {!online && <Tip label={t("shell.offlineHint")} describe><span className="tool"><Icon name="offline" /><span className="word">{t("ui.offline.label")}</span></span></Tip>}
       </span>
       <UpdateTool />
       <TasksButton />
@@ -89,7 +96,9 @@ function Tools({ online }: { online: boolean }) {
 /** Titelleiste: Marke, Bereiche, Werkzeuge, Fensterknöpfe. Ohne Instanzen gibt es noch nichts anzusteuern, nur die Marke, es sei denn, die erste entsteht gerade. */
 export function TitleBar({ online }: { online: boolean }) {
   const { t } = useI18n();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  // Vom Start aus geöffnet, führt „Zurück“ dorthin: Dann bleibt auch oben der Start markiert.
+  const area = (state as InstanceOrigin | null)?.from === "home" ? "/" : pathname;
   const instances = useInstances().data;
   const working = Object.values(useRunningTasks()).some((task) => task !== null);
   const firstStart = pathname === "/" && instances?.length === 0 && !working;
@@ -100,7 +109,7 @@ export function TitleBar({ online }: { online: boolean }) {
         <>
           <nav className="nav" aria-label={t("ui.nav.mainAreas")}>
             {TABS.map((tab) => (
-              <Link key={tab.to} to={tab.to} aria-current={tab.match(pathname) ? "page" : undefined} aria-keyshortcuts={tab.shortcut}>{t(tab.key)}</Link>
+              <Link key={tab.to} to={tab.to} aria-current={tab.match(area) ? "page" : undefined} aria-keyshortcuts={tab.shortcut} onPointerEnter={tab.prefetch}>{t(tab.key)}</Link>
             ))}
           </nav>
           <Tools online={online} />

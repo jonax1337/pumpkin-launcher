@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useI18n } from "@/i18n";
 import { Button, Dialog, DialogActions, DialogClose, Progress, Skel } from "@/ui";
@@ -86,7 +86,7 @@ export function MsLoginDialog() {
           ) : (
             <>
               <p>{t("components.ms.browserOpened")}</p>
-              <p>{t("components.ms.checkAddress")} <b className="accounts-address">{addressOf(state.info)}</b></p>
+              <p>{t("components.ms.checkAddress")} <Address info={state.info} /></p>
             </>
           )}
           <Waiting info={state.info} opened={opened === state.info} />
@@ -96,6 +96,11 @@ export function MsLoginDialog() {
       {state.step === "error" && failure && <FailureText failure={failure} message={state.message} />}
     </Dialog>
   );
+}
+
+/** Die Adresse zum Vergleichen; in einer schmalen Zeile bricht sie nur hinter einem Schrägstrich um. */
+function Address({ info }: { info: MsLoginStart }) {
+  return <b className="accounts-address">{addressOf(info).split(/(?<=\/)/).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)}</b>;
 }
 
 function Starting() {
@@ -113,7 +118,7 @@ function DeviceCode({ info, copied, onCopy }: { info: MsLoginStart; copied: bool
   const [before, after] = tAround("accounts.login.enterCode", "address");
   return (
     <>
-      <p>{before}<b className="accounts-address">{addressOf(info)}</b>{after}</p>
+      <p>{before}<Address info={info} />{after}</p>
       <div className="accounts-code">
         <output aria-label={t("components.ms.codeSpaced", { code: info.userCode.split("").join(" ") })}>{info.userCode}</output>
         <Button icon={copied ? "check" : "copy"} onClick={onCopy}>{copied ? t("accounts.login.copied") : t("common.copy")}</Button>
@@ -155,11 +160,14 @@ function CodeActions({ info, onOpen }: { info: MsLoginStart; onOpen: () => void 
   return (
     <>
       {info.mode === "browser" && (
-        <Button look="bare" className="mr-auto" onClick={() => void startMsLogin("device")}>{t("components.ms.useCodeInstead")}</Button>
+        <Button look="bare" className="-ml-3.5 mr-auto" onClick={() => void startMsLogin("device")}>{t("components.ms.useCodeInstead")}</Button>
       )}
-      <DialogClose>{t("common.cancel")}</DialogClose>
-      {/* Erscheint erst nach dem Laden; der Fokus soll dann hier stehen, nicht auf „Abbrechen“. */}
-      <Button key="open" look="strong" autoFocus onClick={onOpen}>{t("accounts.login.openBrowser")}</Button>
+      {/* Ein Paar: Reicht die Zeile nicht für alle drei, bricht es zusammen um. */}
+      <span className="flex gap-2">
+        <DialogClose>{t("common.cancel")}</DialogClose>
+        {/* Erscheint erst nach dem Laden; der Fokus soll dann hier stehen, nicht auf „Abbrechen“. */}
+        <Button key="open" look="strong" autoFocus onClick={onOpen}>{t("accounts.login.openBrowser")}</Button>
+      </span>
     </>
   );
 }

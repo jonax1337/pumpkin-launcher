@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Select as S } from "radix-ui";
 import { useI18n } from "@/i18n";
 import { cn } from "@/lib/utils";
+import { PlainButton } from "./Button";
 import { Icon } from "./Icon";
 
 export type SelectOption<V extends string = string> = { value: V; label: string; disabled?: boolean };
@@ -24,7 +25,7 @@ export function Select<V extends string>({ value, onChange, options, label, aria
         <Icon name="down" size={18} className="ml-auto" />
       </S.Trigger>
       <S.Portal>
-        <S.Content className="menu" position="popper" sideOffset={6} collisionPadding={8} align="start" style={{ minWidth: "max(var(--radix-select-trigger-width), 180px)" }}>
+        <S.Content className="menu" position="popper" sideOffset={6} collisionPadding={8} align="end" style={{ minWidth: "max(var(--radix-select-trigger-width), 180px)" }}>
           <S.Viewport>
             {items.map((o) => (
               <S.Item key={o.value} value={o.value} disabled={o.disabled} className="menu-item">
@@ -42,10 +43,10 @@ export function Select<V extends string>({ value, onChange, options, label, aria
 /** Aussehen der Auswahl als Auslöser eines Menüs oder einer eigenen Liste. */
 export function PickButton({ label, value, className, ...props }: { label?: string; value: ReactNode } & Omit<React.ComponentProps<"button">, "value">) {
   return (
-    <button type="button" className={cn("pick", className)} {...props}>
+    <PlainButton className={cn("pick", className)} {...props}>
       {label && <span>{label}</span>}
       <b className="ell font-semibold">{value}</b>
       <Icon name="down" size={18} className="ml-auto" />
-    </button>
+    </PlainButton>
   );
 }

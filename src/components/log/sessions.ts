@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { isGameLive, usePhase } from "@/components/play/phase";
 import { useLogSession, useLogSessions } from "@/hooks/useLogSessions";
 import { currentLanguage } from "@/i18n";
-import { dayLabel, dayStart } from "@/lib/format";
+import { dayLabel, dayStart, formatTime } from "@/lib/format";
 import type { Instance } from "@/lib/types";
 import { DAY, MINUTE } from "@/lib/time";
 import { MAX_LOG_LINES, toneOf, useGame, type LogLine } from "@/store/game";
@@ -21,7 +21,7 @@ function sessionName(startedAt: number) {
   const date = Math.round((dayStart(Date.now()) - day) / DAY) <= 1
     ? dayLabel(day)
     : new Date(startedAt).toLocaleDateString(currentLanguage(), { day: "numeric", month: "long", ...(new Date(startedAt).getFullYear() !== new Date().getFullYear() && { year: "numeric" }) });
-  return `${date}, ${new Date(startedAt).toLocaleTimeString(currentLanguage(), { hour: "2-digit", minute: "2-digit" })}`;
+  return `${date}, ${formatTime(startedAt)}`;
 }
 
 /** Die Sitzungen der Instanz, neueste zuerst: der Puffer und die vom Backend gesicherten Protokolle. */

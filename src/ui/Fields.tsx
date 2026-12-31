@@ -18,7 +18,7 @@ export function TextField({ icon, end, className, type = "text", ...props }: Fie
   );
 }
 
-/** Suchfeld mit Löschknopf; Escape leert es, erst danach gehört die Taste wieder der Seite. */
+/** Suchfeld mit Löschknopf; Escape leert es, im leeren Feld gibt es den Fokus ab und die Taste gehört wieder der Seite („Zurück“). */
 export function SearchField({ value, onChange, label, className, ...props }: { value: string; onChange: (value: string) => void; label: string } & Omit<ComponentProps<"input">, "value" | "onChange">) {
   const { t } = useI18n();
   return (
@@ -26,7 +26,9 @@ export function SearchField({ value, onChange, label, className, ...props }: { v
       icon="search" type="search" className={className} value={value} aria-label={label} placeholder={label}
       onChange={(e) => onChange(e.target.value)}
       onKeyDown={(e) => {
-        if (e.key !== "Escape" || !value) return;
+        if (e.key !== "Escape") return;
+        // Den Fokus ablegen, bevor das Fenster die Taste sieht: In einem Feld nähme es sie nicht.
+        if (!value) return e.currentTarget.blur();
         e.preventDefault();
         e.stopPropagation();
         onChange("");

@@ -20,10 +20,10 @@ export const create = {
   "create.tab.own": "Selbst bauen",
   "create.andPlay": "Anlegen und spielen",
   "create.only": "Nur anlegen",
-  "create.takeOver": "Übernehmen",
-  "create.takingOver": "Wird übernommen",
+  "create.nameTaken": "So heißt schon eine Instanz",
+  "create.takeOver": "Anlegen",
   "create.many": "{n} Instanzen",
-  "create.takenMany": "{n} Instanzen übernommen",
+  "create.takenMany": "{n} Instanzen angelegt",
   "create.andMore": "und {n} weitere",
 
   // ---------- Selbst bauen: die vier Entscheidungen ----------
@@ -99,6 +99,7 @@ export const create = {
 
   // ---------- Anderer Launcher ----------
   "create.import.done": "Schon in deiner Bibliothek",
+  "create.import.taken": "Übernommen",
   "create.import.folder": "Anderen Ordner durchsuchen",
   "create.import.contents": "Was mitkommt",
   "create.import.commands": "Startbefehle bleiben zurück, denn sie könnten fremde Programme öffnen.",

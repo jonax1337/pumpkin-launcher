@@ -7,6 +7,7 @@ import { openAddOffline, startMsLogin, useAccountUi } from "@/store/accountUi";
 import { useOfflineAllowed, useUsableAccount } from "@/store/offline";
 import { accountName, useSettings } from "@/store/settings";
 import { AccountAvatar } from "./AccountAvatar";
+import { microsoftAddKey } from "./accountModel";
 import { askSignOut } from "./SignOutDialog";
 import { isActiveAccount, keyOf, kindLabel, useAllAccounts } from "./useAccounts";
 import "./accounts.css";
@@ -32,7 +33,7 @@ function useAccountEntries(): MenuEntry[] {
   entries.push({
     id: "microsoft",
     icon: "microsoft",
-    text: accounts.length ? t("accounts.addMicrosoft") : t("components.account.msLogin"),
+    text: t(microsoftAddKey(accounts)),
     onSelect: () => void startMsLogin(),
   });
   if (offlineAllowed) entries.push({ id: "name", icon: "user", text: t("accounts.addName"), onSelect: openAddOffline });

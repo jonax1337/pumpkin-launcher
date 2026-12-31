@@ -40,7 +40,10 @@ export function useRemoval(instance: Instance, titleOf: (mod: Mod) => string) {
     const { remaining, removed } = planRemoval(before, ids);
     if (!removed.length) return;
     const text = t("detail.content.removedToast", { things: namesOf(removed, titleOf) });
+    // Die Anzahl allein verschwiege, was über die Wahl hinaus mitgeht.
+    const swept = removed.length > 2 ? removed.filter((mod) => !ids.includes(mod.id)) : [];
+    const also = swept.length ? t("detail.content.removedAlso", { names: listed(swept.map(titleOf)) }) : undefined;
     // Erst melden, wenn es wirklich weg ist: Ein Fehler stellt die Liste wieder her und hat seine eigene Meldung.
-    void save.mutateAsync({ ...instance, mods: remaining }).then(() => toastUndo(text, () => undo(before, removed)), () => undefined);
+    void save.mutateAsync({ ...instance, mods: remaining }).then(() => toastUndo(text, () => undo(before, removed), also), () => undefined);
   };
 }

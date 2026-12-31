@@ -2,8 +2,14 @@ import type { Dict } from "../types.ts";
 
 /** Aufgaben, Downloads von Hand und Links von außen. */
 export const tasks = {
-  "tasks.waiting": "Wartet, bis das andere fertig ist",
+  "tasks.waiting": "Wartet",
+  "tasks.next": "Kommt als Nächstes",
   "tasks.failed": "Fehlgeschlagen",
+  "tasks.installFailed": "Installation fehlgeschlagen",
+  "tasks.launchFailed": "Start fehlgeschlagen",
+  "tasks.failedAria": "{count} fehlgeschlagen",
+  "tasks.gamesAria.one": "1 Spiel läuft",
+  "tasks.gamesAria.other": "{count} Spiele laufen",
   "tasks.manual.step.one": "Eine Datei selbst bei CurseForge laden",
   "tasks.manual.step.other": "{count} Dateien selbst bei CurseForge laden",
   "tasks.manual.openPage": "Seite öffnen",

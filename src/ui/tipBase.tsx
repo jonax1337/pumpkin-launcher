@@ -24,7 +24,8 @@ export function TipBase({ label, children, side = "bottom", describe, contentCla
   return (
     <>
       <T.Root delayDuration={TIP_DELAY_MS}>
-        <T.Trigger asChild>{trigger}</T.Trigger>
+        {/* Fokus, den ein Menü nach einem Mausklick zurückgibt, soll keinen Tooltip stehen lassen. */}
+        <T.Trigger asChild onFocus={(e) => document.documentElement.dataset.input === "pointer" && e.preventDefault()}>{trigger}</T.Trigger>
         <T.Portal>
           <T.Content className={contentClass} side={side} sideOffset={8} collisionPadding={8}>
             {label}

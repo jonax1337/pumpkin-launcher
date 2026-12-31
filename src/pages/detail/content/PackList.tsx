@@ -65,10 +65,11 @@ export function PackList({ model, say }: { model: ContentModel; say: (text: stri
       {shown.map((mod) => {
         const name = titleOf(mod);
         const on = active.includes(mod);
+        const known = model.isKnown(mod);
         const menu = model.menuFor(mod);
         return (
           <ContextMenu key={mod.id} items={menu}>
-            <Row className="content-row content-pack" off={!on} data-mod={mod.id}>
+            <Row className="content-row content-pack" off={known && !on} data-mod={mod.id}>
               <button
                 type="button" className="content-grip" disabled={fixed || !on} aria-label={t("build.look.grip", { name })} title={t("build.look.gripTip")}
                 onKeyDown={(e) => moveByKey(e, mod)} onPointerDown={(e) => startDrag(e, active.length, (place) => moveTo(mod, place))}
@@ -81,7 +82,7 @@ export function PackList({ model, say }: { model: ContentModel; say: (text: stri
                 {packs.isIncompatible(mod) ? <Flag tone="warn" icon="warn">{t("detail.packs.incompatible")}</Flag> : <small><span>{mod.version}</span></small>}
               </div>
               <Menu items={menu} trigger={<IconButton icon="more" className="more" tip={false} label={t("detail.content.moreAbout", { name })} />} />
-              <Switch checked={on} disabled={!model.canSwitch(mod)} label={name} onChange={(next) => void model.setOn([mod], next)} />
+              <Switch className={known ? undefined : "invisible"} checked={on} disabled={!model.canSwitch(mod)} label={name} onChange={(next) => void model.setOn([mod], next)} />
             </Row>
           </ContextMenu>
         );

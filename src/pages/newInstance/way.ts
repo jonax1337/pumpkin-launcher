@@ -45,7 +45,9 @@ export interface Way {
   create: (name: string) => Promise<Created[]>;
   content: ReactNode;
   /** Die beschrifteten Schichten des aufgeklappten Modells; ohne sie steht das Modell geschlossen da. */
-  rail?: (disabled: boolean) => ReactNode;
+  rail?: () => ReactNode;
+  /** Einen Schritt innerhalb des Wegs zurück; fehlt am ersten. */
+  back?: () => void;
   /** Eigene Zählung, wo ein Vorgang aus mehreren Downloads besteht. */
   parts?: { done: number; total: number } | null;
 }

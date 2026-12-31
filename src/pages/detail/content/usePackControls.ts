@@ -16,6 +16,8 @@ export function usePackControls(instance: Instance, busy: string | null) {
     /** Die Auswahl ist gelesen; sonst lässt sie sich nur im Spiel ändern. */
     available: !!selection,
     failed,
+    /** Noch wird gelesen. */
+    pending: !selection && !failed,
     isActive: (mod: Mod) => chosen.includes(packId(mod)),
     /** Das Spiel hat das Paket als nicht zur Version passend gemeldet. */
     isIncompatible: (mod: Mod) => selection?.incompatible.includes(packId(mod)) ?? false,

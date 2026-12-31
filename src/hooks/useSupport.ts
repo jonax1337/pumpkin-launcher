@@ -13,8 +13,11 @@ export function useShareLog() {
   });
 }
 
-/** Debug-Info in die Zwischenablage, mit der Mod-Liste von `instanceId`. Scheitern kann praktisch nur das Kopieren. */
-export function useCopyDebugInfo(instanceId: string | null = null) {
+/**
+ * Debug-Info in die Zwischenablage, mit der Mod-Liste von `instanceId`. Scheitern kann praktisch nur das Kopieren.
+ * `onCopied`: Wer den Erfolg selbst zeigt, bekommt statt des Toasts diesen Aufruf.
+ */
+export function useCopyDebugInfo(instanceId: string | null = null, onCopied?: () => void) {
   const qc = useQueryClient();
   return useMutation({
     meta: { ownErrorToast: true },
@@ -22,7 +25,7 @@ export function useCopyDebugInfo(instanceId: string | null = null) {
       const javaPath = useSettings.getState().javaPath || null;
       return navigator.clipboard.writeText(await api.debugInfo({ defaultMemoryMb: await defaultMemory(qc), javaPath, instanceId }));
     },
-    onSuccess: () => toast.success(t("hooks.support.debugCopied"), { description: t("hooks.support.debugHint") }),
+    onSuccess: () => (onCopied ? onCopied() : void toast.success(t("hooks.support.debugCopied"), { description: t("hooks.support.debugHint") })),
     onError: () => toast.error(t("components.common.copyFailed")),
   });
 }

@@ -26,8 +26,8 @@ const v = (id, version_type) => ({ id, version_type });
 assert.equal(pickVersion([v('a', 'beta'), v('b', 'release'), v('c', 'release')]).id, 'b');
 assert.equal(pickVersion([v('a', 'alpha'), v('b', 'beta')]).id, 'a');
 assert.equal(pickVersion([]), null);
-assert.equal(progressLabel({ phase: 'resolve', done: 0, total: 1 }), 'Wird geprüft…');
-assert.equal(progressLabel({ phase: 'download', done: 2, total: 7 }), 'Lädt 3 von 7…');
+assert.equal(progressLabel({ phase: 'resolve', done: 0, total: 1 }), 'Wird geprüft …');
+assert.equal(progressLabel({ phase: 'download', done: 2, total: 7 }), 'Lädt 3 von 7 …');
 
 // Pack-Version: jeder unterstützte Loader, stabil bevorzugt, sonst Grund.
 const pv = (id, loaders, version_type = 'release') => ({ id, loaders, version_type });
@@ -41,7 +41,7 @@ assert.deepEqual(modLoadersFor('vanilla'), []);
 // Fortschritt: Sichern zeigt Balken und Text.
 assert.equal(progressShare({ phase: 'backup', done: 6, total: 24 }), 0.25);
 assert.equal(progressShare({ phase: 'extract', done: 1, total: 2 }), null);
-assert.equal(progressLabel({ phase: 'backup', done: 6, total: 24 }), 'Sichert 6 von 24…');
+assert.equal(progressLabel({ phase: 'backup', done: 6, total: 24 }), 'Sichert 6 von 24 …');
 // Pack-Dateien: .mrpack ist Modrinth, .zip ein CurseForge-Pack (ohne Rücksicht auf Groß-/Kleinschreibung).
 assert.ok(isMrpack('C:/Packs/a.MRPACK') && !isMrpack('a.zip'));
 assert.ok(CURSEFORGE_PACK_EXT.test('C:/Packs/Pack.ZIP') && !CURSEFORGE_PACK_EXT.test('pack.zip.txt'));

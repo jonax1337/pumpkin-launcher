@@ -21,8 +21,10 @@ function Frame({ job, children }: { job: JobState | null; children: ReactNode })
 }
 
 /** Name, Fakten und die beiden Knöpfe, an derselben Stelle und so groß wie später bei der fertigen Instanz. */
-export function Corner({ plan, name, job, disabled, onName, onNameLeft, onCreate }: {
+export function Corner({ plan, name, taken, job, disabled, onName, onNameLeft, onCreate }: {
   plan: Plan; name: string;
+  /** Eine Instanz heißt schon so; erlaubt ist es trotzdem. */
+  taken: boolean;
   /** Läuft das Anlegen, dann sein Stand. */
   job: JobState | null;
   disabled: boolean; onName: (name: string) => void; onNameLeft: () => void; onCreate: (play: boolean) => void;
@@ -31,13 +33,16 @@ export function Corner({ plan, name, job, disabled, onName, onNameLeft, onCreate
   return (
     <Frame job={job}>
       <NameField value={name} suggestion={plan.name} disabled={!!job} onChange={onName} onLeave={onNameLeft} />
-      <div className="facts">{plan.facts.map((fact) => <span key={fact}>{fact}</span>)}</div>
+      <div className="facts">
+        {plan.facts.map((fact) => <span key={fact}>{fact}</span>)}
+        {taken && !job && <span className="new-taken-name" role="status"><Icon name="info" size={18} />{t("create.nameTaken")}</span>}
+      </div>
       <div className="acts">
         {job ? (
           <button type="button" className="play" data-look="wait" disabled>
             <Icon name="download" size={30} />
             <span>{t("components.newInstance.creating")}</span>
-            {job.percent !== null && <><em>{job.percent} %</em><i style={{ width: `${job.percent}%` }} /></>}
+            {job.percent !== null && <><span>{job.percent} %</span><i style={{ width: `${job.percent}%` }} /></>}
           </button>
         ) : (
           <>
@@ -59,7 +64,7 @@ export function CornerOfMany({ count, job, onCreate }: { count: number; job: Job
     <Frame job={job}>
       <InstanceName>{t("create.many", { n: count })}</InstanceName>
       <div className="facts" />
-      <div className="acts"><Button look="strong" disabled={!!job} onClick={onCreate}>{t(job ? "create.takingOver" : "create.takeOver")}</Button></div>
+      <div className="acts"><Button look="strong" disabled={!!job} onClick={onCreate}>{t(job ? "components.newInstance.creating" : "create.takeOver")}</Button></div>
     </Frame>
   );
 }

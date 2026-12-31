@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { SourcesDown } from "@/components/catalog/SourcesDown";
 import { loaderLine } from "@/components/common";
@@ -52,8 +52,8 @@ function useChosenPack(param: string | null, hits: CatalogHit[]) {
   const wanted = readPack(param) ?? (hits.length ? refOf(hits[0]) : null);
   const hit = hits.find((other) => wanted && packParam(refOf(other)) === packParam(wanted));
   const catalog = catalogApi(wanted?.source ?? "modrinth");
-  // Eine neue Suche zeigt das gewählte Modpack oft nicht mehr; gewählt bleibt es trotzdem.
-  const project = useQuery({ ...catalog.projectQuery(wanted?.id ?? ""), enabled: !!wanted && !hit });
+  // Eine neue Suche zeigt das gewählte Modpack oft nicht mehr; gewählt bleibt es trotzdem. Die Angaben sind dann schon da.
+  const project = useQuery({ ...catalog.projectQuery(wanted?.id ?? ""), enabled: !!wanted });
   const versions = useQuery({ ...catalog.versionsQuery(wanted?.id ?? ""), enabled: !!wanted });
   const info = hit ?? project.data;
   if (!wanted || !info) return null;
@@ -74,6 +74,12 @@ export function usePackWay({ params, patch, names, fresh, target }: WayContext, 
   const hits = page?.hits ?? [];
   const pack = useChosenPack(active ? params.get("pack") : null, active ? hits : []);
 
+  // Was einmal als gewählt dasteht, bleibt es: Sonst spränge die Wahl beim Suchen auf den ersten Treffer und nähme den Namen mit.
+  const shown = pack && packParam(pack);
+  useEffect(() => {
+    if (shown && !params.get("pack")) patch({ pack: shown });
+  }, [shown]);
+
   async function create(name: string): Promise<Created[]> {
     if (!pack?.version) return [];
     const { source, id, version } = pack;
@@ -91,7 +97,7 @@ export function usePackWay({ params, patch, names, fresh, target }: WayContext, 
   const discover = discoverUrl({ tab: "modpack", query: input.trim() });
   function list() {
     if (search.error) return <ErrorBox title={t("components.catalog.unreachable")} error={search.error} onRetry={() => void search.refetch()} />;
-    if (!search.data) return search.fetchStatus === "paused" ? <Empty title={t("components.offline.title")}>{t("components.offline.text")}</Empty> : <SkelRows n={8} />;
+    if (!search.data) return <SkelRows n={8} />;
     if (!hits.length)
       return (
         <Empty title={t("create.pack.none")} action={<ButtonLink icon="search" to={discover}>{t("create.pack.searchDiscover")}</ButtonLink>}>{t("create.pack.noneText")}</Empty>

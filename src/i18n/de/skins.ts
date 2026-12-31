@@ -13,6 +13,8 @@ export const skins = {
   "skins.tryingOn": "Anprobiert",
   "skins.needsAccount": "Zum Anziehen brauchst du ein Microsoft-Konto",
   "skins.wear": "Anziehen",
+  "skins.wearing": "Trägst du",
+  "skins.signIn": "Anmelden",
   "skins.turn": "Umdrehen",
   "skins.restored": "Du trägst wieder, was du vorher anhattest",
   "skins.model": "Modell",

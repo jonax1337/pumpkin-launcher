@@ -27,8 +27,11 @@ function BackupsNotice({ instanceId }: { instanceId: string }) {
 /** Text der Rückfrage beim Löschen einer oder mehrerer Instanzen: welche und was mit ihnen verschwindet. */
 export function DeleteInstanceText({ instances }: { instances: Instance[] }) {
   const { t } = useI18n();
-  // Solange die Welten noch gelesen werden, gilt der allgemeine Satz: Er ist auch dann wahr.
-  const worlds = useQueries({ queries: instances.map((instance) => worldsQuery(instance.id)) }).reduce((sum, query) => sum + (query.data?.length ?? 0), 0);
+  // Solange gelesen wird, hält der allgemeine Satz unsichtbar den Platz: Kein Satz wechselt vor den Augen. Scheitert das
+  // Lesen, bleibt er stehen, denn er ist auch dann wahr. Beide Sätze sind gleich gebaut, es verschiebt sich nichts.
+  const queries = useQueries({ queries: instances.map((instance) => worldsQuery(instance.id)) });
+  const worlds = queries.every((query) => query.isSuccess) ? queries.reduce((sum, query) => sum + (query.data?.length ?? 0), 0) : 0;
+  const reading = queries.some((query) => query.isPending);
   const rest = instances.length - NAMED;
   const names = new Intl.ListFormat(currentLanguage()).format([
     ...instances.slice(0, NAMED).map((instance) => instance.name),
@@ -37,7 +40,7 @@ export function DeleteInstanceText({ instances }: { instances: Instance[] }) {
   return (
     <>
       {instances.length > 1 && <p className="mb-2">{names}.</p>}
-      <p>{worlds ? t(worlds === 1 ? "library.delete.worlds.one" : "library.delete.worlds.other", { n: worlds }) : t("library.delete.contents")}</p>
+      <p className={reading ? "invisible" : undefined}>{worlds ? t(worlds === 1 ? "library.delete.worlds.one" : "library.delete.worlds.other", { n: worlds }) : t("library.delete.contents")}</p>
       {instances.length > 1 ? <p>{t("library.delete.backupsToo")}</p> : <BackupsNotice instanceId={instances[0].id} />}
     </>
   );
