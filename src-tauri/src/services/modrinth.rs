@@ -78,6 +78,9 @@ pub struct Project {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GalleryImage {
     pub url: String,
+    /// Das Bild in voller Größe; `url` ist bei Modrinth nur eine verkleinerte Fassung.
+    #[serde(default)]
+    pub raw_url: Option<String>,
     #[serde(default)]
     pub featured: bool,
     #[serde(default)]
@@ -745,10 +748,15 @@ mod tests {
             "id": "p", "slug": "p", "title": "P", "description": "", "body": "", "icon_url": null,
             "project_type": "modpack", "client_side": "optional", "server_side": "optional",
             "downloads": 12, "categories": ["adventure"],
-            "gallery": [{ "url": "https://cdn.modrinth.com/a.png", "featured": true, "title": "A", "description": null }]
+            "gallery": [
+                { "url": "https://cdn.modrinth.com/a_350.webp", "raw_url": "https://cdn.modrinth.com/a.png", "featured": true, "title": "A", "description": null },
+                { "url": "https://cdn.modrinth.com/b.png" }
+            ]
         }))
         .unwrap();
-        assert_eq!((project.downloads, project.gallery.len(), project.gallery[0].featured), (12, 1, true));
+        assert_eq!((project.downloads, project.gallery.len(), project.gallery[0].featured), (12, 2, true));
+        assert_eq!(project.gallery[0].raw_url.as_deref(), Some("https://cdn.modrinth.com/a.png"));
+        assert!(project.gallery[1].raw_url.is_none());
         let bare: Project = serde_json::from_value(serde_json::json!({
             "id": "p", "slug": "p", "title": "P", "description": "", "body": "", "icon_url": null,
             "project_type": "mod", "client_side": "required", "server_side": "optional"
