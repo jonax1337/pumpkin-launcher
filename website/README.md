@@ -53,7 +53,7 @@ Download links use `/releases/latest/download/<name>` with stable names created 
 | `assets/models/model-*.webp` | The Village landscape, photographed from the launcher's own 3D stage: closed, each layer on its own, shadows, evening and night |
 | `assets/models/landscape-*.webp` | The seven landscapes from the same stage |
 | `assets/models/skin-*.webp` | Figures on their plinth; `skin-turn.webp` holds 16 views, eight per row |
-| `assets/models/pumpkin.webp` | The brand mark as a model |
+| `assets/models/pumpkin.webp` | The brand mark with its shadow, from `branding/pumpkin-launcher/illustration/pumpkin.svg` |
 | `assets/launcher-home.png` | Used by the repository README, not by the site |
 
 ## Checking changes

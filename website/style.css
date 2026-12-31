@@ -84,9 +84,9 @@ main p { text-wrap: pretty; }
 .still { max-width: none; height: auto; }
 .passage .still { width: 100%; }
 /* The model keeps its size whatever the length of its shadow. */
-.passage .day { width: 122.5%; }
-.passage .dusk { width: 182%; }
-.passage .dark { width: 122.9%; }
+.passage .day { width: 123.2%; }
+.passage .dusk { width: 186.8%; }
+.passage .dark { width: 123.4%; }
 .passage > div { position: relative; }
 .passage > div { max-width: 520px; }
 .passage p { margin-top: 16px; }
@@ -114,13 +114,13 @@ main p { text-wrap: pretty; }
 .landscape input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .landscape:has(:checked) .landscape-name { border-color: var(--ink); }
 .landscape:has(:focus-visible) .landscape-name { outline: 3px solid var(--ink); outline-offset: 4px; }
-.landscape.village { --l: -0.3744; --t: -0.3656; --w: 0.9189; --h: 0.7333; }
-.landscape.coast { --l: -0.3744; --t: -0.3944; --w: 0.8356; --h: 0.7622; }
-.landscape.factory { --l: -0.3744; --t: -0.3833; --w: 0.8978; --h: 0.7511; }
-.landscape.islands { --l: -0.2711; --t: -0.2111; --w: 0.7956; --h: 0.6533; }
-.landscape.jungle { --l: -0.3744; --t: -0.3656; --w: 0.9822; --h: 0.7333; }
-.landscape.snow { --l: -0.3744; --t: -0.3189; --w: 0.94; --h: 0.6867; }
-.landscape.canyon { --l: -0.3744; --t: -0.3222; --w: 1.0022; --h: 0.69; }
+.landscape.village { --l: -0.3753; --t: -0.3012; --w: 0.9235; --h: 0.6827; }
+.landscape.coast { --l: -0.3753; --t: -0.3099; --w: 1.0284; --h: 0.6914; }
+.landscape.factory { --l: -0.3753; --t: -0.3716; --w: 0.8617; --h: 0.7531; }
+.landscape.islands { --l: -0.3296; --t: -0.2321; --w: 0.9691; --h: 0.6864; }
+.landscape.jungle { --l: -0.3753; --t: -0.2642; --w: 1.0037; --h: 0.6457; }
+.landscape.snow { --l: -0.3753; --t: -0.2815; --w: 0.9407; --h: 0.663; }
+.landscape.canyon { --l: -0.3753; --t: -0.3506; --w: 0.9877; --h: 0.7321; }
 
 .skins { display: grid; grid-template-columns: var(--text-column) 1fr; gap: 48px; min-height: 100svh; padding: 96px var(--edge) 72px; }
 .skins-text { align-self: end; padding-bottom: 24px; }
@@ -221,15 +221,15 @@ details p { padding: 0 48px 24px 0; }
   .layer { transform: translateY(calc((8 - var(--lift)) * .0252 * var(--open) * var(--s))); }
   .layer img { width: 100%; height: 100%; }
   .layer::after { content: ""; position: absolute; inset: 0; background: var(--room); opacity: 0; transition: opacity .2s; mask: var(--shape) 0 0 / 100% 100%; }
-  .shadow { --l: -0.3727; --t: -0.0527; --w: 0.918; --h: 0.4213; }
-  .shadow-open { --l: -0.371; --t: 0.107; --w: 1.247; --h: 0.462; }
-  .closed { --l: -0.3747; --t: -0.3653; --w: 0.7493; --h: 0.7327; }
-  .evening { --l: -0.3744; --t: -0.3648; --w: 1.364; --h: 0.7664; }
-  .night { --l: -0.3747; --t: -0.3653; --w: 0.9207; --h: 0.734; }
-  .layer.low { --l: -0.3747; --t: -0.0697; --w: 0.7493; --h: 0.4367; --lift: 0; --shape: url("./assets/models/model-low.webp"); }
-  .layer.mid { --l: -0.3747; --t: -0.1203; --w: 0.7493; --h: 0.4367; --lift: 5; --shape: url("./assets/models/model-mid.webp"); }
-  .layer.top { --l: -0.3747; --t: -0.221; --w: 0.7493; --h: 0.4873; --lift: 10.5; --shape: url("./assets/models/model-top.webp"); }
-  .layer.things { --l: -0.3333; --t: -0.365; --w: 0.6667; --h: 0.5093; --lift: 16; --shape: url("./assets/models/model-things.webp"); }
+  .shadow { --l: -0.375; --t: -0.0267; --w: 0.9217; --h: 0.4067; }
+  .shadow-open { --l: -0.3731; --t: 0.1423; --w: 1.25; --h: 0.4385; }
+  .closed { --l: -0.3747; --t: -0.302; --w: 0.7493; --h: 0.6787; }
+  .evening { --l: -0.3752; --t: -0.3024; --w: 1.4; --h: 0.7184; }
+  .night { --l: -0.376; --t: -0.302; --w: 0.9247; --h: 0.6833; }
+  .layer.low { --l: -0.3754; --t: -0.0662; --w: 0.7492; --h: 0.4431; --lift: 0; --shape: url("./assets/models/model-low.webp"); }
+  .layer.mid { --l: -0.3754; --t: -0.1233; --w: 0.7492; --h: 0.4438; --lift: 5; --shape: url("./assets/models/model-mid.webp"); }
+  .layer.top { --l: -0.3754; --t: -0.1985; --w: 0.7492; --h: 0.4615; --lift: 10.5; --shape: url("./assets/models/model-top.webp"); }
+  .layer.things { --l: -0.3177; --t: -0.3022; --w: 0.6192; --h: 0.5254; --lift: 16; --shape: url("./assets/models/model-things.webp"); }
   /* The closed picture carries the shading between the layers, so it covers them until they part. */
   .closed { opacity: calc(1 - var(--open) * 9); }
   .shadow { opacity: calc(1 - var(--open) * 1.6); }
