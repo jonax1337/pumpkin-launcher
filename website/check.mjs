@@ -62,7 +62,9 @@ for (const [staged, original] of [["mark.svg", "assets/mark.svg"], ["favicon.svg
 }
 assert.ok(files.includes("pumpkin-sans-license.txt"), "The font license must ship with the font");
 assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
-assert.equal(files.filter((name) => name.startsWith("landscape-")).length, 7);assert.ok(!/url\(["']?(?:https?:)?\/\//.test(readBuiltStyles()), "No external fonts or images in CSS");
+assert.equal(files.filter((name) => name.startsWith("landscape-")).length, 7);
+// The landscape names hang below their cells: without a place above the next row's input, a click picks the neighbour.
+assert.match(readBuiltStyles(), /\.landscape-name\{[^}]*\bz-index:[1-9]/, "Landscape names must lie above the radio inputs");assert.ok(!/url\(["']?(?:https?:)?\/\//.test(readBuiltStyles()), "No external fonts or images in CSS");
 checkDownloadSection(html);
 checkOsDetection();
 for (const route of LEGAL_ROUTES) {

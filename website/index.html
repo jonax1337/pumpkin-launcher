@@ -12,6 +12,8 @@
   <title>Pumpkin Launcher for Minecraft: Java Edition</title>
   <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg" />
   <link rel="stylesheet" href="./style.css" />
+  <!-- The journey's first picture, ahead of the lazy images; the calm version never asks for it. -->
+  <link rel="preload" as="image" href="./assets/models/model-day.webp" media="(min-width: 1000px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)" fetchpriority="high" />
   <script type="module" src="./main.js"></script>
 </head>
 <body>
@@ -24,25 +26,27 @@
     <div class="journey">
       <div class="stage"><div class="stage-view">
         <div class="model" aria-hidden="true">
-          <img class="part shadow" src="./assets/models/model-shadow.webp" width="553" height="244" alt="" />
-          <img class="part shadow-open" src="./assets/models/model-shadow-open.webp" width="650" height="228" alt="" />
-          <div class="part layer low"><img src="./assets/models/model-low.webp" width="974" height="576" alt="" /></div>
-          <div class="part layer mid"><img src="./assets/models/model-mid.webp" width="974" height="577" alt="" /></div>
-          <div class="part layer top"><img src="./assets/models/model-top.webp" width="974" height="600" alt="" /></div>
-          <div class="part layer things"><img src="./assets/models/model-things.webp" width="805" height="683" alt="" /></div>
-          <img class="part closed" src="./assets/models/model-day.webp" width="1124" height="1018" alt="" fetchpriority="high" />
+          <img class="part shadow" src="./assets/models/model-shadow.webp" width="553" height="244" alt="" loading="lazy" />
+          <img class="part shadow-open" src="./assets/models/model-shadow-open.webp" width="650" height="228" alt="" loading="lazy" />
+          <div class="part layer low"><img src="./assets/models/model-low.webp" width="974" height="576" alt="" loading="lazy" /></div>
+          <div class="part layer mid"><img src="./assets/models/model-mid.webp" width="974" height="577" alt="" loading="lazy" /></div>
+          <div class="part layer top"><img src="./assets/models/model-top.webp" width="974" height="600" alt="" loading="lazy" /></div>
+          <div class="part layer things"><img src="./assets/models/model-things.webp" width="805" height="683" alt="" loading="lazy" /></div>
+          <img class="part closed" src="./assets/models/model-day.webp" width="1124" height="1018" alt="" loading="lazy" />
           <img class="part evening" src="./assets/models/model-evening.webp" width="1750" height="898" alt="" loading="lazy" />
           <img class="part night" src="./assets/models/model-night.webp" width="1387" height="1025" alt="" loading="lazy" />
         </div>
+        <div class="sheet"></div>
+        <span class="visually-hidden" tabindex="-1" data-start-of="layers">Layers of a setup</span>
         <nav class="layer-tabs" aria-label="Layers of a setup">
-          <a class="tab-things" href="#looks">Looks</a>
+          <a class="tab-things" href="#looks">Look</a>
           <a class="tab-top" href="#mods">Mods</a>
           <a class="tab-mid" href="#loader">Loader</a>
           <a class="tab-low" href="#minecraft">Minecraft</a>
         </nav>
       </div></div>
       <section class="hero" data-room="village" aria-labelledby="hero-title">
-        <img class="still day" src="./assets/models/model-day-shadow.webp" width="1385" height="1024" alt="A small block model of a village: a house with a red roof, a windmill, a pumpkin patch and a stream with a bridge" />
+        <img class="still day" src="./assets/models/model-day-shadow.webp" width="1385" height="1024" alt="A small block model of a village: a house with a red roof, a windmill, a pumpkin patch and a stream with a bridge" loading="lazy" />
         <div class="hero-text">
           <h1 id="hero-title">Pumpkin Launcher</h1>
           <p>Your survival save, your latest modpack, that build you keep coming back to. Keep them together, with a separate setup for each.</p>
@@ -53,13 +57,13 @@
         <div class="passage intro">
           <div>
             <h2 id="layers-title">Every setup is a small model</h2>
-            <p>Open one up and you find four layers: how it looks, the mods, the loader, and Minecraft itself.</p>
+            <p>The launcher calls a setup an instance. Open one up and you find four layers: how it looks, the mods, the loader, and Minecraft itself.</p>
           </div>
         </div>
         <section class="passage" id="looks" data-layer="things" tabindex="-1" aria-labelledby="looks-title">
           <img class="still" src="./assets/models/model-things.webp" width="805" height="683" alt="The top layer: house, windmill, trees, bridge and pumpkin patch" loading="lazy" />
           <div>
-            <h3 id="looks-title">Looks</h3>
+            <h3 id="looks-title">Look</h3>
             <p>The part you see first. Add your own resource packs and shaders, whatever lies underneath.</p>
             <dl>
               <div><dt>Resource packs</dt><dd>Choose which ones are active.</dd></div>
@@ -155,10 +159,20 @@
     </section>
     <!-- screens -->
     <section class="screens" data-room="canyon" aria-labelledby="screens-title">
-      <h2 id="screens-title">And this is the launcher</h2>
-      <figure class="screen-home"><img src="./public/launcher-home.webp" width="2880" height="1800" alt="Pumpkin Launcher start screen with one setup as a model, its name and the Play button" loading="lazy" /><figcaption>One setup in front of you, the recent ones beside it.</figcaption></figure>
-      <figure class="screen-setup"><img src="./public/launcher-setup.webp" width="2880" height="1800" alt="An opened setup: the model in four layers on the left, its mods on the right" loading="lazy" /><figcaption>A setup, opened into its layers.</figcaption></figure>
-      <figure class="screen-discover"><img src="./public/launcher-discover.webp" width="2880" height="1800" alt="Browsing mods for a setup in the launcher" loading="lazy" /><figcaption>Finding mods for the setup you're playing.</figcaption></figure>
+      <div>
+        <h2 id="screens-title">And this is the launcher</h2>
+        <fieldset class="screen-choice">
+          <legend class="visually-hidden">Screens of the launcher</legend>
+          <label><input type="radio" name="screen" value="home" checked /><strong>Home</strong><span>One setup in front of you, the recent ones beside it.</span></label>
+          <label><input type="radio" name="screen" value="layers" /><strong>Layers</strong><span>A setup, opened into its layers.</span></label>
+          <label><input type="radio" name="screen" value="discover" /><strong>Discover</strong><span>Finding mods for the setup you're playing.</span></label>
+        </fieldset>
+      </div>
+      <div class="screen-frame">
+        <img class="screen-home" src="./public/launcher-home.webp" width="2880" height="1800" alt="Pumpkin Launcher start screen with one setup as a model, its name and the Play button" loading="lazy" />
+        <img class="screen-setup" src="./public/launcher-setup.webp" width="2880" height="1800" alt="An opened setup: the model in four layers on the left, its mods on the right" loading="lazy" />
+        <img class="screen-discover" src="./public/launcher-discover.webp" width="2880" height="1800" alt="Browsing mods for a setup in the launcher" loading="lazy" />
+      </div>
     </section>
     <!-- /screens -->
     <section class="faq" id="faq" data-room="canyon" tabindex="-1" aria-labelledby="faq-title">

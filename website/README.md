@@ -20,24 +20,24 @@ Fonts, images and scripts are served locally. The site has no trackers or releas
 ## The page
 
 1. The model stands in its room, with the name, one sentence and the download.
-2. It opens into its four layers (Looks, Mods, Loader, Minecraft), and the sheet beside it explains each one.
+2. It opens into its four layers (Look, Mods, Loader, Minecraft), and a sheet slides in beside it; the texts appear on it once it has arrived. Pointing at a label or anywhere on its piece of the model highlights that layer; clicking jumps to its text.
 3. It closes again, comes closer and goes from day to evening to night for worlds and backups.
-4. Library with all seven landscapes; choosing one colors the page. Then skins, FAQ and downloads.
+4. Library with all seven landscapes; choosing one colors the library, FAQ and downloads and is remembered in the browser's local storage. Then skins, the launcher's screens (one framed window, three rows that choose the picture), FAQ and downloads.
 
 There are two versions of steps 1 to 3 in the same markup:
 
 - **Journey:** windows from 1000 × 620 px with scripts and motion allowed. One sticky model (`.stage`) follows the scroll position. Scrolling is never captured, snapped or slowed down.
-- **Calm version:** phones, small windows, reduced motion and no scripts. Each step has its own still picture (`.still`) next to or above its text.
+- **Calm version:** phones, small windows, reduced motion and no scripts. Each step has its own still picture (`.still`) next to or above its text; from 861 px the hero stands in two columns.
 
 The media query near the end of `style.css` decides between them; both are complete, so change them together.
 
 ## Files
 
 - `index.html`: content of the landing page. The beta is not tied to a displayed version.
-- `style.css`: rooms (colors per landscape), type scale, buttons and layout. Orange is reserved for the download block. `--l`, `--t`, `--w` and `--h` place each model picture relative to the center of its landscape, as a share of the model size `--s`; they belong to the picture files and change with them.
-- `journey.js`: turns the scroll position into `--aside`, `--open` and `--near` for the model and `--frame` for the turning figure. CSS does the rest.
-- `room.js`: sets `data-room` and `data-layer` on the document for the section in the middle of the window, and handles the landscape choice.
-- `navigation.js`: same-page links move keyboard focus without adding a URL fragment. Neighboring sections scroll smoothly, distant ones are reached at once.
+- `style.css`: rooms (colors per landscape), type scale, buttons and layout. Orange is reserved for the download block. `--l`, `--t`, `--w` and `--h` place each model picture relative to the center of its landscape, as a share of the model size `--s`; they belong to the picture files and change with them, as do the outlines in `--piece`, which make the opened model answer the pointer. `--edge` is the common left and right edge of every section; past `--page` the content stops growing. The landscape names must stay above the radio inputs (`check.mjs` checks it).
+- `journey.js`: turns the scroll position into `--aside`, `--open` and `--near` for the model and its sheet and `--frame` for the turning figure, and takes the faded hero text out of reach. CSS does the rest.
+- `room.js`: sets `data-cut` for changes into and out of the night (colors switch in one frame), `data-room`, `data-light` (the model's time of day) and `data-layer` on the document for the section in the middle of the window, marks that section in the header, and handles the landscape choice.
+- `navigation.js`: same-page links move keyboard focus without adding a URL fragment (for Setups it starts before the layer labels). Neighboring sections scroll smoothly, distant ones are reached at once.
 - `download.js`: local platform detection, order of the platforms and button label, without network requests. Unknown and mobile systems keep neutral labels.
 - `install-guides.js`: installation and first-launch instructions per system in one native dialog. Focus stays in the guide and returns to its opener; Escape, the close button and a backdrop click dismiss it. Without JavaScript, a README link supplies the instructions.
 - `privacy/index.html`, `legal-notice/index.html`: privacy and operator information at `/privacy/` and `/legal-notice/`. They share `style.css` and need no scripts.

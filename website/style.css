@@ -6,7 +6,8 @@
 
 :root {
   color-scheme: light;
-  --edge: 48px; --top: 64px; --r: 3px; --text-column: clamp(300px, 28vw, 560px);
+  /* Every section, the header and the footer start at the same edge; past this width the page stops growing. */
+  --page: 1700px; --edge: max(48px, (100vw - var(--page)) / 2); --top: 64px; --r: 3px; --text-column: clamp(330px, 32vw, 560px);
   --orange: #ff8220; --orange-side: #b94d02; --orange-ink: #2a1200;
   --quiet: color-mix(in oklab, var(--ink) 84%, var(--room));
   --line: color-mix(in oklab, var(--ink) 22%, var(--room));
@@ -15,9 +16,10 @@
   --sheet: color-mix(in oklab, var(--room) 22%, #fff);
   background: var(--room); color: var(--ink);
   font: 450 18px/1.5 "Pumpkin Sans", system-ui, sans-serif; font-synthesis: none;
-  transition: --room .5s, --ink .5s;
-  scroll-padding-top: var(--top);
+  transition: --room .32s, --ink .32s;
 }
+/* Light ink on the dark room and dark ink on a light one would cross in one grey, so day and night swap in one frame (see room.js). */
+:root[data-cut] { transition: none; }
 [data-room="village"] { --room: #b9ddf0; --ink: #143a26; }
 [data-room="evening"] { --room: #e6b9a6; --ink: #43180f; }
 [data-room="night"] { --room: #13222f; --ink: #dcebe2; }
@@ -34,6 +36,8 @@ body [data-room] { --room: inherit; --ink: inherit; }
 body, h1, h2, h3, p, figure, dl, dd, ul, ol, fieldset { margin: 0; padding: 0; border: 0; }
 html:has(.install-dialog[open]) { overflow: hidden; }
 body { overflow-x: clip; }
+/* Jumps and focus land below the sticky header. Not scroll-padding: that counts the header's own links as covered. */
+main, main [id], main :is(a, button, summary, input) { scroll-margin-top: var(--top); }
 img, svg { display: block; }
 a { color: inherit; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
@@ -48,7 +52,8 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 h1, h2, h3 { font-weight: 800; font-stretch: 114%; letter-spacing: -.025em; line-height: 1; text-wrap: balance; }
 h1 { font-size: 76px; margin-left: -.03em; }
-h2, .worlds h3 { font-size: 54px; }
+/* Grows with the window, so a short heading keeps fitting the text column. */
+h2, .worlds h3 { font-size: clamp(38px, 3.5vw, 54px); }
 h3 { font-size: 38px; }
 main { overflow-x: clip; }
 main p { text-wrap: pretty; }
@@ -63,20 +68,28 @@ main p { text-wrap: pretty; }
 .block:active { transform: translateY(5px); box-shadow: 0 2px 0 var(--orange-side); }
 .block small { font-weight: 600; font-stretch: 100%; letter-spacing: 0; }
 .link { min-height: 44px; font-size: 15px; font-weight: 650; }
-.link, main p a, dialog a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.link:hover, main p a:hover, dialog a:hover { text-decoration-thickness: 4px; }
+.link, main p a, dialog a, .site-footer a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.link:hover, main p a:hover, dialog a:hover, .site-footer a:hover { text-decoration-thickness: 4px; }
 
 .site-header { position: sticky; top: 0; z-index: 5; height: var(--top); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--edge); background: var(--room); }
 .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 800; font-stretch: 112%; letter-spacing: -.01em; text-decoration: none; }
 .site-header nav { display: flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; }
 .site-header nav a:not(.button) { display: flex; align-items: center; min-height: 44px; padding: 0 14px; color: var(--quiet); text-decoration: none; }
-.site-header nav a:not(.button):hover { color: var(--ink); }
+.site-header nav a:not(.button):hover, .site-header nav a[aria-current] { color: var(--ink); }
+.site-header nav a:not(.button):hover { border-radius: var(--r); background: var(--tint); }
 .site-header nav .button { margin-left: 14px; }
+/* The same marker as the launcher's navigation: a bar under the place you are. */
+.site-header nav a[aria-current] { position: relative; }
+.site-header nav a[aria-current]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 3px; background: var(--ink); }
+/* A filled button needs no bar inside it. */
+.site-header nav .button[aria-current]::after { content: none; }
+@media (forced-colors: active) { .site-header nav a[aria-current]::after { background: Highlight; } }
 
 /* Calm version: phones, small windows, reduced motion, no scripts. Pictures stand next to their text. */
 .stage { display: none; }
 .hero { padding: 24px var(--edge) 72px; }
-.hero .still { width: min(116%, 700px); margin: 0 auto 24px; }
+/* Bounded by the height too, so the name and the download stay in the first window. */
+.hero .still { width: min(116%, 700px, max(320px, (100svh - var(--top) - 340px) * 1.35)); margin: 0 auto 24px; }
 .hero-text p { max-width: 34em; margin: 16px 0 28px; }
 .layers { background: var(--sheet); padding: 72px var(--edge); }
 .passage { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 32px 72px; align-items: center; padding: 40px 0; }
@@ -101,19 +114,21 @@ main p { text-wrap: pretty; }
 .names li:first-child { border-top: 1px solid var(--line); }
 
 /* All landscapes share one scale and one isometric grid: rows of two, three and two. */
-.library { display: grid; grid-template-columns: var(--text-column) 1fr; align-items: center; gap: 48px; min-height: 100svh; padding: 96px var(--edge); }
+/* Library and skins fit below the header, so a jump there shows all of them. */
+.library { display: grid; grid-template-columns: var(--text-column) 1fr; align-items: center; gap: 48px; min-height: calc(100svh - var(--top)); padding: clamp(24px, 6svh, 96px) var(--edge); }
 .library-text p, .skins-text p, .download-text p { margin-top: 20px; }
-.landscapes { --cell: min(19vw, 34svh, 400px); display: grid; grid-template-columns: repeat(6, calc(var(--cell) / 2)); justify-content: center; }
+.landscapes { --cell: min(19vw, 34svh, 400px, (100vw - var(--text-column) - 2 * var(--edge) - 64px) / 3, (100svh - var(--top) - 64px) / 2.6); display: grid; grid-template-columns: repeat(6, calc(var(--cell) / 2)); justify-content: center; }
 .landscape { position: relative; grid-column-end: span 2; height: calc(var(--cell) * .74); cursor: pointer; }
 .landscape:nth-of-type(1), .landscape:nth-of-type(6) { grid-column-start: 2; }
 .landscape:nth-of-type(3) { grid-column-start: 1; }
 .landscape-model { position: absolute; left: 50%; top: calc(var(--cell) * .4); transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
 .landscape-model img { --s: calc(var(--cell) * 1.02); position: absolute; left: calc(var(--l) * var(--s)); top: calc(var(--t) * var(--s)); width: calc(var(--w) * var(--s)); height: calc(var(--h) * var(--s)); max-width: none; pointer-events: none; }
-.landscape-name { position: absolute; left: 50%; top: calc(var(--cell) * .8); translate: -50% 0; padding-bottom: 5px; font-size: 15px; font-weight: 650; border-bottom: 3px solid transparent; }
-.landscape:hover .landscape-model { transform: translateY(-6px); }
+/* The names hang below their cells, into the next row's invisible input: they must lie above it. */
+.landscape-name { position: absolute; z-index: 1; left: 50%; top: calc(var(--cell) * .82); translate: -50% 0; padding: 0 8px 5px; font-size: 15px; font-weight: 650; border-bottom: 3px solid transparent; }
+.landscape:hover .landscape-model, .landscape:has(:checked) .landscape-model { transform: translateY(-6px); }
 .landscape input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .landscape:has(:checked) .landscape-name { border-color: var(--ink); }
-.landscape:has(:focus-visible) .landscape-name { outline: 3px solid var(--ink); outline-offset: 4px; }
+.landscape:has(:focus-visible) .landscape-name { outline: 3px solid var(--ink); outline-offset: 1px; }
 .landscape.village { --l: -0.3753; --t: -0.3012; --w: 0.9235; --h: 0.6827; }
 .landscape.coast { --l: -0.3753; --t: -0.3099; --w: 1.0284; --h: 0.6914; }
 .landscape.factory { --l: -0.3753; --t: -0.3716; --w: 0.8617; --h: 0.7531; }
@@ -122,22 +137,32 @@ main p { text-wrap: pretty; }
 .landscape.snow { --l: -0.3753; --t: -0.2815; --w: 0.9407; --h: 0.663; }
 .landscape.canyon { --l: -0.3753; --t: -0.3506; --w: 0.9877; --h: 0.7321; }
 
-.skins { display: grid; grid-template-columns: var(--text-column) 1fr; gap: 48px; min-height: 100svh; padding: 96px var(--edge) 72px; }
+.skins { display: grid; grid-template-columns: var(--text-column) 1fr; gap: 48px; min-height: calc(100svh - var(--top)); padding: clamp(24px, 6svh, 96px) var(--edge) clamp(24px, 6svh, 72px); }
 .skins-text { align-self: end; padding-bottom: 24px; }
 /* The figures queue up along one isometric axis, the farthest first. */
-.figures { --s: min(27vw, 46svh, 560px); position: relative; align-self: end; height: calc(var(--s) * 1.71); }
+.figures { --s: min(27vw, 46svh, 560px, (100svh - var(--top) - 96px) / 1.71); position: relative; align-self: end; height: calc(var(--s) * 1.71); }
 .figure { --i: 0; position: absolute; left: calc(var(--s) * (1.36 - .34 * var(--i))); bottom: calc(var(--s) * (.7 - .175 * var(--i))); width: calc(var(--s) * 1.0611); height: calc(var(--s) * 1.0089); max-width: none; }
 .figure:nth-child(2) { --i: 1; } .figure:nth-child(3) { --i: 2; } .figure:nth-child(4) { --i: 3; } .figure:nth-child(5) { --i: 4; }
 /* A strip of 16 views in two rows of eight; the frame shows one of them. */
 .turning { --frame: 0; width: calc(var(--s) * 1.1322); height: calc(var(--s) * 1.0467); overflow: clip; }
 .turning img { width: 800%; height: 200%; max-width: none; transform: translate(calc(mod(var(--frame), 8) * -12.5%), calc(round(down, var(--frame) / 8) * -50%)); }
 
-.screens { padding: 96px var(--edge); display: grid; grid-template-columns: 7fr 5fr; gap: 48px 32px; align-items: start; }
-.screens h2, .screen-home { grid-column: 1 / -1; }
-.screens img { width: 100%; height: auto; border-radius: var(--r); }
-.screens figcaption { margin-top: 12px; font-size: 15px; font-weight: 550; color: var(--quiet); }
+/* One framed window, never taller than the visible page; its three rows choose the screen. */
+.screens { display: grid; grid-template-columns: var(--text-column) minmax(0, 1fr); align-items: center; gap: 32px 48px; padding: clamp(24px, 6svh, 96px) var(--edge); }
+.screen-choice { margin-top: 32px; border-top: 1px solid var(--line); }
+.screen-choice label { position: relative; display: block; padding: 14px 16px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.screen-choice label:hover { background: var(--tint); }
+.screen-choice label:has(:checked) { background: var(--sheet); }
+.screen-choice label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: -3px; }
+.screen-choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.screen-choice strong { display: block; font-weight: 750; }
+.screen-choice span { display: block; font-size: 15px; color: var(--quiet); }
+.screen-frame { display: grid; max-width: calc((100svh - var(--top) - 48px) * 1.6); border: 1px solid var(--line); border-radius: var(--r); overflow: clip; }
+/* The three lie on top of each other, so switching neither loads anything nor moves the page. */
+.screen-frame img { grid-area: 1 / 1; width: 100%; height: auto; visibility: hidden; }
+.screens:has([value="home"]:checked) .screen-home, .screens:has([value="layers"]:checked) .screen-setup, .screens:has([value="discover"]:checked) .screen-discover { visibility: visible; }
 
-.faq { display: grid; grid-template-columns: var(--text-column) minmax(0, 860px); gap: 48px; padding: 120px var(--edge); }
+.faq { display: grid; grid-template-columns: var(--text-column) minmax(0, 1fr); gap: 48px; padding: 120px var(--edge); }
 .faq-list { border-top: 1px solid var(--line); }
 details { border-bottom: 1px solid var(--line); interpolate-size: allow-keywords; }
 details::details-content { height: 0; overflow: clip; transition: height .22s cubic-bezier(.2, .8, .2, 1), content-visibility .22s allow-discrete; }
@@ -147,13 +172,12 @@ summary::-webkit-details-marker { display: none; }
 summary::before, summary::after { content: ""; position: absolute; right: 4px; top: calc(50% - 1.5px); width: 18px; height: 3px; background: currentColor; }
 summary::after { transform: rotate(90deg); transition: transform .1s; }
 details[open] summary::after { transform: none; }
-details p { padding: 0 48px 24px 0; }
+details p { max-width: 80ch; padding: 0 48px 24px 0; }
 
-.download { display: grid; grid-template-columns: var(--text-column) minmax(0, 1fr); gap: 48px; min-height: calc(100svh - var(--top)); align-items: center; padding: 96px var(--edge); }
+.download { display: grid; grid-template-columns: var(--text-column) minmax(0, 1fr); gap: 48px; min-height: calc(100svh - var(--top)); align-content: center; align-items: start; padding: 96px var(--edge); }
 .download-text img { width: min(100%, 380px); height: auto; margin-top: 40px; }
 .download-desktop { font-weight: 700; }
 .download-desktop:not([data-visible]) { display: none; }
-.download-list { max-width: 1000px; }
 .platform { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 26px 0; border-bottom: 1px solid var(--line); }
 .platform:first-child { border-top: 1px solid var(--line); }
 .platform h3 { font-size: 24px; }
@@ -185,10 +209,11 @@ details p { padding: 0 48px 24px 0; }
 .guide-note { color: var(--quiet); }
 .install-dialog p + p { margin-top: 14px; }
 
-/* Legal pages: a narrow column for the title, the sheet for the text. */
-.legal { display: grid; grid-template-columns: 400px 1fr; }
+/* Legal pages: a narrow column for the title, the sheet for the text. A short text still fills the window. */
+.legal-page { display: flex; flex-direction: column; min-height: 100svh; }
+.legal { flex: 1 0 auto; display: grid; grid-template-columns: calc(var(--edge) + 352px) 1fr; }
 .legal h1 { position: sticky; top: var(--top); align-self: start; padding: 48px 24px 48px var(--edge); margin: 0; font-size: 54px; }
-.legal-text { padding: 56px max(var(--edge), 5vw) 72px; background: var(--sheet); overflow-wrap: anywhere; }
+.legal-text { padding: 56px var(--edge) 72px max(48px, 5vw); background: var(--sheet); overflow-wrap: anywhere; }
 .legal-text > * { max-width: 720px; }
 .legal-text h2 { margin: 44px 0 12px; font-size: 24px; line-height: 1.15; }
 .legal-text h2:first-child { margin-top: 0; }
@@ -198,27 +223,42 @@ details p { padding: 0 48px 24px 0; }
 .legal-text li { padding: 5px 0; }
 .legal-text .legal-date { margin-top: 44px; font-size: 15px; color: var(--quiet); }
 
+/* The calm hero on wide windows: text and model side by side, like the journey's. */
+@media (min-width: 861px) {
+  .hero { display: grid; grid-template-columns: var(--text-column) minmax(0, 1fr); align-items: center; gap: 48px; min-height: calc(100svh - var(--top)); padding-block: 24px; }
+  .hero .still { order: 1; width: 100%; max-height: calc(100svh - var(--top) - 48px); margin: 0; object-fit: contain; }
+}
+
 /* The journey: one model stays in view and answers the scroll position (see journey.js). */
 @media (min-width: 1000px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .still { display: none; }
   .journey {
     --aside: 0; --open: 0; --near: 0; /* 0 to 1: beside the sheet, opened, close up */
+    /* The layers only part once the closed picture over them has faded, so nothing shows twice. */
+    --part: max(0, (var(--open) - .12) / .88);
     --sheet-left: 54vw; --tab: 132px;
-    --s-hero: min(86svh, 57vw);
-    --s-aside: min((100svh - 110px) / 1.2, (var(--sheet-left) - var(--tab) - 48px) / .78);
+    /* The hero's text has its own column; the model stands to the right of it. */
+    --column: clamp(360px, 34vw, 600px);
+    --s-hero: min(86svh, 57vw, (100vw - var(--column) - 2 * var(--edge)) / .85);
+    --x-hero: max(65vw, var(--edge) + var(--column) + 24px + .375 * var(--s-hero));
+    --s-aside: min((100svh - 110px) / 1.2, (var(--sheet-left) - var(--tab) - 112px) / .75);
     --s-near: min(112svh, 74vw);
     --s: calc(var(--s-hero) + (var(--s-aside) - var(--s-hero)) * var(--aside) + (var(--s-near) - var(--s-aside)) * var(--near));
     --x-aside: calc((var(--sheet-left) - var(--tab)) / 2 + 8px);
-    --x: calc(65vw + (var(--x-aside) - 65vw) * var(--aside) + (69vw - var(--x-aside)) * var(--near));
+    --x: calc(var(--x-hero) + (var(--x-aside) - var(--x-hero)) * var(--aside) + (69vw - var(--x-aside)) * var(--near));
     --y: calc(41svh + (52.5svh - 41svh) * var(--aside));
+    /* The sheet comes in as the model makes way and leaves as it comes back, so neither ever crosses the other. */
+    --sheet-shift: calc((100vw - var(--sheet-left)) * (1 - var(--aside) + var(--near)));
   }
   .journey { position: relative; }
   .stage { display: block; position: absolute; inset: calc(var(--top) * -1) 0 0; }
   .stage-view { position: sticky; top: 0; height: 100svh; overflow: clip; }
+  .sheet { position: absolute; inset: 0 0 0 var(--sheet-left); background: var(--sheet); translate: var(--sheet-shift) 0; }
   .model { position: absolute; left: 0; top: 0; transform: translate(var(--x), var(--y)); }
   .part { position: absolute; left: calc(var(--l) * var(--s)); top: calc(var(--t) * var(--s)); width: calc(var(--w) * var(--s)); height: calc(var(--h) * var(--s)); max-width: none; }
   /* .0252 of the size is the height of one block as the camera sees it; the middle of the opened model stays put. */
-  .layer { transform: translateY(calc((8 - var(--lift)) * .0252 * var(--open) * var(--s))); }
+  /* Hidden while closed: a layer that loads before the closed picture must not show the model in pieces. */
+  .layer { opacity: calc(var(--open) * 100); transform: translateY(calc((8 - var(--lift)) * .0252 * var(--part) * var(--s))); }
   .layer img { width: 100%; height: 100%; }
   .layer::after { content: ""; position: absolute; inset: 0; background: var(--room); opacity: 0; transition: opacity .2s; mask: var(--shape) 0 0 / 100% 100%; }
   .shadow { --l: -0.375; --t: -0.0267; --w: 0.9217; --h: 0.4067; }
@@ -235,42 +275,58 @@ details p { padding: 0 48px 24px 0; }
   .shadow { opacity: calc(1 - var(--open) * 1.6); }
   .shadow-open { opacity: var(--open); }
   .evening, .night { opacity: 0; transition: opacity .5s; }
-  :root[data-room="evening"] .evening, :root[data-room="night"] .night { opacity: 1; }
-  :root:is([data-room="evening"], [data-room="night"]) .model > :not(.evening, .night) { opacity: 0; transition: opacity .5s .3s; }
-  :root[data-layer] .layer::after { opacity: .55; }
+  /* The model's light follows the journey only, so it stays night while it leaves for the library. */
+  :root[data-light="evening"] .evening, :root[data-light="night"] .night { opacity: 1; }
+  :root:is([data-light="evening"], [data-light="night"]) .model > :not(.evening, .night) { opacity: 0; transition: opacity .5s .3s; }
+  :root[data-layer] .layer::after { opacity: calc(.55 * var(--open)); }
   :root[data-layer="things"] .things::after, :root[data-layer="top"] .top::after, :root[data-layer="mid"] .mid::after, :root[data-layer="low"] .low::after { opacity: 0; }
 
   /* Labels at the height of their layer, attached to the sheet like the launcher's own filter. */
-  .layer-tabs { opacity: 0; visibility: hidden; transition: visibility .2s; }
-  :root[data-layer] .layer-tabs { opacity: calc(1 - var(--near) * 12); visibility: visible; }
+  .layer-tabs { opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
+  .journey[data-labels] .layer-tabs { opacity: 1; visibility: visible; }
   .layer-tabs a { position: absolute; left: calc(var(--sheet-left) - var(--tab)); top: calc(var(--y) + var(--at) * var(--s-aside) - 22px); width: var(--tab); height: 44px; display: flex; align-items: center; padding-left: 14px; border-radius: var(--r) 0 0 var(--r); background: var(--tint); font-size: 15px; font-weight: 650; text-decoration: none; transition: background-color .1s; }
   .layer-tabs a::before { content: ""; position: absolute; right: 100%; top: 50%; width: 30px; height: 1px; margin-right: 6px; background: var(--ink); opacity: .45; }
   .layer-tabs a:hover { background: var(--tint-strong); }
-  .tab-things { --at: -.27; } .tab-top { --at: -.06; } .tab-mid { --at: .13; } .tab-low { --at: .28; }
+  /* Each label also answers on its whole piece of the opened model: one box over all of it, cut to that piece. The
+     higher piece lies above, as in the picture. */
+  .layer-tabs a::after { content: ""; position: absolute; z-index: var(--order); right: calc(100% + var(--sheet-left) - var(--tab) - var(--x-aside) - .375 * var(--s-aside)); top: calc(22px - (var(--at) + .5) * var(--s-aside)); width: calc(.75 * var(--s-aside)); height: calc(1.08 * var(--s-aside)); clip-path: polygon(var(--piece)); }
+  /* --at: height of the label below the model's center. The pieces follow model-things, -top, -mid and -low as they stand opened. */
+  .tab-things { --at: -.27; --order: 4; --piece: 7.6% 30.6%, 23.3% 24.5%, 24.7% 10.6%, 31.3% 10.2%, 34.7% 5.6%, 42.7% 0, 54.7% 0, 70% 8.3%, 80% 10.2%, 90% 19.4%, 90% 35.2%, 81.3% 38.9%, 72.7% 38%, 72.7% 24.1%, 54% 24.5%, 37.3% 24.1%, 37.3% 37%, 32.7% 39.4%, 25.3% 38.9%, 23.3% 36.6%; }
+  .tab-top { --at: 0; --order: 3; --piece: 0 45.1%, 24.9% 36.1%, 40.7% 25.5%, 50% 22%, 60% 25.5%, 100% 45.1%, 100% 47%, 50% 64.8%, 0 47%; }
+  .tab-mid { --at: .175; --order: 2; --piece: 0 59.7%, 50% 41.9%, 100% 59.7%, 100% 65.2%, 50% 83%, 0 65.2%; }
+  .tab-low { --at: .355; --order: 1; --piece: 0 76.7%, 50% 58.8%, 100% 76.7%, 100% 82%, 50% 99.9%, 0 82%; }
   :root[data-layer="things"] .tab-things, :root[data-layer="top"] .tab-top, :root[data-layer="mid"] .tab-mid, :root[data-layer="low"] .tab-low { background: var(--sheet); }
 
   .hero, .layers, .worlds { position: relative; }
   .hero { display: flex; align-items: flex-end; min-height: calc(100svh - var(--top)); padding: 0 var(--edge) 44px; pointer-events: none; }
   /* The model crosses this corner on its way to the side; the text makes room first. */
-  .hero-text { max-width: 760px; pointer-events: auto; opacity: calc(1 - var(--aside) * 5); }
-  .hero-text p { max-width: 600px; margin: 12px 0 24px; }
-  .layers { margin-left: var(--sheet-left); padding: 0 var(--edge) 0 56px; }
+  .hero-text { max-width: var(--column); pointer-events: auto; opacity: var(--hero-fade, 1); }
+  .hero-text p { margin: 12px 0 24px; }
+  /* The text stays where it is read: it appears once the sheet is under it and goes before the sheet leaves. */
+  .layers { margin-left: var(--sheet-left); padding: 0 var(--edge) 0 56px; background: none; opacity: min((var(--aside) - .95) * 20, 1 - var(--near) * 20); }
   .layers .passage { display: flex; align-items: center; min-height: 88svh; padding: 48px 0; }
   .layers .intro { align-items: flex-start; padding-top: 24svh; }
-  .worlds { padding: 0 var(--edge); }
+  /* Room for the model to come back before the first text reaches it; a jump here skips it. */
+  .worlds { padding: 35svh var(--edge) 0; }
+  #worlds { scroll-margin-top: calc(var(--top) - 35svh); }
   .worlds .passage { display: flex; align-items: center; min-height: 100svh; padding: 0; }
   .worlds .passage > div { width: 34vw; max-width: 460px; }
 }
 
 @media (min-width: 1700px) and (min-height: 900px) {
-  :root { --edge: 72px; }
+  :root { --edge: max(72px, (100vw - var(--page)) / 2); }
   h1 { font-size: 108px; }
-  .legal { grid-template-columns: 480px 1fr; }
+  .legal { grid-template-columns: calc(var(--edge) + 408px) 1fr; }
 }
 
 @media (max-width: 1180px) {
   h1 { font-size: 54px; }
-  h2, .worlds h3 { font-size: 38px; }
+  .screens { grid-template-columns: minmax(0, 1fr); }
+  .screen-choice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* Heading and choice stand above the window now and need their part of the height. */
+  .screen-frame { max-width: max(560px, calc((100svh - var(--top) - 260px) * 1.6)); justify-self: center; }
+  /* Always on its own line, so all three systems wrap alike. */
+  .platform-actions .link { flex-basis: 100%; text-align: left; }
 }
 
 @media (max-width: 860px) {
@@ -287,7 +343,7 @@ details p { padding: 0 48px 24px 0; }
   .landscapes { --cell: min(31vw, 240px); }
   .landscape { height: calc(var(--cell) * .98); }
   .figures { --s: min(48vw, 400px); }
-  .screens { grid-template-columns: 1fr; padding-block: 64px; }
+  .screen-choice { grid-template-columns: minmax(0, 1fr); }
   .legal { padding-block: 0; gap: 0; }
   .legal h1 { position: static; padding: 32px var(--edge); }
   .legal-text { padding: 32px var(--edge) 48px; }

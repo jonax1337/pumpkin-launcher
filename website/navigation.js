@@ -14,6 +14,9 @@ function navigateToSection(event) {
   event.preventDefault();
   // Preserve the keyboard reading position as native fragment navigation would.
   target.focus({ preventScroll: true });
+  // The layer labels live in the stage, ahead of their section in the document: Tab has to start before them.
+  // In the calm version the stage is hidden, so this does nothing.
+  document.querySelector(`[data-start-of="${target.id}"]`)?.focus({ preventScroll: true });
   const distance = target.id === "top" ? scrollY : Math.abs(target.getBoundingClientRect().top);
   // Gliding past whole scenes would replay them all; only neighbors scroll smoothly.
   const smooth = distance < innerHeight * NEAR_IN_WINDOWS && !matchMedia("(prefers-reduced-motion: reduce)").matches;
