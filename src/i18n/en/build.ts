@@ -61,6 +61,8 @@ export const build = {
   "build.empty.title": "No contents yet",
   "build.empty.text": "Mods, resource packs and shaders end up here.",
   "build.empty.add": "Add contents",
+  "build.empty.furnishingTitle": "Mods are still downloading",
+  "build.empty.furnishingText": "They show up here as soon as they arrive.",
   "build.empty.modsTitle": "No mods yet",
   "build.empty.modsText": "Resource packs and shaders are under Look.",
   "build.empty.addMods": "Add mods",

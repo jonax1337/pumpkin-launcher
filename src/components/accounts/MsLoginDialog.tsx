@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { useOnline } from "@/hooks/useOnline";
 import { useI18n } from "@/i18n";
 import { Button, Dialog, DialogActions, DialogClose, Progress, Skel } from "@/ui";
 import { formatClock } from "@/lib/format";
@@ -142,8 +143,9 @@ function useSecondsLeft(expiresIn: number) {
 function Waiting({ info, opened }: { info: MsLoginStart; opened: boolean }) {
   const { t } = useI18n();
   const left = useSecondsLeft(info.expiresIn);
+  const online = useOnline();
   const device = info.mode === "device";
-  const status = !device ? t("accounts.login.waiting") : opened ? t("accounts.login.copiedWaiting") : t("accounts.login.notYet");
+  const status = !online ? t("welcome.offlineSignIn") : !device ? t("accounts.login.waiting") : opened ? t("accounts.login.copiedWaiting") : t("accounts.login.notYet");
   return (
     <>
       <div className="accounts-wait">

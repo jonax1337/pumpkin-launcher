@@ -94,7 +94,7 @@
     .lib-sorted .lib-contents { display: none; }
   }
   @container lib-list (max-width: 55em) {
-    .lib-heads, .lib-line .lib-open { grid-template-columns: 52px minmax(0, 1fr) 8em 8.5em 9em; }
+    .lib-heads, .lib-line .lib-open { grid-template-columns: 52px minmax(0, 1fr) 8em 8.5em 7em; }
     .lib-sorted .lib-hours { display: none; }
   }
 

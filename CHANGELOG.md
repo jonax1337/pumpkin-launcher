@@ -41,6 +41,8 @@ For installation and a first game, start with the [launcher guide](README.md#dow
 - A page that fails to load shows what went wrong and a retry button; the title bar keeps working.
 - Losing the internet connection while the launcher is open no longer holds up playing, renaming or deleting instances until it returns.
 - With the keyboard, focus stays where you are when a button starts working or an entry disappears.
+- Mods of a new instance show up in its list one by one while they download.
+- Without an internet connection, **Play** says when an instance still has to be downloaded.
 
 ## 0.7.0 — 2026-11-12
 

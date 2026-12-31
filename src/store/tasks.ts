@@ -51,11 +51,12 @@ export const useTasks = create<TasksState>()((set, get) => ({
   clearFailedRun: (instanceId) => set((s) => ({ history: s.history.filter((task) => task.failedRun !== instanceId) })),
   markSeen: () => set((s) => ({ history: s.history.map((task) => (task.state === "fail" && !task.seen ? { ...task, seen: true } : task)) })),
   clearDone: () => set((s) => ({ history: s.history.filter((task) => task.state !== "done") })),
-  // Die Fehlerzeile geht vor dem Neustart: Ein zweiter Klick findet sie nicht mehr.
   retry: (id) => {
-    const again = get().history.find((task) => task.id === id)?.retry;
-    if (!again) return;
-    get().remove(id);
-    again();
+    const task = get().history.find((entry) => entry.id === id);
+    if (!task?.retry) return;
+    // Die Fehlerzeile geht vor dem Neustart: Ein zweiter Klick findet sie nicht mehr. Die eines Starts räumt der neue Versuch
+    // selbst weg (`clearFailedRun`); muss er warten, bleibt sie stehen.
+    if (!task.failedRun) get().remove(id);
+    task.retry();
   },
 }));

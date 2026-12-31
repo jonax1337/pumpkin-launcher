@@ -11,8 +11,11 @@ export const MB_PER_GB = 1024;
 /** Letzter Teil eines Windows- oder Unix-Pfads. */
 export const fileName = (path: string) => path.split(/[\\/]/).pop()!;
 
+/** Ab Laufwerk oder führendem „/“ gehören Leerzeichen zum Ordnernamen („Max Mustermann“), außer hinter einer Dateiendung: Dort geht der Satz weiter. */
+const ABSOLUTE_PATH = /(?<!\w)(?:[a-z]:|(?<![^\s„“"'(]))[\\/](?:(?![^\\/]*\.[a-z]\w{1,4}\s)[^\\/:„“"'<>|]*[^\\/:„“"'<>|\s]([\\/])){2,}(?=[^\s\\/])/gi;
+const LONG_PATH = /(?:[^\s\\/„“"'(]*([\\/])){3,}(?=[^\s\\/])/g;
 /** Kürzt lange Pfade in einer Meldung auf ihren letzten Teil, damit der Grund dahinter noch Platz hat: „…/brigadier-1.3.10.jar (HTTP 404)“. */
-export const shortPaths = (message: string) => message.replace(/(?:[^\s\\/„“"'(]*([\\/])){3,}(?=[^\s\\/])/g, "…$1");
+export const shortPaths = (message: string) => message.replace(ABSOLUTE_PATH, "…$1").replace(LONG_PATH, "…$1");
 
 const TIME_OPTIONS: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "numeric" };
@@ -114,8 +117,8 @@ export const formatCount = (n: number) => {
 /** Downloadzahl kompakt („1,2 Mio.“). */
 export const formatDownloads = (n: number) => new Intl.NumberFormat(currentLanguage(), { notation: "compact" }).format(n);
 
-/** „Update“ bzw. „Updates“ neben einer Anzahl. */
-export const updatesLabel = (n: number) => t(n === 1 ? "common.update" : "common.updates");
+/** Anzahl der Updates: „1 Update“, „3 Updates“. */
+export const updatesLabel = (n: number) => t(n === 1 ? "common.updates.one" : "common.updates.other", { n });
 
 /** Was sich geändert hat, als kurze Aufzählung: „1 neu, 6 aktualisiert“; leere Posten fallen weg. */
 export const countsLine = (counts: [count: number, key: TKey][]) => counts.filter(([n]) => n > 0).map(([n, key]) => t(key, { n })).join(", ");

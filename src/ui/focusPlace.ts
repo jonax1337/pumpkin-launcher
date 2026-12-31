@@ -15,18 +15,27 @@ export function placeOf(element: Element): FocusPlace {
   return place;
 }
 
-const visible = (element: HTMLElement) => element.getClientRects().length > 0;
+const reachable = (element: HTMLElement) => element.getClientRects().length > 0 && !element.closest("[inert]");
 
 function focusableIn(element: Element | null) {
   if (!element?.isConnected) return undefined;
   const candidates = element.matches(FOCUSABLE) ? [element as HTMLElement] : [...element.querySelectorAll<HTMLElement>(FOCUSABLE)];
-  return candidates.find(visible);
+  return candidates.find(reachable);
+}
+
+/** Alle Geschwister der Reihe nach: Zwischen „Abbrechen“ und Spielen steht der Name, dahinter erst geht es weiter. */
+function nearest(from: Element | null, towards: "nextElementSibling" | "previousElementSibling") {
+  for (let at = from; at; at = at[towards]) {
+    const target = focusableIn(at);
+    if (target) return target;
+  }
+  return undefined;
 }
 
 /** Fokus auf das nächste Bedienbare neben dem gemerkten Platz, erst dahinter, dann davor; false, wenn dort nichts mehr steht. */
 export function focusNear(place: FocusPlace): boolean {
   for (const { next, previous } of place) {
-    const target = focusableIn(next) ?? focusableIn(previous);
+    const target = nearest(next, "nextElementSibling") ?? nearest(previous, "previousElementSibling");
     if (!target) continue;
     target.focus({ preventScroll: true });
     return true;

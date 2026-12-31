@@ -26,7 +26,7 @@ Warum es so aussieht: `docs/design/DIORAMA.md`.
 | `Switch`, `CheckMark`, `Segments`, `ChoiceGroup`, `ChoiceRow`, `Slider` | Auswahl; ein Schalter wirkt sofort |
 | `TextField`, `SearchField`, `TextArea`, `LabeledField` | Eingaben, mit sichtbarer Beschriftung oder `aria-label` |
 | `Select`, `PickButton` | Auswahl aus einer Liste; `PickButton` als Auslöser eines `Menu` |
-| `Menu`, `ContextMenu` | Einträge als Liste (`MenuEntry[]`), `"-"` ist ein Trenner, `{ label }` eine leise Zeile, etwa der Grund für gesperrte Einträge |
+| `Menu`, `ContextMenu` | Einträge als Liste (`MenuEntry[]`), `"-"` ist ein Trenner, `{ label }` eine leise Zeile, etwa der Grund für gesperrte Einträge; `onPoint` eines Eintrags liest beim Zeigen schon, was er gleich braucht |
 | `Dialog`, `DialogActions`, `DialogClose`, `ConfirmDialog` | Dialoge; Rückfragen nennen Folge und Verb |
 | `Tip`, `Trunc` | Tooltip, einzeiliger Text mit Volltext im Tooltip |
 | `toastUndo` | Meldung mit „Rückgängig“ (auch Strg+Z); andere Meldungen über `toast` aus `sonner` |

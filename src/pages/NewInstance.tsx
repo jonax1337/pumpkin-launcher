@@ -6,10 +6,9 @@ import { dialogOpen } from "@/app/dialogOpen";
 import { Screen } from "@/app/Screen";
 import { useInstances } from "@/hooks/useInstances";
 import { usePlay } from "@/hooks/usePlay";
-import { useI18n, type TKey } from "@/i18n";
+import { t, useI18n, type TKey } from "@/i18n";
 import { ButtonLink, Sheet, SheetTabs, TabPanel } from "@/ui";
 import { TYPE_ONE_KEYS } from "@/lib/catalog";
-import { progressLabel } from "@/lib/progress";
 import { instanceUrl, readNewInstanceStart, type InstanceOrigin, type NewInstanceStart } from "@/lib/routes";
 import type { Instance } from "@/lib/types";
 import { LANDSCAPES } from "@/stage/landscapes";
@@ -126,10 +125,18 @@ function useArrival() {
 function jobOf(job: JobState | null, parts: Way["parts"]): JobState {
   // `job` bringt „Abbrechen“ mit.
   if (parts) {
-    const label = job?.cancelling ? job.label : progressLabel({ operationId: "", phase: "download", ...parts });
+    const label = job?.cancelling ? job.label : t("components.job.furnishing", { done: Math.min(parts.done + 1, parts.total), total: parts.total });
     return { ...job, label, percent: Math.round((parts.done / parts.total) * 100) };
   }
   return job ?? { label: "", percent: null };
+}
+
+/** So weit steht das Modell beim Anlegen. In Schritten ohne Zahl bleibt es stehen, statt sich zwischendurch ganz aufzubauen. */
+function useBuilt(making: Making | null, percent: number | null): number | null {
+  const [last, setLast] = useState(0);
+  const built = making && !making.start ? (percent ?? last) : 0;
+  if (built !== last) setLast(built);
+  return making && built;
 }
 
 const NO_INSTANCES: Instance[] = [];
@@ -174,6 +181,7 @@ export function NewInstancePage() {
   const name = useTypedName(context, plan);
   const running = useJob(way.target);
   const job = making && jobOf(running, way.parts);
+  const built = useBuilt(making, job?.percent ?? null);
   useStepBack(making ? undefined : way.back);
 
   async function create(start: boolean) {
@@ -196,7 +204,7 @@ export function NewInstancePage() {
       {!several && <h1 className="sr">{t("components.newInstance.title")}</h1>}
       {/* Beim Anlegen schließen sich die Schichten, und das Modell baut sich mit dem Fortschritt auf, auf jedem Weg gleich. */}
       {!making && way.rail?.()}
-      {(making || !way.rail) && !several && <ClosedModel landscape={plan?.landscape ?? context.fresh[0]} empty={!plan} held={file.held} percent={making?.start ? 0 : (job?.percent ?? null)} />}
+      {(making || !way.rail) && !several && <ClosedModel landscape={plan?.landscape ?? context.fresh[0]} empty={!plan} held={file.held} percent={built} />}
       {several && (
         <div className="new-many">
           <TakenModels plans={plans} />

@@ -25,6 +25,6 @@ export function InstanceState({ instance }: { instance: Instance }) {
       return <Flag icon="download">{percent ?? 0} %</Flag>;
     default:
       if (failed) return <Flag tone="bad" icon="error">{t("tasks.failed")}</Flag>;
-      return updates ? <Flag icon="update">{updates} {updatesLabel(updates)}</Flag> : <small>{loaderLine(instance)}</small>;
+      return updates ? <Flag icon="update">{updatesLabel(updates)}</Flag> : <small>{loaderLine(instance)}</small>;
   }
 }

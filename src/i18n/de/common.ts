@@ -29,6 +29,6 @@ export const common = {
   "common.pageError.details": "Technische Meldung",
   "common.language": "Sprache",
   "common.name": "Name",
-  "common.update": "Update",
-  "common.updates": "Updates",
+  "common.updates.one": "{n} Update",
+  "common.updates.other": "{n} Updates",
 } satisfies Dict;

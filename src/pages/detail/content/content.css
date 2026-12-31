@@ -57,8 +57,7 @@
   .content-row small span:first-child { flex: 0 1 auto; }
   .content-row .flag { max-width: 100%; }
   .content-warn { display: flex; width: fit-content; max-width: 100%; }
-  .content-row .up { max-width: 168px; }
-  @container sheet (min-width: 700px) { .content-row .up { max-width: 240px; } }
+  .content-row .up { max-width: 240px; }
   .content-row > .progress { width: 88px; flex: none; }
   /* Hunderte Zeilen: Was nicht im Bild ist, wird nicht gezeichnet. */
   .dense .content-row { content-visibility: auto; contain-intrinsic-size: auto 44px; }
@@ -73,6 +72,9 @@
   .content-row[data-off] .content-pick[aria-checked="true"] { opacity: 1; }
   .content-img { display: grid; place-items: center; border-radius: var(--r); object-fit: cover; }
   span.content-img { background: var(--tint); }
+
+  /* So hoch wie mit seinem Knopf, der erst nach der Abfrage dazukommt. */
+  .content-from-pack { min-height: 65px; }
 
   .content-none { padding: 8px 0; }
   .content-grip { width: 24px; height: 40px; margin: 0 -4px 0 -6px; display: grid; place-items: center; flex: none; color: var(--quiet); cursor: grab; touch-action: none; }

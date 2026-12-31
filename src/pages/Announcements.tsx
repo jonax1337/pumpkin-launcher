@@ -63,7 +63,7 @@ export function AnnouncementsPage() {
   const keepUnread = useReadAfterMoment(open?.id);
   const show = (id: string) => setParams({ post: id }, { replace: true });
 
-  /** Offline hielte react-query die Anfrage nur an: Der Klick bliebe ohne Antwort. */
+  /** Offline scheiterte die Abfrage nur; das steht hier schon fest und lässt sich gleich sagen. */
   async function refresh() {
     if (!online) return void toast(t("news.stillOffline"));
     const known = new Set(posts.map((post) => post.id));

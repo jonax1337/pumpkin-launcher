@@ -84,7 +84,7 @@ export function usePackWay({ params, patch, names, fresh, target }: WayContext, 
     if (!pack?.version) return [];
     const { source, id, version } = pack;
     const instance = await runJob({
-      target: id,
+      target,
       name,
       label: t("components.pack.installTask", { name }),
       doneLabel: t("components.pack.installTaskDone", { name }),
@@ -118,7 +118,7 @@ export function usePackWay({ params, patch, names, fresh, target }: WayContext, 
   }
 
   return {
-    target: pack?.id ?? target,
+    target,
     plans: pack ? [{
       id: packParam(pack),
       name: uniqueName(pack.title, names),

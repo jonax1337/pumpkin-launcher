@@ -37,7 +37,7 @@ function StateFlag({ instance }: { instance: Instance }) {
   if (job) return <span title={job.label}><Flag icon="download">{job.step}</Flag></span>;
   if (failed) return <span title={failed.status}><Flag tone="bad" icon="error">{t("tasks.failed")}</Flag></span>;
   if (fresh) return <Flag>{t("library.new")}</Flag>;
-  return updates ? <Flag icon="update">{updates} {updatesLabel(updates)}</Flag> : null;
+  return updates ? <Flag icon="update">{updatesLabel(updates)}</Flag> : null;
 }
 
 /** Spielen (oder Beenden) und das Menü, direkt an der Instanz. */

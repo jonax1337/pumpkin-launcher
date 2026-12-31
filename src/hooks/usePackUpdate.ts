@@ -6,6 +6,7 @@ import { t as translate } from "@/i18n/core";
 import { api } from "@/lib/api";
 import { catalogApi } from "@/lib/catalogApi";
 import { countsLine } from "@/lib/format";
+import { queryClient } from "@/lib/queryClient";
 import type { ContentVersion, Source } from "@/lib/content-types";
 import type { Instance, ModpackOrigin, PackTarget, PackUpdateOutcome } from "@/lib/types";
 import { startBackgroundTask } from "./startBackgroundTask";
@@ -65,6 +66,15 @@ export function usePackStatus(instance: Instance): PackStatus | null {
     loading: !!pack && (project.isPending || versions.isPending),
     error: versions.error,
   };
+}
+
+/** Fragt schon ab, was `usePackStatus` braucht. */
+export function prefetchPackStatus(instance: Instance) {
+  const pack = packProject(instance.modpack);
+  if (!pack) return;
+  const catalog = catalogApi(pack.source);
+  void queryClient.prefetchQuery(catalog.projectQuery(pack.projectId));
+  void queryClient.prefetchQuery(catalog.versionsQuery(pack.projectId));
 }
 
 /** Änderungsprotokoll einer Pack-Version; null, wo die Quelle keins führt. */

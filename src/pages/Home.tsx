@@ -10,11 +10,12 @@ import { PlayBlock } from "@/components/play/PlayBlock";
 import { usePlayAction, type PlayAction } from "@/components/play/usePlayAction";
 import { useModUpdates } from "@/hooks/useContent";
 import { prefetchContentAnalysis } from "@/hooks/useContentAnalysis";
+import { prefetchPackStatus } from "@/hooks/usePackUpdate";
 import { byRecent, useInstances } from "@/hooks/useInstances";
 import { useDropPackToImport } from "@/hooks/usePackFiles";
 import { useI18n } from "@/i18n";
 import { Button, ButtonLink, TextButton } from "@/ui";
-import { relativeTime } from "@/lib/format";
+import { relativeTime, updatesLabel } from "@/lib/format";
 import { instanceUrl, type InstanceOrigin } from "@/lib/routes";
 import { quickPlayTarget, type Instance } from "@/lib/types";
 import type { StageSpec } from "@/stage/StageProvider";
@@ -77,7 +78,7 @@ function Facts({ instance }: { instance: Instance }) {
     <>
       <span>{loaderLine(instance)}</span>
       <span>{instance.lastPlayedAt ? t("components.game.lastPlayed", { time: relativeTime(instance.lastPlayedAt) }) : t("home.neverPlayed")}</span>
-      {updates > 0 && <TextButton onClick={() => setOpen(true)}>{t(updates === 1 ? "home.updates.one" : "home.updates.other", { n: updates })}</TextButton>}
+      {updates > 0 && <TextButton onClick={() => setOpen(true)}>{updatesLabel(updates)}</TextButton>}
       <UpdatesDialog instance={instance} open={open} onOpenChange={setOpen} />
     </>
   );
@@ -97,7 +98,10 @@ const PREFETCH_AFTER_MS = 400;
 /** Wer auf dem Start steht, geht oft in genau diese Instanz. */
 function usePrefetchContent(current: Instance) {
   useEffect(() => {
-    const timer = setTimeout(() => prefetchContentAnalysis(current), PREFETCH_AFTER_MS);
+    const timer = setTimeout(() => {
+      prefetchContentAnalysis(current);
+      prefetchPackStatus(current);
+    }, PREFETCH_AFTER_MS);
     return () => clearTimeout(timer);
   }, [current]);
 }

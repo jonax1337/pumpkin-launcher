@@ -18,7 +18,8 @@ const buttonClass = ({ look, bad }: ButtonLook, className?: string) =>
 export function PlainButton({ disabled, type = "button", ref, onBlur, ...props }: ComponentProps<"button">) {
   const own = useRef<HTMLButtonElement>(null);
   const [focused, setFocused] = useState(false);
-  useImperativeHandle(ref, () => own.current!);
+  // Mit fester Liste: Sonst riefe jedes Neuzeichnen einen Ref-Callback auf und die Versionsliste spränge zurück.
+  useImperativeHandle(ref, () => own.current!, []);
   useLayoutEffect(() => {
     if (disabled && document.activeElement === own.current) setFocused(true);
   }, [disabled]);
@@ -27,7 +28,8 @@ export function PlainButton({ disabled, type = "button", ref, onBlur, ...props }
     <button
       ref={own} type={type} disabled={disabled && !focused}
       onBlur={(e) => {
-        setFocused(false);
+        // Verliert nur das Fenster den Fokus, bleibt der Knopf das aktive Element und darf sich nicht wirklich sperren.
+        if (document.activeElement !== e.currentTarget) setFocused(false);
         onBlur?.(e);
       }}
       {...props}

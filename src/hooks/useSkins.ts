@@ -13,8 +13,14 @@ export function useSkinLibrary() {
   return useQuery(libraryQuery);
 }
 
-/** Liest die Bibliothek schon, wenn jemand auf „Skins“ zeigt. */
-export const prefetchSkinLibrary = () => void queryClient.prefetchQuery(libraryQuery);
+/** Bild eines Skins. Die ID ist der SHA-1 der Datei: Es ändert sich nie. */
+export const textureQuery = (id: string) => ({ queryKey: skinKeys.texture(id), queryFn: () => api.skinTexture(id), staleTime: Infinity });
+
+/** Liest die Bibliothek samt Bildern schon, wenn jemand auf „Skins“ zeigt. */
+export async function prefetchSkinLibrary() {
+  await queryClient.prefetchQuery(libraryQuery);
+  queryClient.getQueryData<LibrarySkin[]>(skinKeys.library)?.forEach(({ id }) => void queryClient.prefetchQuery(textureQuery(id)));
+}
 
 /** Aktueller Skin und Umhänge eines Microsoft-Kontos; ohne Konto keine Anfrage. */
 export function useSkinProfile(accountId: string | null) {

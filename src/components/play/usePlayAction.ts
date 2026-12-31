@@ -1,4 +1,5 @@
 import { useCrashFix } from "@/components/crash/useCrashFix";
+import { useOnline } from "@/hooks/useOnline";
 import { usePlay } from "@/hooks/usePlay";
 import { useI18n } from "@/i18n";
 import type { IconName } from "@/ui";
@@ -34,13 +35,14 @@ export function usePlayAction(instance: Instance, onLaunched?: () => void): Play
   const { t } = useI18n();
   const phase = usePhase(instance.id);
   const percent = useInstallPercent(instance);
+  const online = useOnline();
   const hasAccount = !!useUsableAccount();
   const fix = useCrashFix(instance);
   const play = usePlay();
   const blocker = useInstanceBlockers()(instance.id);
   const job = useInstanceJobState(instance.id);
   const name = instance.name;
-  const always = { phase, build: buildAt(percent ?? (phase === "preparing" || job?.furnishing ? 0 : null)), blocked: phase !== "running" && !!blocker };
+  const always = { phase, build: buildAt(percent ?? (phase === "preparing" ? 0 : (job?.furnished ?? null))), blocked: phase !== "running" && !!blocker };
   const start = (target?: QuickPlay) => {
     const clickedAt = location.href;
     void play(instance, () => { if (location.href === clickedAt) onLaunched?.(); }, target ?? null);
@@ -58,7 +60,7 @@ export function usePlayAction(instance: Instance, onLaunched?: () => void): Play
       return { ...always, look: "idle", icon: "play", label, detail: blocker ? t("components.game.waitsForJob") : "", percent: null, disabled: !!blocker, ariaLabel: `${label}: ${name}` + (blocker ? `, ${blocker}` : ""), run: (target) => (fix?.apply ? void fix.apply().then(() => start(target), () => {}) : start(target)) };
     }
     default: {
-      const detail = blocker ? t("components.game.waitsForJob") : !hasAccount ? t("components.game.needNameFirst") : phase === "missing" ? t("home.installsFirst") : "";
+      const detail = blocker ? t("components.game.waitsForJob") : !hasAccount ? t("components.game.needNameFirst") : phase === "missing" ? t(online ? "home.installsFirst" : "components.game.needsInternet") : "";
       const said = blocker ?? detail;
       return { ...always, look: "idle", icon: "play", label: t("common.play"), detail, percent: null, disabled: phase === "loading" || !!blocker, ariaLabel: t("components.game.ariaPlay", { name }) + (said && `, ${said}`), run: start };
     }

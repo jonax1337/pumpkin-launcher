@@ -1,6 +1,6 @@
 import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
 import { skinKeys } from "@/hooks/queryKeys";
-import { api } from "@/lib/api";
+import { textureQuery } from "@/hooks/useSkins";
 import { pixelSignature } from "@/lib/pixelSignature";
 import type { LibrarySkin, SkinProfile } from "@/lib/types";
 import { libraryOrder, type LibraryEntry, type WornSkin } from "./skinLooks";
@@ -21,10 +21,7 @@ export function useWornSkin(skin: SkinProfile["skin"] | undefined): { worn: Worn
 /** Die Bibliothek in ihrer Reihenfolge (`libraryOrder`), mit Texturen und Fingerabdrücken (Schlüssel aus hooks/queryKeys). */
 export function useLibraryEntries(library: LibrarySkin[] | undefined, appended: readonly string[]): { entries: LibraryEntry[]; reading: boolean } {
   const skins = libraryOrder(library ?? [], appended);
-  // Die ID ist der SHA-1 der Datei: Textur und Fingerabdruck ändern sich nie.
-  const textures = useQueries({
-    queries: skins.map((skin) => ({ queryKey: skinKeys.texture(skin.id), queryFn: () => api.skinTexture(skin.id), staleTime: Infinity })),
-  });
+  const textures = useQueries({ queries: skins.map((skin) => textureQuery(skin.id)) });
   const signatures = useQueries({
     queries: skins.map((skin, i) => ({
       queryKey: skinKeys.signature(skin.id), queryFn: () => pixelSignature(textures[i].data!), enabled: textures[i].data !== undefined,

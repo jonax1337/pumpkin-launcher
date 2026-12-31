@@ -57,7 +57,7 @@ export function ContentTab({ instance }: { instance: Instance }) {
       <LayerLabels instance={instance} layer={layer} fault={crash?.layer ?? null} warned={warned} hint={listed ? pointed : null} onChange={setLayer} />
       <LocalFilesDropzone {...local.dropzone} />
       <CrashAssistant instance={instance} />
-      {listed && !crash && <PackUpdateNote instance={instance} locked={model.locked} />}
+      {listed && !crash && <PackNote instance={instance} locked={model.locked} />}
       <LayerContent key={layer.id} layer={layer} model={model} pickFiles={local.pick} onPoint={setPointed} />
       {/* Die Schicht Loader nennt den Grund selbst an ihrem Fuß. */}
       {lockNote && layer.id !== "loader" && <LockFoot>{lockNote}</LockFoot>}
@@ -89,19 +89,25 @@ function LayerContent({ layer, model, pickFiles, onPoint }: LayerContentProps) {
   }
 }
 
-/** Es gibt eine neuere Version des Modpacks, und sie ließe sich laden; der Dialog zeigt vorher, was sich ändert. */
-function PackUpdateNote({ instance, locked }: { instance: Instance; locked: boolean }) {
+/**
+ * Das Modpack der Instanz und, gibt es eine neuere Version, der Weg dorthin; der Dialog zeigt vorher, was sich ändert.
+ * Die Zeile steht von Anfang an da: Käme sie erst mit der Antwort, rutschte die Liste unter dem Zeiger weg.
+ */
+function PackNote({ instance, locked }: { instance: Instance; locked: boolean }) {
   const { t } = useI18n();
   const online = useOnline();
   const pack = usePackStatus(instance);
   const pending = useContentPending(packUpdateKey(instance.id));
   const [updateTo, setUpdateTo] = useState<string | null>(null);
-  if (!online || !pack?.latest) return null;
-  const { latest, version } = pack;
+  if (!pack) return null;
+  const { latest, version, loading } = pack;
   return (
     <>
-      <Note icon="package" actions={<Button disabled={pending || locked} onClick={() => setUpdateTo(latest.id)}>{t("detail.pack.updateTo", { version: latest.version_number })}</Button>}>
-        <b>{[pack.name ?? instance.name, version].filter(Boolean).join(" ")}</b>
+      <Note
+        icon="package" className="content-from-pack" aria-busy={loading}
+        actions={online && latest && <Button disabled={pending || locked} onClick={() => setUpdateTo(latest.id)}>{t("detail.pack.updateTo", { version: latest.version_number })}</Button>}
+      >
+        <b>{!loading && [pack.name ?? t("detail.pack.section"), version].filter(Boolean).join(" ")}</b>
       </Note>
       {updateTo && <PackUpdateDialog instance={instance} status={pack} versionId={updateTo} onClose={() => setUpdateTo(null)} />}
     </>

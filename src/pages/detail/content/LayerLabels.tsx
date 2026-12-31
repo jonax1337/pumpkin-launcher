@@ -22,6 +22,8 @@ const LABEL_GAP = 4;
 const WIRE_GAP = 10;
 /** So weit beginnt die Linie neben der Ecke ihrer Schicht. */
 const EDGE_GAP = 6;
+/** Kürzer wäre eine Linie nur noch ein Punkt zwischen Modell und Beschriftung: Dann stehen alle ohne da, statt nur manche. */
+const SHORTEST_WIRE = 16;
 /** Niedrige Fenster: Das Modell rückt tiefer unter die Titelleiste und wird kleiner. */
 const LOW_FLOOR = 480;
 
@@ -76,7 +78,7 @@ function useLayerValues(instance: Instance) {
   return {
     all: instance.mods.length,
     look: look || t("build.packs.none"),
-    mods: updates === 0 ? mods : `${mods}, ${updates} ${updatesLabel(updates)}`,
+    mods: updates === 0 ? mods : `${mods}, ${updatesLabel(updates)}`,
     loader: [LOADER_LABELS[instance.loader], instance.loaderVersion].filter(Boolean).join(" "),
     minecraft: t("build.minecraftValue", { version: instance.minecraftVersion, memory: formatMemory(instance.memoryMb ?? memory.value) }),
   };
@@ -128,17 +130,19 @@ export function LayerLabels({ instance, layer, fault, warned, hint = null, onCha
     const half = all.offsetHeight / 2;
     // Der Name steht über den Beschriftungen: Die letzte endet an ihm, die anderen rücken dafür hoch, soweit Platz ist.
     const floor = innerHeight - TOP - (taken.name ?? 0) - offsetTop;
+    const startOf = (label: HTMLElement) => edges[label.dataset.block as Layer].x + EDGE_GAP;
+    const wired = labels.every((label) => left - startOf(label) >= SHORTEST_WIRE);
     let next = step;
     labels.forEach((label, i) => {
       const edge = edges[label.dataset.block as Layer];
-      const from = { x: edge.x + EDGE_GAP, y: edge.y - TOP };
+      const from = { x: startOf(label), y: edge.y - TOP };
       const lowest = floor - (labels.length - i) * step;
       const top = Math.max(next, Math.min(lowest, from.y - half - offsetTop));
       label.style.top = `${top}px`;
       next = top + step;
       const y = top + half + offsetTop;
       const bend = Math.max(from.x, left - Math.abs(y - from.y));
-      wires.current!.children[i]?.setAttribute("d", stands(label.dataset.block as Layer, build) ? `M${from.x} ${from.y}H${bend}L${left} ${y}` : "");
+      wires.current!.children[i]?.setAttribute("d", wired && stands(label.dataset.block as Layer, build) ? `M${from.x} ${from.y}H${bend}L${left} ${y}` : "");
     });
   }, [taken, build]);
 

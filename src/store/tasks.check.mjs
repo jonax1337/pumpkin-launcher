@@ -39,6 +39,13 @@ assert.deepEqual(labels(), ['Survival', 'Sodium', 'other']);
 assert.equal(state().history[0].sub, 'disk full');
 assert.equal(!!state().history[0].seen, false);
 
+// „Erneut versuchen“ kann noch warten müssen; erst der neue Versuch räumt die Zeile weg.
+let asked = 0;
+const blocked = state().push({ label: 'Survival', sub: 'offline', state: 'fail', failedRun: 'inst-a', retry: () => asked++ });
+state().retry(blocked);
+assert.equal(asked, 1);
+assert.deepEqual(labels(), ['Survival', 'Sodium', 'other']);
+
 // Ein neuer Versuch räumt sie weg, die Fehler anderer Vorgänge bleiben.
 state().push({ label: 'Create', sub: '', state: 'fail', failedRun: 'inst-b' });
 state().clearFailedRun('inst-a');

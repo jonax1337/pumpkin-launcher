@@ -37,6 +37,10 @@ assert.equal(shortPaths('libraries/com/mojang/brigadier/1.3.10/brigadier-1.3.10.
 assert.equal(shortPaths('„C:\\Users\\a\\mods\\x.jar“ fehlt'), '„…\\x.jar“ fehlt', 'Anführungszeichen bleiben');
 assert.equal(shortPaths('https://example.org/a/b.zip antwortet nicht'), '…/b.zip antwortet nicht');
 assert.equal(shortPaths('mods/config/x.toml und 1/2'), 'mods/config/x.toml und 1/2', 'kurze Pfade bleiben ganz');
+assert.equal(shortPaths('C:\\Users\\Max Mustermann\\Documents\\Pumpkin Launcher\\Instances\\abc\\mods\\x.jar fehlt'), '…\\x.jar fehlt', 'Leerzeichen in Ordnern');
+assert.equal(shortPaths('/Users/a/Library/Application Support/launcher/cache/x.jar fehlt'), '…/x.jar fehlt');
+assert.equal(shortPaths('C:\\a\\b\\x.jar nach D:\\c d\\e\\y.jar'), '…\\x.jar nach …\\y.jar', 'zwei Pfade bleiben zwei');
+assert.equal(shortPaths('/a/b/x.jar und mods/y.jar'), '…/x.jar und mods/y.jar', 'der Satz hinter der Datei bleibt');
 assert.equal(shortPaths('Kein Pfad.'), 'Kein Pfad.');
 // Tage laut lokaler Zeitzone; 29.03.2026 ist in Europa der Tag der Zeitumstellung (23 Stunden).
 const noon = new Date(2026, 2, 30, 12).getTime();

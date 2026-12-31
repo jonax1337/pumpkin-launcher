@@ -11,7 +11,7 @@ import { useOnline } from "@/hooks/useOnline";
 import { useStarterInstance } from "@/hooks/useStarterInstance";
 import { useI18n } from "@/i18n";
 import { pickPackFiles } from "@/pages/newInstance/FileWay";
-import { Button, ChoiceGroup, Icon, TextButton, type IconName } from "@/ui";
+import { Button, ChoiceGroup, Icon, PlainButton, TextButton, type IconName } from "@/ui";
 import { api } from "@/lib/api";
 import { JAVA_EDITION_URL, openPage } from "@/lib/links";
 import { discoverUrl, newInstanceUrl, type InstanceOrigin, type NewInstanceStart } from "@/lib/routes";
@@ -153,10 +153,10 @@ function Beginnings({ account }: { account: ActiveAccount }) {
         </div>
         <div className="acts">
           {"create" in chosen ? (
-            <button type="button" className="play" data-main-play="" data-look={starter.busy ? "wait" : undefined} disabled={starter.busy || !starter.ready} onClick={() => void chosen.create(chosen.landscape)}>
+            <PlainButton className="play" data-main-play="" data-look={starter.busy ? "wait" : undefined} disabled={starter.busy || !starter.ready || !online} onClick={() => void chosen.create(chosen.landscape)}>
               <Icon name="play" size={30} />
               <span>{t(starter.busy ? "components.newInstance.creating" : "components.onboarding.ctaCreatePlay")}</span>
-            </button>
+            </PlainButton>
           ) : (
             <Button look="strong" icon={chosen.icon} disabled={starter.busy} onClick={chosen.open}>{chosen.action}</Button>
           )}

@@ -1,7 +1,7 @@
 /** Bauteile der Oberfläche. Regeln und Beispiele: README.md; Aussehen: ui.css. */
 export { Icon } from "./Icon";
 export { ICONS, type IconName } from "./icons";
-export { Button, ButtonLink, IconButton, SlimButton, TextButton, type ButtonLook } from "./Button";
+export { Button, ButtonLink, IconButton, PlainButton, SlimButton, TextButton, type ButtonLook } from "./Button";
 export { CheckMark, ChoiceGroup, ChoiceRow, Segments, Slider, Switch } from "./Controls";
 export { LabeledField, SearchField, TextArea, TextField } from "./Fields";
 export { Column, Empty, Flag, LeavingSheet, Note, Option, Part, Progress, Row, RowText, Sheet, SheetFoot, SheetHead, SheetScroll, SheetTabs, Skel, TabPanel, type TabItem } from "./Sheet";

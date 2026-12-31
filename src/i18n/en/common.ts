@@ -29,6 +29,6 @@ export const common: typeof deCommon = {
   "common.pageError.details": "Technical message",
   "common.language": "Language",
   "common.name": "Name",
-  "common.update": "Update",
-  "common.updates": "Updates",
+  "common.updates.one": "{n} update",
+  "common.updates.other": "{n} updates",
 };

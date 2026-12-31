@@ -7,8 +7,6 @@ export const home = {
   "home.manage": "Manage",
   "home.resumeWorld": "Continue in {name}",
   "home.resumeServer": "Join {name}",
-  "home.updates.one": "{n} update",
-  "home.updates.other": "{n} updates",
   "home.playNamed": "Play {name}",
   "home.neverPlayed": "Never played",
 

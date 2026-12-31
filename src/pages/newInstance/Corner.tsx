@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { InstanceName } from "@/components/play/PlayBlock";
+import { useOnline } from "@/hooks/useOnline";
 import { useI18n } from "@/i18n";
-import { Button, Icon, TextButton } from "@/ui";
+import { Button, Icon, PlainButton, TextButton } from "@/ui";
 import type { JobState } from "./job";
 import { NameField } from "./NameField";
 import type { Plan } from "./way";
@@ -30,6 +31,7 @@ export function Corner({ plan, name, taken, job, disabled, onName, onNameLeft, o
   disabled: boolean; onName: (name: string) => void; onNameLeft: () => void; onCreate: (play: boolean) => void;
 }) {
   const { t } = useI18n();
+  const online = useOnline();
   return (
     <Frame job={job}>
       <NameField value={name} suggestion={plan.name} disabled={!!job} onChange={onName} onLeave={onNameLeft} />
@@ -38,20 +40,13 @@ export function Corner({ plan, name, taken, job, disabled, onName, onNameLeft, o
         {taken && !job && <span className="new-taken-name" role="status"><Icon name="info" size={18} />{t("create.nameTaken")}</span>}
       </div>
       <div className="acts">
-        {job ? (
-          <button type="button" className="play" data-look="wait" disabled>
-            <Icon name="download" size={30} />
-            <span>{t("components.newInstance.creating")}</span>
-            {job.percent !== null && <><span>{job.percent} %</span><i style={{ width: `${job.percent}%` }} /></>}
-          </button>
-        ) : (
-          <>
-            <button type="button" className="play" data-main-play="" disabled={disabled} onClick={() => onCreate(true)}>
-              <Icon name="play" size={30} /><span>{t("create.andPlay")}</span>
-            </button>
-            <Button disabled={disabled} onClick={() => onCreate(false)}>{t("create.only")}</Button>
-          </>
-        )}
+        {/* Derselbe Knopf vor und beim Anlegen: Er behält den Fokus und bekommt ihn von „Nur anlegen“, das dann geht. */}
+        <PlainButton className="play" data-main-play="" data-look={job ? "wait" : undefined} disabled={disabled && !job} aria-disabled={!!job || undefined} onClick={() => !job && onCreate(true)}>
+          <Icon name={job ? "download" : "play"} size={30} />
+          <span>{t(job ? "components.newInstance.creating" : "create.andPlay")}{!job && !online && <small>{t("components.game.needsInternet")}</small>}</span>
+          {job && job.percent !== null && <><span>{job.percent} %</span><i style={{ width: `${job.percent}%` }} /></>}
+        </PlainButton>
+        {!job && <Button disabled={disabled} onClick={() => onCreate(false)}>{t("create.only")}</Button>}
       </div>
     </Frame>
   );

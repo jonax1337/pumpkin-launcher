@@ -1,5 +1,6 @@
 import { useDeferredValue, useMemo, useState, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router";
+import { useInstanceJobState } from "@/components/play/instanceJob";
 import { useAnnouncement } from "@/hooks/useAnnouncement";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { useRovingItems } from "@/hooks/useRovingItems";
@@ -181,6 +182,8 @@ function EmptyList({ model: { instance, locked, jobRunning }, modsOnly, pickFile
   const { t } = useI18n();
   const navigate = useNavigate();
   const [addingLoader, setAddingLoader] = useState(false);
+  const furnishing = useInstanceJobState(instance.id)?.furnished != null;
+  if (furnishing) return <Empty title={t("build.empty.furnishingTitle")}>{t("build.empty.furnishingText")}</Empty>;
   const ownFile = pickFiles && <Button className="ml-2" disabled={jobRunning} onClick={pickFiles}>{t("build.addFile")}</Button>;
   if (instance.loader === "vanilla")
     return (

@@ -53,9 +53,12 @@ export function useInstall() {
       const failed = t("hooks.install.failed", { name: instance.name });
       // Meldung und Aufgaben-Menü bieten denselben Neuversuch an; läuft er schon, startet kein zweiter.
       const again = () => {
-        if (!useGame.getState().installs[instance.id]) install.mutate(latest(qc, instance));
+        if (useGame.getState().installs[instance.id]) return;
+        const blocker = instanceBlocker(instance.id);
+        if (blocker) return void toast(blocker);
+        install.mutate(latest(qc, instance));
       };
-      const row = useTasks.getState().push({
+      useTasks.getState().push({
         label: instance.name, status: t("tasks.installFailed"), sub: err.message, state: "fail",
         to: instanceUrl(instance.id), failedRun: instance.id, retry: again,
       });
@@ -63,7 +66,7 @@ export function useInstall() {
       toast.error(failed, {
         description: err.message,
         duration: LONG_TOAST_MS,
-        action: { label: t("common.retry"), onClick: () => (useTasks.getState().remove(row), again()) },
+        action: { label: t("common.retry"), onClick: again },
       });
     },
     onSettled: (_, error, instance) => {

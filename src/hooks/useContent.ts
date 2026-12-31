@@ -100,12 +100,16 @@ export async function trackContent<R>(
   }
 }
 
+/** Zeigt die geänderte Instanz überall sofort, nicht erst nach dem Neuladen: Auch aus der Liste liest sich, was schon drin ist. */
+export function showChanged(qc: QueryClient, instance: Instance) {
+  qc.setQueryData(instanceKeys.detail(instance.id), instance);
+  qc.setQueryData<Instance[]>(instanceKeys.all, (list) => list && withInstance(list, instance));
+}
+
 const installMutation = (qc: QueryClient) => ({
   mutationFn: (install: ContentRun) =>
     trackContent(qc, install, (instance, label) => {
-      qc.setQueryData(instanceKeys.detail(instance.id), instance);
-      // Auch die Liste sofort, nicht erst nach dem Neuladen: Aus ihr liest sich, was schon drin ist.
-      qc.setQueryData<Instance[]>(instanceKeys.all, (list) => list && withInstance(list, instance));
+      showChanged(qc, instance);
       return { label, sub: instance.name, to: instanceUrl(instance.id) };
     }),
   retry: false,

@@ -1,5 +1,5 @@
 import { instanceKeys } from "@/hooks/queryKeys";
-import { stopIfCancelled } from "@/hooks/useContent";
+import { showChanged, stopIfCancelled } from "@/hooks/useContent";
 import { t } from "@/i18n";
 import { api } from "@/lib/api";
 import { errorMessage, isCancelled } from "@/lib/errors";
@@ -19,7 +19,10 @@ async function installAll(instanceId: string, contents: StarterContent[], nameOf
   let instance = await api.getInstance(instanceId);
   const { failed, reason } = await installEach(contents, async ({ projectId, versionId }, done) => {
     useFurnishing.setState({ operationId, done, total: contents.length });
-    if (!instance.mods.some((mod) => projectOf(mod) === projectId)) instance = await api.modrinthInstallMod(instanceId, versionId, operationId);
+    if (instance.mods.some((mod) => projectOf(mod) === projectId)) return;
+    instance = await api.modrinthInstallMod(instanceId, versionId, operationId);
+    // Wer sie schon geöffnet hat, sieht Mod für Mod dazukommen.
+    showChanged(queryClient, instance);
   }, isCancelled, stopIfCancelled);
   const names = failed.map(({ projectId }) => nameOf(projectId)).join(", ");
   if (failed.length) throw new Error(t("create.starter.incomplete", { names, reason: errorMessage(reason) }), { cause: reason });
@@ -42,7 +45,7 @@ export async function furnish(instance: Instance, { landscape, contents, nameOf,
 }): Promise<Created | null> {
   if (!contents.length) return { instance, landscape };
   let failed = false;
-  useFurnishing.setState({ instanceId: instance.id });
+  useFurnishing.setState(({ instanceIds }) => ({ instanceIds: [...instanceIds, instance.id] }));
   const furnished = await runJob({
     target,
     name: instance.name,
@@ -55,7 +58,7 @@ export async function furnish(instance: Instance, { landscape, contents, nameOf,
         failed = !isCancelled(error);
         throw error;
       }),
-  }).finally(() => useFurnishing.setState((state) => (state.instanceId === instance.id ? { instanceId: null } : state)));
+  }).finally(() => useFurnishing.setState(({ instanceIds }) => ({ instanceIds: instanceIds.filter((id) => id !== instance.id) })));
   if (furnished) return { instance: furnished, landscape };
   if (failed) return { instance, landscape, incomplete: true };
   await discard(instance.id);

@@ -46,10 +46,12 @@ const askNewGroup = (instance: Instance) => useInstanceActions.setState({ newGro
 /** Länger wartet die Rückfrage nicht auf das, was sie nennt. */
 const DELETE_ASK_WAIT_MS = 200;
 
-/** Liest zuerst, welche Welten und Sicherungen mit verloren gehen: So wächst die Rückfrage nicht vor den Augen. */
+/** Welche Welten und Sicherungen mit verloren gehen; schon gelesen, wenn jemand auf „Löschen“ zeigt. */
+const readLosses = ({ id }: Instance) => Promise.allSettled([queryClient.ensureQueryData(worldsQuery(id)), queryClient.ensureQueryData(backupsQuery(id))]);
+
+/** Wartet kurz auf das, was verloren geht: So wächst die Rückfrage nicht vor den Augen. */
 export async function askDelete(instance: Instance) {
-  const read = Promise.all([queryClient.prefetchQuery(worldsQuery(instance.id)), queryClient.prefetchQuery(backupsQuery(instance.id))]);
-  await Promise.race([read, new Promise((done) => setTimeout(done, DELETE_ASK_WAIT_MS))]);
+  await Promise.race([readLosses(instance), new Promise((done) => setTimeout(done, DELETE_ASK_WAIT_MS))]);
   useInstanceActions.setState({ remove: instance });
 }
 
@@ -164,7 +166,7 @@ export function useInstanceMenu(instance: Instance | undefined, { besideButtons 
     // Mit „Spielen“ und „Verwalten“ passt die ganze Liste nicht ins kleinste Fenster, und „Löschen“ fiele heraus.
     ...(besideButtons ? rare : [{ id: "more", text: t("library.moreActions"), icon: "more" as const, items: rare }]),
     "-",
-    { id: "del", text: t("common.delete"), icon: "trash", bad: true, disabled: locked, onSelect: () => void askDelete(instance) },
+    { id: "del", text: t("common.delete"), icon: "trash", bad: true, disabled: locked, onPoint: () => void readLosses(instance), onSelect: () => void askDelete(instance) },
   ];
 }
 

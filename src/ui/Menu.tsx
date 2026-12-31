@@ -13,13 +13,13 @@ import type { IconName } from "./icons";
 
 /**
  * "-" = Trenner, { label } = Gruppentitel, { items } = Untermenü, sonst Eintrag
- * (`lead` ersetzt das Icon, z. B. ein Avatar; `sub` = zweite Zeile).
+ * (`lead` ersetzt das Icon, z. B. ein Avatar; `sub` = zweite Zeile; `onPoint`: jemand zeigt darauf, Gelegenheit, schon zu lesen).
  */
 export type MenuEntry =
   | "-"
   | { label: string }
   | { id: string; text: ReactNode; icon?: IconName; disabled?: boolean; items: MenuEntry[] }
-  | { id: string; text: ReactNode; icon?: IconName; bad?: boolean; disabled?: boolean; onSelect: () => void; sub?: ReactNode; lead?: ReactNode; checked?: boolean };
+  | { id: string; text: ReactNode; icon?: IconName; bad?: boolean; disabled?: boolean; onSelect: () => void; onPoint?: () => void; sub?: ReactNode; lead?: ReactNode; checked?: boolean };
 
 /** Dropdown- und Kontextmenü von Radix haben dieselben Bausteine. */
 export type MenuKit = typeof DM | typeof CM;
@@ -30,7 +30,7 @@ function entries(list: MenuEntry[], kit: MenuKit): ReactNode[] {
     if ("label" in e) return <DM.Label key={`l${i}`} className="menu-title">{e.label}</DM.Label>;
     if ("items" in e) return subMenu(e, kit);
     return (
-      <KitItem key={e.id} kit={kit} icon={e.icon} bad={e.bad} lead={e.lead} sub={e.sub} checked={e.checked} disabled={e.disabled} onSelect={e.onSelect}>
+      <KitItem key={e.id} kit={kit} icon={e.icon} bad={e.bad} lead={e.lead} sub={e.sub} checked={e.checked} disabled={e.disabled} onFocus={e.onPoint} onSelect={e.onSelect}>
         {hasContent(e.sub) ? e.text : <span className="ell">{e.text}</span>}
       </KitItem>
     );
