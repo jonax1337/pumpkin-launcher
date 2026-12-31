@@ -1,5 +1,5 @@
-import { CAMERA, CENTER, HALF, LIFT, LOOK_HEIGHT, MAX_THINGS_EDGE } from "../../stage/geometry.ts";
-import { landscapeBlocks, type Block, type Landscape, type Layer } from "../../stage/landscapes.ts";
+import { CAMERA, HALF, LANDSCAPE_CENTER, LANDSCAPE_SCALE, layerCorner, LIFT, LOOK_HEIGHT } from "../../stage/geometry.ts";
+import { landscapeShape, type Block, type Landscape, type Layer } from "../../stage/landscapes.ts";
 
 /*
  * Wo die Beschriftungen neben dem aufgeklappten Modell stehen. Die Bühne meldet die Ecke einer Schicht erst, wenn sie gezeichnet ist, und
@@ -17,7 +17,7 @@ const CAMERA_DISTANCE = Math.hypot(CAMERA.x, CAMERA.y, CAMERA.z);
 const RISE = Math.hypot(CAMERA.x, CAMERA.z) / CAMERA_DISTANCE;
 const DEPTH = CAMERA.y / CAMERA_DISTANCE;
 
-/** Höhe des aufgeklappten Modells im Verhältnis zur Kantenlänge: 46,5 Blöcke vom Boden bis zur Spitze. */
+/** Höhe des aufgeklappten Modells im Verhältnis zur Kantenlänge: 46,5 Einheiten vom Boden bis zur Spitze. */
 const OPEN_HEIGHT = (46.5 * RISE) / (2 * HALF);
 /** Breite des Modells im Verhältnis zur Kantenlänge. */
 const OPEN_WIDTH = 0.76;
@@ -35,12 +35,9 @@ export function openPlace(free: number, floor: number): ModelPlace {
 
 /** Höhe der rechten Ecke einer Schicht über der Mitte des Modells, als Anteil der Kantenlänge. */
 function cornerRise(blocks: readonly Block[], layer: Layer): number {
-  const own = blocks.filter((block) => block.layer === layer);
-  const top = Math.max(...own.map(({ y }) => y));
-  const right = Math.max(...own.map(({ x }) => x)) - CENTER;
-  const back = Math.min(...own.map(({ z }) => z)) - CENTER;
-  const height = (layer === "things" ? Math.min(top, MAX_THINGS_EDGE) : top) + LIFT[layer] - MIDDLE;
-  return (height * RISE - ((right + back) / Math.SQRT2) * DEPTH) / (2 * HALF);
+  const { x, y, z } = layerCorner(blocks.filter((block) => block.layer === layer), layer, LANDSCAPE_SCALE, LANDSCAPE_CENTER);
+  const height = y + LIFT[layer] - MIDDLE;
+  return (height * RISE - ((x + z) / Math.SQRT2) * DEPTH) / (2 * HALF);
 }
 
 const known = new Map<Landscape, number[]>();
@@ -49,7 +46,7 @@ const known = new Map<Landscape, number[]>();
 export function cornerHeights(landscape: Landscape, { y, size }: ModelPlace): number[] {
   let rises = known.get(landscape);
   if (!rises) {
-    const blocks = landscapeBlocks(landscape);
+    const { blocks } = landscapeShape(landscape);
     rises = LAYERS.map((layer) => cornerRise(blocks, layer));
     known.set(landscape, rises);
   }

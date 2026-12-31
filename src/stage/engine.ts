@@ -3,8 +3,8 @@ import {
   WebGLRenderer, type Group,
 } from "three";
 import { figureBlocks, plinthBlocks } from "./figure";
-import { CAMERA, FIGURE_SCALE, HALF, LIFT, LOOK_HEIGHT } from "./geometry";
-import { FLOATING, landscapeBlocks, type Landscape, type Layer } from "./landscapes";
+import { CAMERA, CENTER, FIGURE_SCALE, HALF, LANDSCAPE_CENTER, LANDSCAPE_SCALE, LIFT, LOOK_HEIGHT } from "./geometry";
+import { FLOATING, landscapeShape, type Landscape, type Layer } from "./landscapes";
 import { LIGHTS, type LightSpec, type StageLight } from "./lights";
 import { buildModel, disposeModel, LAMPS, LAYERS, type Model } from "./model";
 
@@ -348,10 +348,16 @@ export class StageEngine {
 
   private modelOf(what: StageModel): Model {
     const id = modelId(what);
-    const model = this.models.get(id) ?? (isLandscape(what) ? buildModel(landscapeBlocks(what), this.room) : buildModel([...plinthBlocks(), ...figureBlocks(what.skin, what.slim, what.cape)], this.room, FIGURE_SCALE));
+    const model = this.models.get(id) ?? this.build(what);
     this.models.delete(id);
     this.models.set(id, model);
     return model;
+  }
+
+  private build(what: StageModel): Model {
+    if (isLandscape(what)) return buildModel(landscapeShape(what), this.room, { scale: LANDSCAPE_SCALE, center: LANDSCAPE_CENTER });
+    const blocks = [...plinthBlocks(), ...figureBlocks(what.skin, what.slim, what.cape)];
+    return buildModel({ blocks }, this.room, { scale: FIGURE_SCALE, center: CENTER });
   }
 
   private dropUnusedModels() {

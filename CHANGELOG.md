@@ -1,6 +1,6 @@
 # Changelog
 
-Last updated: 2026-12-30.
+Last updated: 2026-12-31.
 
 For installation and a first game, start with the [launcher guide](README.md#download-and-install).
 
@@ -9,7 +9,7 @@ For installation and a first game, start with the [launcher guide](README.md#dow
 ### A new interface
 
 - Every instance is now a small block model standing in a room of its own color. **Home** shows it in full with **Play** below; opening the instance takes the model apart into looks, mods, loader and Minecraft, and each layer opens its part of the setup.
-- Twelve landscapes to choose from: village, factory, islands, jungle, canyon, snow, coast, nether, end, cave, desert and mushroom. Existing instances keep the matching landscape.
+- Twelve landscapes to choose from: village, factory, islands, jungle, canyon, snow, coast, nether, end, cave, desert and mushroom. Each is a place of its own with patterned blocks, small details and lights that come on in the evening. Existing instances keep the matching landscape.
 - Day and night: the interface follows the system or stays light or dark, under **Settings → Appearance**.
 - Home, Library, Discover and Skins sit in the title bar, with announcements, search, settings and the account on the right.
 - **New instance** is a page of its own: build one layer by layer, take a modpack, open a pack file, start from a template or bring setups over from another launcher.
@@ -24,7 +24,7 @@ For installation and a first game, start with the [launcher guide](README.md#dow
 
 ### Branding
 
-- New mark: a pumpkin built from blocks, with redrawn small sizes for the taskbar, and a new wordmark. App, window, installer, sign-in page and website use them.
+- New mark: a pumpkin block with carved ribs and a bent stem, with redrawn small sizes for the taskbar, and a new wordmark. App, window, installer, sign-in page and website use them.
 
 ### Changed
 

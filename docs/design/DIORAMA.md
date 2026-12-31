@@ -1,6 +1,6 @@
 # Diorama design reference
 
-Last updated: 2026-12-30.
+Last updated: 2026-12-31.
 
 Diorama is Pumpkin Launcher's interface. Every instance is a small block model standing in a room of one color. The model is the picture, the navigation inside an instance and the loading indicator at once; everything around it stays flat and quiet. This document explains the look and its reasons. The components and their API are described in [`src/ui/README.md`](../../src/ui/README.md), and the current styles are authoritative.
 
@@ -17,6 +17,8 @@ To see it, follow the [development setup](../../CONTRIBUTING.md#development-setu
 | Day and night | `src/app/theme.ts` |
 | Text size, reduced motion | `src/app/useAppearance.ts` |
 | 3D stage: renderer, models, player figure | `src/stage/` |
+| The twelve landscapes, their materials and shared props | `src/stage/landscapes/`, listed in `src/stage/landscapes.ts` |
+| Pixel patterns of the blocks | `src/stage/tiles.ts` |
 | Which landscape an instance has | `src/store/look.ts` |
 | Preview images of the landscapes | `public/landscapes/`, made by `scripts/bake-landscapes.mjs` |
 | Icons (24 px path data) | `src/ui/icons.ts` |
@@ -66,10 +68,14 @@ One family, Pumpkin Sans (a subset of Mona Sans by GitHub), bundled as a variabl
 ## The model
 
 - **Twelve landscapes:** village, factory, islands, jungle, canyon, snow, coast, nether, end, cave, desert and mushroom. A new instance gets one from its loader and name; players can change it. Names from older versions are mapped by `landscapeOf`.
+- **A place, not a sample.** Each landscape stands on 24 × 24 blocks and shows one place with something to discover: a path that leads somewhere, a lit window, a boat at the pier. The outline alone must tell the twelve apart in the small list images.
+- **Blocks and parts.** The ground and everything large are whole blocks. Fences, flowers, window frames, sails and lanterns are finer parts, because they would look clumsy at block size. Shared props live in `props.ts`.
+- **Patterns are ours.** Materials carry an 8 × 8 pixel pattern that varies the brightness and can mix in a second color. All of them are drawn in `tiles.ts`; never copy a texture from the game.
+- **Water is translucent,** and at most four lamps light a landscape at night.
 - **Four layers, four meanings.** From top to bottom: looks (resource packs and shaders), mods, loader, Minecraft. Inside an instance the model comes apart, and each layer opens its part of the setup. The labels beside the layers are the accessible controls; clicking the model is a shortcut.
 - **Light shows time.** The model is lit for day or night like the interface. A selected world lights it with the world's own time of day.
 - **State is visible.** While an instance is installed its model is built up block by block; after a crash it stands broken.
-- **Lists use images.** Only the main model is rendered live. Lists show the prepared previews from `public/landscapes/`. Run `node scripts/bake-landscapes.mjs` after changing a landscape.
+- **Lists use images.** Only the main model is rendered live. Lists show the prepared previews from `public/landscapes/`. Run `node scripts/bake-landscapes.mjs` after changing a landscape. The website has its own pictures of them, see [its asset sources](../../website/README.md#asset-sources).
 - **It must never cost frames.** The stage draws only when something changes and stops while a game runs and the launcher is in the background. Without WebGL the preview image takes its place.
 
 ## Words

@@ -1,5 +1,5 @@
 // Backt die Vorschaubilder der Landschaften mit der echten Bühne: public/landscapes/<id>-<day|evening|night>.webp.
-// Run: node scripts/bake-landscapes.mjs (nach jeder Änderung an src/stage/landscapes.ts, rooms.ts, model.ts oder am Licht in engine.ts).
+// Run: node scripts/bake-landscapes.mjs (nach jeder Änderung an src/stage/landscapes/, rooms.ts, tiles.ts, model.ts oder lights.ts).
 import { execSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
