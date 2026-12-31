@@ -30,7 +30,7 @@
 [data-room="snow"] { --room: #cbddf3; --ink: #16305a; }
 [data-room="coast"] { --room: #a8e2e3; --ink: #06414d; }
 /* Only the document paints a room; sections name the one they want (see room.js). */
-body [data-room] { --room: inherit; --ink: inherit; }
+body [data-room]:not(.worlds .passage) { --room: inherit; --ink: inherit; }
 
 * { box-sizing: border-box; }
 body, h1, h2, h3, p, figure, dl, dd, ul, ol, fieldset { margin: 0; padding: 0; border: 0; }
@@ -103,7 +103,8 @@ main p { text-wrap: pretty; }
 .passage > div { position: relative; }
 .passage > div { max-width: 520px; }
 .passage p { margin-top: 16px; }
-.worlds { padding: 72px var(--edge); }
+/* Each time of day keeps its own room here: the long shadows in the pictures belong to its color. */
+.worlds .passage { padding: 72px var(--edge); background: var(--room); color: var(--ink); }
 .worlds .still { order: 1; }
 .passage dl { margin-top: 28px; border-top: 1px solid var(--line); }
 .passage dl > div { display: grid; grid-template-columns: 11em 1fr; gap: 4px 20px; padding: 14px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
@@ -302,14 +303,14 @@ details p { max-width: 80ch; padding: 0 48px 24px 0; }
   /* The model crosses this corner on its way to the side; the text makes room first. */
   .hero-text { max-width: var(--column); pointer-events: auto; opacity: var(--hero-fade, 1); }
   .hero-text p { margin: 12px 0 24px; }
-  /* The text stays where it is read: it appears once the sheet is under it and goes before the sheet leaves. */
-  .layers { margin-left: var(--sheet-left); padding: 0 var(--edge) 0 56px; background: none; opacity: min((var(--aside) - .95) * 20, 1 - var(--near) * 20); }
+  /* The text lies on the sheet, so it comes and goes with it. */
+  .layers { margin-left: var(--sheet-left); padding: 0 var(--edge) 0 56px; background: none; translate: var(--sheet-shift) 0; }
   .layers .passage { display: flex; align-items: center; min-height: 88svh; padding: 48px 0; }
-  .layers .intro { align-items: flex-start; padding-top: 24svh; }
+  .layers .intro { align-items: flex-start; padding-top: 14svh; }
   /* Room for the model to come back before the first text reaches it; a jump here skips it. */
   .worlds { padding: 35svh var(--edge) 0; }
   #worlds { scroll-margin-top: calc(var(--top) - 35svh); }
-  .worlds .passage { display: flex; align-items: center; min-height: 100svh; padding: 0; }
+  .worlds .passage { --room: inherit; --ink: inherit; display: flex; align-items: center; min-height: 100svh; padding: 0; background: none; }
   .worlds .passage > div { width: 34vw; max-width: 460px; }
 }
 
@@ -335,8 +336,9 @@ details p { max-width: 80ch; padding: 0 48px 24px 0; }
   .legal h1 { font-size: 38px; }
   .hero { padding-top: 8px; padding-bottom: 56px; }
   .hero .block { width: 100%; }
-  .layers, .worlds { padding-block: 32px; }
+  .layers { padding-block: 32px; }
   .passage { grid-template-columns: 1fr; gap: 28px; padding: 32px 0; }
+  .worlds .passage { padding-block: 48px; }
   .worlds .still { order: 0; }
   .passage dl > div { grid-template-columns: 1fr; }
   .library, .skins, .faq, .download, .legal { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-block: 64px; gap: 40px; }

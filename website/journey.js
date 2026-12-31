@@ -3,8 +3,8 @@ const FRAMES = 16;
 // Seen edge on, the cape of these views comes loose from the back: the next one takes their place.
 const SKIPPED_FRAMES = [6, 14];
 const SETTLE_MS = 90;
-// The hero's text is gone after a twelfth of the way, before the model reaches its side.
-const HERO_FADE = 12;
+// The hero's text fades over this part of the way: late enough to hand over to the sheet, before the model reaches it.
+const HERO_FADE = [0.1, 0.3];
 const clamp01 = (value) => Math.max(0, Math.min(1, value));
 const ease = (value) => value * value * (3 - 2 * value);
 const between = (value, from, to) => ease(clamp01((value - from) / (to - from)));
@@ -55,7 +55,7 @@ export function enhanceJourney() {
     journey.style.setProperty("--open", now.open);
     journey.style.setProperty("--near", now.near);
     journey.toggleAttribute("data-labels", now.open > 0.75);
-    const heroFade = clamp01(1 - now.aside * HERO_FADE);
+    const heroFade = clamp01((HERO_FADE[1] - now.aside) / (HERO_FADE[1] - HERO_FADE[0]));
     journey.style.setProperty("--hero-fade", heroFade);
     // Faded out it must not take clicks or focus; the calm version has no stage and never fades.
     heroText.inert = heroFade === 0 && stage.getClientRects().length > 0;
