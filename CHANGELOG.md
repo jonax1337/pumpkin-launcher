@@ -48,6 +48,7 @@ For installation and a first game, start with the [launcher guide](README.md#dow
 ### Security
 
 - Update `cookie`, `serde_json`, `url` and `trash` to address RUSTSEC-2026-0543, -0592, -0594, -0649, -0650 and -0659.
+- Update `zbus` and `zvariant`, which the launcher uses on Linux, to address RUSTSEC-2026-0724, -0740, -0741 and -0752.
 
 ## 0.7.0 — 2026-11-12
 
