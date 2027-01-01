@@ -2,16 +2,6 @@ import { t } from "@/i18n";
 import type { CrashFixAction } from "@/lib/crash-types";
 import { formatMemory } from "@/lib/format";
 import type { Instance } from "@/lib/types";
-import type { IconName } from "@/ui";
-
-export const ACTION_ICONS: Record<CrashFixAction["type"], IconName> = {
-  raiseMemory: "memory",
-  useManagedJava: "java",
-  installDependency: "search",
-  disableMod: "power",
-  openUrl: "external",
-  reinstallGameFiles: "refresh",
-};
 
 /** Ist der Handgriff schon getan? Dann zeigt der Knopf es und ist aus. */
 export function isApplied(action: CrashFixAction, instance: Instance): boolean {

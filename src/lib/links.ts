@@ -5,6 +5,9 @@ import type { ModSource } from "@/lib/types";
 /** Quellcode und Fehlermeldungen des Launchers. */
 export const REPO_URL = "https://github.com/jonax1337/pumpkin-launcher";
 
+/** Kaufseite von Minecraft: Java Edition. */
+export const JAVA_EDITION_URL = "https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc";
+
 /** Seite im Browser öffnen; scheitert das, sagt es ein Toast. */
 export const openPage = (url: string) => void api.openExternal(url).catch(toastError);
 

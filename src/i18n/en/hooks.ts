@@ -11,7 +11,7 @@ export const hooks: typeof deHooks = {
   "hooks.update.readyHint": "Pumpkin Launcher will restart to install it.",
 
   "hooks.import.noNewInFolder": "There are no new instances in this folder.",
-  "hooks.import.instanceTask": "Import {name}",
+  "hooks.import.instanceTask": "Importing {name}",
   "hooks.import.instanceTaskDone": "Imported {name}",
 
   "hooks.install.doneTask": "{name} installed",
@@ -28,13 +28,6 @@ export const hooks: typeof deHooks = {
   "hooks.game.exitedPlayed": "Minecraft closed. Time played: {duration}",
   "hooks.game.exitedWithCode": "{name} exited unexpectedly (code {code})",
   "hooks.game.crashed": "{name} has crashed",
-  "hooks.game.crashReportHint": "The crash report usually says which mod is at fault.",
-  "hooks.game.logHint": "The log shows what happened last.",
-
-  "hooks.screenshot.trashed.one": "Screenshot moved to the trash",
-  "hooks.screenshot.trashed.other": "{count} screenshots moved to the trash",
-  "hooks.screenshot.copied": "Screenshot copied to the clipboard",
-  "hooks.screenshot.copyFailed": "The screenshot couldn’t be copied.",
 
   "hooks.skin.inLibrary": "“{name}” is now in your library",
   "hooks.skin.nowWearing": "You are now wearing “{name}”",
@@ -43,7 +36,6 @@ export const hooks: typeof deHooks = {
   "hooks.skin.capeRemoved": "Cape removed",
 
   "hooks.support.linkCopied": "Link copied",
-  "hooks.support.logShared": "Log shared",
   "hooks.support.debugCopied": "Debug info copied",
   "hooks.support.debugHint": "Paste it into your bug report.",
 
@@ -52,20 +44,20 @@ export const hooks: typeof deHooks = {
   "hooks.template.imported": "Template “{name}” imported",
 
   "hooks.datapack.added.one": "“{name}” added",
-  "hooks.datapack.added.other": "{count} datapacks added",
-  "hooks.datapack.trashed": "“{name}” is now in the recycle bin",
+  "hooks.datapack.added.other": "{count} data packs added",
+  "hooks.datapack.trashed": "“{name}” is now in the trash",
 
   "hooks.world.operationRunning": "An operation is already running. Wait for it to finish.",
-  "hooks.world.backupTask": "Back up “{name}”",
+  "hooks.world.backupTask": "Backing up “{name}”",
   "hooks.world.backupTaskDone": "Backed up “{name}”",
-  "hooks.world.deleteTask": "Delete “{name}”",
+  "hooks.world.deleteTask": "Deleting “{name}”",
   "hooks.world.deleteTaskDone": "Deleted “{name}”",
-  "hooks.world.deletedHint": "“{name}” deleted. You’ll find its backup under “Backups”.",
-  "hooks.world.restoreTask": "Restore “{name}”",
+  "hooks.world.deletedHint": "“{name}” deleted. You’ll find its backup under “All backups”.",
+  "hooks.world.restoreTask": "Restoring “{name}”",
   "hooks.world.restoreTaskDone": "Restored “{name}”",
   "hooks.world.restored": "“{name}” is back",
   "hooks.world.restoredInFolder": "“{name}” is back, in the folder “{folder}”",
-  "hooks.world.importTask": "Import “{name}”",
+  "hooks.world.importTask": "Importing “{name}”",
   "hooks.world.importTaskDone": "“{name}” imported",
   "hooks.world.imported": "“{name}” imported",
   "hooks.world.importedInFolder": "“{name}” imported, in the folder “{folder}”",

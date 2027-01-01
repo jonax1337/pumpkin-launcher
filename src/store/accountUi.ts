@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { accountKeys } from "@/hooks/queryKeys";
 import { t } from "@/i18n";
 import { api } from "@/lib/api";
-import { errorMessage } from "@/lib/errors";
+import { BackendError, errorMessage } from "@/lib/errors";
 import { queryClient } from "@/lib/queryClient";
 import type { Account, MsLoginStart } from "@/lib/types";
 import { useOfflineAllowed } from "@/store/offline";
@@ -16,13 +16,13 @@ export type LoginState =
   | { step: "starting" }
   | { step: "code"; info: MsLoginStart }
   | { step: "done"; id: string; name: string }
-  | { step: "error"; message: string };
+  | { step: "error"; message: string; key: BackendError["key"] };
 export const useMsLogin = create<LoginState>(() => ({ step: "idle" }));
 // Jeder Versuch bekommt eine Nummer; Antworten eines abgebrochenen Versuchs werden verworfen.
 let attempt = 0;
 
 /** Was nach dem Speichern des Namens passiert (z. B. „Spielen“ fortsetzen); `label` nennt die Instanz. */
-export type AfterName = { label: string; run: () => void };
+type AfterName = { label: string; run: () => void };
 
 /** Offene Kontenteile: Menü in der Fensterleiste und Dialog „Spielername hinzufügen“. */
 export const useAccountUi = create<{ menu: boolean; offline: boolean; then: AfterName | null }>(() => ({
@@ -48,7 +48,7 @@ export async function startMsLogin(method?: "device") {
     if (mine !== attempt) return;
     return loggedIn(account);
   } catch (err) {
-    if (mine === attempt) useMsLogin.setState({ step: "error", message: errorMessage(err) }, true);
+    if (mine === attempt) useMsLogin.setState({ step: "error", message: errorMessage(err), key: err instanceof BackendError ? err.key : null }, true);
   }
 }
 

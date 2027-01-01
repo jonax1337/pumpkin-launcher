@@ -1,69 +1,34 @@
-/* ---------- Konten: Zeilen in den Einstellungen, Dialoge Microsoft-Anmeldung und Spielername ---------- */
+/* Konten: Menü und Gesicht in der Titelleiste, Zeilen in den Einstellungen, Dialoge. */
+/* Gleiche Ebene wie das Kit, das später geladen wird: Wo sie dasselbe regeln, braucht es hier zwei Klassen. */
+@layer components {
+  .menu.accounts-menu { min-width: 276px; }
+  .accounts-menu .menu-item:has(small) { min-height: 52px; }
+  /* Die Symbole so breit wie die Gesichter darüber, damit alle Texte auf einer Kante beginnen. */
+  .accounts-menu .menu-item > .icon:first-child { width: 28px; }
+  /* „1 ungelesen“ steht am rechten Rand. */
+  .accounts-menu .menu-item > .ell:has(> .end) { display: flex; flex: 1; }
+  .accounts-who { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .face.accounts-letter { display: grid; place-items: center; font-size: var(--t-s); font-weight: 700; }
 
-/* Hinweise unter der Kontenliste */
-.accounts-note {
-  margin-top: 16px;
-  max-width: 70ch;
-}
+  .row.accounts-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) calc(100px * var(--tz)) calc(96px * var(--tz)); min-height: 64px; }
+  .accounts-row .flag { padding-left: 14px; }
+  .accounts-row > .btn { justify-self: start; }
+  .accounts-row > .btn:last-child { justify-self: end; margin-right: -14px; }
+  .accounts-after, .accounts-first { display: flex; flex-wrap: wrap; gap: 8px; }
+  .accounts-after { padding-top: 20px; }
+  /* Im leeren Zustand rückt die Reihe ab, nicht jeder Knopf für sich (auch umbrochen 8 px Abstand). */
+  .accounts-first { margin-top: 18px; }
+  .empty .accounts-first .btn { margin-top: 0; }
 
-/* ---------- Microsoft-Anmeldung ---------- */
-.ms-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 100%;
-}
-
-.ms-info {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: auto;
-}
-
-.ms-info-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.ms-starting {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding-top: 4px;
-}
-
-.ms-waiting {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.ms-address {
-  font-family: var(--f-mono);
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-
-.ms-done {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 8px;
-}
-
-.ms-offline {
-  margin-top: 12px;
-}
-
-/* ---------- Spielername hinzufügen ---------- */
-.add-offline-note {
-  margin-top: 4px;
-}
-
-.add-offline-hint {
-  margin-top: 8px;
+  .accounts-dialog .body p { max-width: 60ch; }
+  .accounts-dialog .body p b { font-weight: 700; }
+  .accounts-dialog .body p + p { margin-top: 8px; }
+  .accounts-then { margin-bottom: 12px; }
+  .accounts-address { overflow-wrap: break-word; -webkit-user-select: all; user-select: all; }
+  .accounts-code { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin: 12px 0 20px; }
+  .accounts-code output { font-size: 54px; font-weight: 800; font-stretch: 112%; letter-spacing: .02em; line-height: 1; font-variant-numeric: tabular-nums; -webkit-user-select: all; user-select: all; }
+  .accounts-wait { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-weight: 600; }
+  p + .accounts-wait { margin-top: 20px; }
+  .accounts-wait time { font-weight: 500; color: var(--quiet); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .accounts-dialog .body .progress { margin-bottom: 20px; }
 }

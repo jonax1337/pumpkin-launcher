@@ -17,12 +17,23 @@ const ENV_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const RESERVED_PREFIX = "PUMPKIN_";
 
 /** Was an einem Namen nicht stimmt; ein leerer Name meldet nichts, solange man noch tippt. */
-export type EnvNameProblem = "invalid" | "reserved";
+type EnvNameProblem = "invalid" | "reserved";
 
 export function envNameProblem(name: string): EnvNameProblem | null {
   if (name === "") return null;
   if (!ENV_NAME.test(name) || name.length > MAX_ENV_NAME_LENGTH) return "invalid";
   return name.toUpperCase().startsWith(RESERVED_PREFIX) ? "reserved" : null;
+}
+
+/** Was an einer Zeile der Variablen nicht stimmt: ein Wert ohne Namen geht verloren, ein doppelter Name scheitert beim Speichern. */
+export type EnvRowProblem = EnvNameProblem | "unnamed" | "duplicate";
+
+export function envRowProblem(env: EnvVar[], index: number, os: Os): EnvRowProblem | null {
+  const name = env[index].name.trim();
+  if (name === "") return env[index].value === "" ? null : "unnamed";
+  // Unter Windows unterscheiden Umgebungsvariablen nicht nach Groß- und Kleinschreibung (wie das Backend).
+  const key = (text: string) => (os === "windows" ? text.trim().toUpperCase() : text.trim());
+  return envNameProblem(name) ?? (env.slice(0, index).some((row) => key(row.name) === key(name)) ? "duplicate" : null);
 }
 
 /** Was gespeichert wird: Namen und Befehle ohne Randleerraum, Zeilen ohne Namen (noch nicht fertig) bleiben draußen. */
@@ -44,7 +55,7 @@ export const sameLaunch = (a: LaunchSettings, b: LaunchSettings) =>
 
 export type LaunchPresetId = "gamemode" | "mangohud" | "nvidia" | "amd";
 
-export type Os = "windows" | "macos" | "linux";
+type Os = "windows" | "macos" | "linux";
 
 /** Eine Vorgabe setzt ein Wrapper-Programm oder Umgebungsvariablen (oder beides) und gilt nur auf bestimmten Systemen. */
 interface LaunchPreset {

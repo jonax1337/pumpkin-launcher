@@ -1,24 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-room="village">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#070a11" />
+  <meta name="theme-color" content="#B9DDF0" />
   <meta name="description" content="Privacy at Pumpkin Launcher: no trackers, no telemetry, and which hosts the launcher contacts and why." />
   <title>Privacy Policy · Pumpkin Launcher</title>
   <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg" />
   <link rel="stylesheet" href="../style.css" />
-  <script type="module" src="../legal.js"></script>
 </head>
-<body>
-  <span class="top-marker" aria-hidden="true"></span>
+<body class="legal-page">
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header" id="top" tabindex="-1">
-    <a class="brand" href="../" aria-label="Pumpkin Launcher, home"><img src="../assets/brand/mark.svg" width="38" height="38" alt="" /><img class="brand-wordmark" src="../assets/brand/wordmark.svg" width="192" height="48" alt="Pumpkin Launcher" /></a>
+  <header class="site-header">
+    <a class="brand" href="../" aria-label="Pumpkin, home"><img src="../assets/brand/mark.svg" width="36" height="36" alt="" />Pumpkin</a>
     <nav aria-label="Main navigation"><a href="../">Back to home</a></nav>
   </header>
-  <main id="main" class="legal wrap">
-    <h1>PRIVACY POLICY</h1>
+  <main id="main" class="legal" tabindex="-1">
+    <h1>Privacy policy</h1>
+    <div class="legal-text">
     <h2>1. Data controller</h2>
     <p>Jonas Laux<br />Potsdamer Chaussee 30<br />14129 Berlin<br />Email: <a href="mailto:jonas@laux.digital">jonas@laux.digital</a></p>
 
@@ -26,6 +25,7 @@
     <p>This website is static and served through GitHub Pages. It does not set cookies, use analytics or advertising services, or load fonts, scripts or images from third-party servers; everything comes from the same address.</p>
     <p>When you visit the website, the hosting provider, GitHub, Inc., processes technically necessary connection data (IP address, time, requested file and browser). We have no control over this. The legal basis is Article 6(1)(f) GDPR (secure and stable operation of the website). Further details are provided in GitHub's privacy statement.</p>
     <p>When you visit the website, your browser does not send requests to GitHub or other third parties, only to the server delivering the page. In the “Download” section, the installers are simple links to github.com. Only when you click a link does your browser open GitHub, which then processes connection data (such as your IP address) as described in GitHub's privacy statement. Detection of your operating system to highlight the appropriate download takes place only locally in your browser; nothing is transmitted or stored.</p>
+    <p>If you choose a landscape in the “Library” section, your browser saves its name in its local storage, so the page keeps that color on your next visit. It stays on your device and is not transmitted. You can remove it by clearing the site data in your browser.</p>
 
     <h2>3. The launcher</h2>
     <p>Pumpkin Launcher sends no telemetry and has no trackers. You do not have an account with us. Instances, settings and accounts are stored only on your computer; your Microsoft account's authentication token is stored in your operating system's credential store (Windows Credential Manager, macOS Keychain or a Secret Service such as GNOME Keyring or KWallet).</p>
@@ -47,9 +47,13 @@
     <h2>4. Your rights</h2>
     <p>You have the right of access, rectification, erasure, restriction of processing, data portability and objection. You may also lodge a complaint with a data protection supervisory authority. Please send requests to the email address above.</p>
 
-    <p class="legal-date">Last updated: November 2026</p>
+    <p class="legal-date">Last updated: December 2026</p>
+    </div>
   </main>
-  <footer class="site-footer wrap"><div class="footer-bottom"><span>© 2026 Pumpkin Launcher</span><nav class="footer-legal" aria-label="Legal"><a href="../privacy/">Privacy Policy</a><a href="../legal-notice/">Legal Notice</a></nav></div></footer>
-  <a class="button button-small back-to-top" href="#top" aria-label="Back to top" title="Back to top" hidden><span data-icon="arrow-up" aria-hidden="true"></span></a>
+  <footer class="site-footer">
+    <p>© 2026 Pumpkin Launcher</p>
+    <p>Not an official Minecraft product. Not affiliated with Mojang or Microsoft.</p>
+    <nav aria-label="Legal"><a href="https://github.com/jonax1337/pumpkin-launcher" rel="noopener">GitHub</a><a href="../privacy/">Privacy policy</a><a href="../legal-notice/">Legal notice</a></nav>
+  </footer>
 </body>
 </html>

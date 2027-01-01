@@ -158,7 +158,7 @@ fn packs_in(world: &Path) -> AppResult<Vec<Datapack>> {
 
 /// Listen aus `level.dat`; ist sie unlesbar, gilt jedes Paket als noch nicht geladen.
 fn pack_lists(world: &Path) -> PackLists {
-    worlds::read_level(&world.join("level.dat")).map(|level: LevelPacks| level.data.data_packs).unwrap_or_else(|err| {
+    worlds::read_nbt(&world.join("level.dat")).map(|level: LevelPacks| level.data.data_packs).unwrap_or_else(|err| {
         tracing::warn!(world = %world.display(), %err, "level.dat nicht lesbar");
         PackLists::default()
     })

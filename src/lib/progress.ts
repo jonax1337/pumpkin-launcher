@@ -10,24 +10,21 @@ export interface ContentProgress { operationId: string; phase: ContentPhase; don
 interface PhaseInfo {
   /** Fortschritt in Alltagssprache statt „resolve: 0 / 1“. */
   label: (done: number, total: number) => string;
-  /** Ein Wort für schmale Fortschrittsanzeigen in einer Zeile. */
-  short: () => string;
   /** Hat eine bekannte Menge (Downloads, kopierte, erkannte und gesicherte Dateien): ein Balken zeigt den Anteil. */
   hasShare: boolean;
 }
 
 /** Phase mit festem Text, ohne Menge. */
-const plain = (key: TKey, shortKey: TKey): PhaseInfo => ({ label: () => t(key), short: () => t(shortKey), hasShare: false });
+const plain = (key: TKey): PhaseInfo => ({ label: () => t(key), hasShare: false });
 
 /** Phase mit „n von m“, solange die Menge bekannt ist. */
-const counted = (key: TKey, indeterminateKey: TKey, shortKey: TKey): PhaseInfo => ({
+const counted = (key: TKey, indeterminateKey: TKey): PhaseInfo => ({
   label: (done, total) => (total ? t(key, { done, total }) : t(indeterminateKey)),
-  short: () => t(shortKey),
   hasShare: true,
 });
 
-const checking = plain("components.job.checking", "components.common.checking");
-const complete = plain("common.done", "common.done");
+const checking = plain("components.job.checking");
+const complete = plain("common.done");
 
 const PHASES: Record<ContentPhase, PhaseInfo> = {
   resolve: checking,
@@ -35,15 +32,13 @@ const PHASES: Record<ContentPhase, PhaseInfo> = {
   download: {
     label: (done, total) =>
       total ? t("components.job.downloading", { done: Math.min(done + 1, total), total }) : t("components.job.downloadingIndeterminate"),
-    short: () => t("components.job.downloadingShort"),
     hasShare: true,
   },
-  extract: plain("components.job.extracting", "components.job.extractingShort"),
-  copy: counted("components.job.copying", "components.job.copyingIndeterminate", "components.job.copyingShort"),
-  // Das Packen hat kein eigenes Kurzwort: schmale Anzeigen zeigen wie beim Abschluss „Fertig“.
-  pack: plain("components.job.packing", "common.done"),
-  hash: counted("components.job.detecting", "components.job.detectingIndeterminate", "components.job.detectingShort"),
-  backup: counted("components.job.backingUp", "components.job.backingUpIndeterminate", "components.job.backingUpShort"),
+  extract: plain("components.job.extracting"),
+  copy: counted("components.job.copying", "components.job.copyingIndeterminate"),
+  pack: plain("components.job.packing"),
+  hash: counted("components.job.detecting", "components.job.detectingIndeterminate"),
+  backup: counted("components.job.backingUp", "components.job.backingUpIndeterminate"),
   complete,
 };
 
@@ -51,9 +46,6 @@ const PHASES: Record<ContentPhase, PhaseInfo> = {
 const phaseInfo = (p: ContentProgress | null): PhaseInfo => PHASES[p?.phase ?? "resolve"];
 
 export const progressLabel = (p: ContentProgress | null): string => phaseInfo(p).label(p?.done ?? 0, p?.total ?? 0);
-
-/** Ein Wort für schmale Fortschrittsanzeigen in einer Zeile (statt `progressLabel`). */
-export const progressShortLabel = (p: ContentProgress | null): string => phaseInfo(p).short();
 
 /** Anteil für Fortschrittsbalken; nur Phasen mit bekannter Menge (Downloads, kopierte, erkannte und gesicherte Dateien). */
 export const progressShare = (p: ContentProgress | null): number | null =>

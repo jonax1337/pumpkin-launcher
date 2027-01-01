@@ -2,7 +2,9 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
+import { landscapeFor } from "@/store/look";
 import { t } from "@/i18n";
+import { holdProject, runQueued, usePackNames } from "@/components/catalog/addContent";
 import { catalogApi } from "@/lib/catalogApi";
 import type { ProjectRef, Source } from "@/lib/content-types";
 import { errorMessage } from "@/lib/errors";
@@ -12,8 +14,9 @@ import { instanceUrl } from "@/lib/routes";
 import type { Instance } from "@/lib/types";
 import { useContentQueue } from "@/store/contentQueue";
 import { useContentState } from "@/store/contentState";
-import { enqueueContent, mustWait } from "./contentQueue";
-import { cancelContent, startContentInstall, withTarget } from "./useContent";
+import { mustWait } from "./contentQueue";
+import { giveLandscape } from "./giveLandscape";
+import { cancelContent, withTarget } from "./useContent";
 
 interface PackInstallOptions {
   /** Das Modpack; `null`, solange noch keines gewählt ist (dann tut `run` nichts). */
@@ -54,8 +57,10 @@ export function useInstallPack({ pack, source, onDone }: PackInstallOptions) {
     }
   }
 
-  function reportReady(instance: Instance) {
-    toast.success(t("components.pack.readyToast", { name: instance.name }), {
+  function reportReady(project: ProjectRef, instance: Instance) {
+    // Die Landschaft, in der man es auf der Bühne entstehen sah (pages/Discover.tsx); ein Pack mit eigener behält sie.
+    void giveLandscape(qc, instance, landscapeFor({ id: project.id, scene: null }));
+    toast.success(t("discover.packReady", { name: instance.name }), {
       action: { label: t("common.open"), onClick: () => navigate(instanceUrl(instance.id)) },
     });
     onDone?.(instance);
@@ -68,15 +73,21 @@ export function useInstallPack({ pack, source, onDone }: PackInstallOptions) {
       doneLabel: t("components.pack.installTaskDone", { name }),
     });
     if (mustWait()) toast(t("components.pack.queuedToast", { name }));
-    enqueueContent({ target: project.id, label, start: () => startContentInstall(run, reportReady) });
+    usePackNames.setState({ [project.id]: name });
+    void runQueued(project.id, label, run).then((instance) => instance && reportReady(project, instance));
   }
 
   /** Legt den Auftrag an (Version wählen, vormerken oder starten); `false`, wenn es nichts anzulegen gab oder keine Version passt. */
   async function run({ versionId, name }: PackRun = {}) {
     if (!pack) return false;
-    const id = versionId ?? (await chooseVersion(pack));
-    if (id) enqueue(pack, id, name ?? pack.title);
-    return !!id;
+    const release = holdProject(pack.id);
+    try {
+      const id = versionId ?? (await chooseVersion(pack));
+      if (id) enqueue(pack, id, name ?? pack.title);
+      return !!id;
+    } finally {
+      release();
+    }
   }
 
   const running = !!pack && !!active && target === pack.id;

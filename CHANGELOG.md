@@ -1,8 +1,54 @@
 # Changelog
 
-Last updated: 2026-11-12.
+Last updated: 2027-01-01.
 
 For installation and a first game, start with the [launcher guide](README.md#download-and-install).
+
+## 0.8.0 — 2027-01-01
+
+### A new interface
+
+- Every instance is now a small block model standing in a room of its own color. **Home** shows it in full with **Play** below; opening the instance takes the model apart into looks, mods, loader and Minecraft, and each layer opens its part of the setup.
+- Twelve landscapes to choose from: village, factory, islands, jungle, canyon, snow, coast, nether, end, cave, desert and mushroom. Each is a place of its own with patterned blocks, small details and lights that come on in the evening. Existing instances keep the matching landscape.
+- Day and night: the interface follows the system or stays light or dark, under **Settings → Appearance**.
+- Home, Library, Discover and Skins sit in the title bar, with announcements, search, settings and the account on the right.
+- Instances from a modpack show the pack's picture on Home, in lists, in search and beside their name in the library. Instances brought over from another launcher keep the picture they had there.
+- **New instance** is a page of its own: build one layer by layer, take a modpack, open a pack file, start from a template or bring setups over from another launcher.
+- **Discover** can search for one instance: it then shows only what fits and adds it with one click.
+- Deleting content and screenshots can be undone; `Ctrl+Z` does the same as **Undo**.
+- Text size in three steps under **Settings → Appearance**, or with `Ctrl+Plus`, `Ctrl+Minus` and `Ctrl+0`.
+- The world list shows each world's time of day (Minecraft up to 26.x).
+
+### Removed
+
+- Own pictures and pixel icons for instances. An instance is recognized by its landscape or the picture of its modpack; desktop shortcuts show the landscape.
+- The pixel size setting.
+
+### Branding
+
+- New mark: a pumpkin block with carved ribs and a bent stem, with redrawn small sizes for the taskbar, and a new wordmark. App, window, installer, sign-in page and website use them.
+
+### Changed
+
+- The smallest window size is 980 × 620.
+- An installation or update started while another one runs waits for its turn. The instance shows its progress above its name, with **Cancel** beside it.
+- Canceling while an own setup is being built takes the unfinished instance away again and keeps your choices.
+- A failed installation or start is shown on the instance itself, with the reason and **Try again**.
+- A crash appears together with its cause and the button that fixes it.
+
+### Fixed
+
+- Mods that need MixinExtras are no longer reported as missing it on Fabric; the loader brings it along.
+- A page that fails to load shows what went wrong and a retry button; the title bar keeps working.
+- Losing the internet connection while the launcher is open no longer holds up playing, renaming or deleting instances until it returns.
+- With the keyboard, focus stays where you are when a button starts working or an entry disappears.
+- Mods of a new instance show up in its list one by one while they download.
+- Without an internet connection, **Play** says when an instance still has to be downloaded.
+
+### Security
+
+- Update `cookie`, `serde_json`, `url` and `trash` to address RUSTSEC-2026-0543, -0592, -0594, -0649, -0650 and -0659.
+- Update `zbus` and `zvariant`, which the launcher uses on Linux, to address RUSTSEC-2026-0724, -0740, -0741 and -0752.
 
 ## 0.7.0 — 2026-11-12
 

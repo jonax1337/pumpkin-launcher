@@ -1,89 +1,70 @@
 import { useI18n } from "@/i18n";
-import { Button, Chip, Hint, Icon, IconButton, List, ListRow, RowTitle, Skel } from "@/ui";
-import { EmptyState } from "@/components/EmptyState";
+import { Button, Empty, Flag, Row, RowText, Skel } from "@/ui";
 import { ErrorBox } from "@/components/ErrorBox";
 import { openAddOffline, startMsLogin } from "@/store/accountUi";
 import { useOfflineAllowed, useUsableAccount } from "@/store/offline";
 import { accountName, useSettings, type ActiveAccount } from "@/store/settings";
 import { AccountAvatar } from "./AccountAvatar";
-import { isActiveAccount, keyOf, kindLabel, useAllAccounts, useRemoveAccount } from "./useAccounts";
+import { microsoftAddKey } from "./accountModel";
+import { askSignOut } from "./SignOutDialog";
+import { isActiveAccount, keyOf, kindLabel, useAllAccounts } from "./useAccounts";
+import "./accounts.css";
 
-/** „Microsoft-Konto hinzufügen“ und (wo erlaubt) „Spielername hinzufügen“; stehen im Kopf der Einstellungen › Konten. */
-export function AccountAddButtons() {
-  const { t } = useI18n();
-  const offlineAllowed = useOfflineAllowed((s) => s.allowed);
-  return (
-    <>
-      <Button variant="primary" size="s" icon="microsoft" onClick={() => void startMsLogin()}>{t("components.account.msLogin")}</Button>
-      {offlineAllowed && <Button size="s" icon="user" onClick={openAddOffline}>{t("components.account.addPlayerName")}</Button>}
-    </>
-  );
-}
-
-/** Konten verwalten (Einstellungen). */
+/** Abschnitt „Konten“ der Einstellungen: die Konten als Zeilen, darunter (oder im leeren Zustand) die Wege zu einem weiteren. */
 export function AccountsSection() {
   const { t } = useI18n();
   const active = useUsableAccount();
-  const offlineAllowed = useOfflineAllowed((s) => s.allowed);
   const { accounts, query } = useAllAccounts();
-  const { remove, pending } = useRemoveAccount();
 
+  if (query.isPending && !accounts.length) return <Skel className="h-16" />;
+  const empty = !accounts.length && !query.error;
+  const microsoft = t(microsoftAddKey(accounts));
   return (
     <>
-      {query.isPending && accounts.length === 0 ? (
-        <Skel className="h-[60px]" />
-      ) : accounts.length ? (
-        <List spaced aria-label={t("components.account.accounts")}>
-          {accounts.map((account) => (
-            <AccountRow key={keyOf(account)} account={account} active={active} onRemove={remove} removing={pending} />
-          ))}
-        </List>
+      {accounts.map((account) => (
+        <AccountRow key={keyOf(account)} account={account} isActive={isActiveAccount(active, account)} />
+      ))}
+      {query.error && <ErrorBox title={t("components.account.msLoadFailed")} error={query.error} onRetry={() => void query.refetch()} />}
+      {empty ? (
+        <Empty title={t("components.account.noneYet")} action={<AddButtons first microsoft={microsoft} />}>
+          {t("accounts.noneText")}
+        </Empty>
       ) : (
-        <EmptyState
-          size="pane"
-          title={t("components.account.noneYet")}
-        >
-          {offlineAllowed ? t("components.account.noneOfflineAllowed") : t("components.account.msLoginPrompt")}
-        </EmptyState>
+        <AddButtons microsoft={microsoft} />
       )}
-      {query.error && (
-        <ErrorBox className="accounts-note" title={t("components.account.msLoadFailed")} error={query.error} onRetry={() => void query.refetch()} />
-      )}
-      <Hint className="accounts-note">
-        {offlineAllowed ? t("components.account.offlineHint") : t("components.onboarding.msHintRequired")}
-      </Hint>
     </>
   );
 }
 
-/** Ein Konto mit „Wechseln“ (sofern nicht aktiv) und Entfernen bzw. Abmelden; `removing`: eine Abmeldung läuft schon. */
-function AccountRow({ account, active, onRemove, removing }: {
-  account: ActiveAccount; active: ActiveAccount | null; onRemove: (account: ActiveAccount) => void; removing: boolean;
-}) {
+/** `first`: Noch gibt es kein Konto, dann ist die Anmeldung die Hauptaktion. */
+function AddButtons({ first = false, microsoft }: { first?: boolean; microsoft: string }) {
+  const { t } = useI18n();
+  const offlineAllowed = useOfflineAllowed((s) => s.allowed);
+  return (
+    <div className={first ? "accounts-first" : "accounts-after"}>
+      <Button look={first ? "strong" : "plain"} icon="microsoft" onClick={() => void startMsLogin()}>
+        {microsoft}
+      </Button>
+      {offlineAllowed && <Button icon="user" onClick={openAddOffline}>{t("accounts.addName")}</Button>}
+    </div>
+  );
+}
+
+function AccountRow({ account, isActive }: { account: ActiveAccount; isActive: boolean }) {
   const { t } = useI18n();
   const select = useSettings((s) => s.selectAccount);
-  const name = accountName(account);
-  const isActive = isActiveAccount(active, account);
-  const microsoft = account.kind === "microsoft";
   return (
-    <ListRow plate="row" selected={isActive}>
-      <AccountAvatar account={account} box={48} />
-      <RowTitle
-        title={name}
-        sub={
-          <span className="inline-flex items-center gap-1.5">
-            <Icon name={microsoft ? "microsoft" : "user"} size="s" />
-            {kindLabel(account)}
-          </span>
-        }
-      />
-      {isActive && <Chip tone="acc" size="s" icon="check">{t("components.account.active")}</Chip>}
-      {!isActive && <Button size="s" onClick={() => select(account)}>{t("components.account.switch")}</Button>}
-      {microsoft ? (
-        <Button variant="ghost" size="s" icon="logout" disabled={removing} onClick={() => onRemove(account)}>{t("components.account.signOutPlain")}</Button>
+    <Row className="accounts-row">
+      <AccountAvatar account={account} size={36} />
+      <RowText title={accountName(account)} sub={kindLabel(account)} />
+      {isActive ? (
+        <Flag icon="check">{t("components.account.active")}</Flag>
       ) : (
-        <IconButton icon="trash" size="s" label={t("common.remove")} onClick={() => onRemove(account)} />
+        <Button onClick={() => select(account)}>{t("components.account.switch")}</Button>
       )}
-    </ListRow>
+      <Button look="bare" onClick={() => askSignOut(account)}>
+        {account.kind === "microsoft" ? t("components.account.signOutPlain") : t("common.remove")}
+      </Button>
+    </Row>
   );
 }

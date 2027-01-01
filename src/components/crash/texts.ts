@@ -1,7 +1,6 @@
 import type { TKey } from "@/i18n";
 import type { CrashDiagnosis, CrashDiagnosisId, CrashSeverity } from "@/lib/crash-types";
 import { formatMemory } from "@/lib/format";
-import type { Tone } from "@/ui";
 
 interface DiagnosisText {
   title: TKey;
@@ -23,10 +22,11 @@ export const DIAGNOSIS_TEXTS: Record<CrashDiagnosisId, DiagnosisText> = {
   suspectMods: { title: "crashAssistant.suspectMods.title", body: "crashAssistant.suspectMods.body" },
 };
 
-export const SEVERITY_TONE: Record<CrashSeverity, Extract<Tone, "bad" | "warn" | "neutral">> = {
+/** Ton der Hinweiszeile; ein bloßer Hinweis bleibt neutral. */
+export const SEVERITY_TONE: Record<CrashSeverity, "bad" | "warn" | undefined> = {
   error: "bad",
   warning: "warn",
-  info: "neutral",
+  info: undefined,
 };
 
 /** Die Schwere in Worten, für Vorleser (das Symbol allein sagt sie nicht). */

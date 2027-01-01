@@ -28,7 +28,7 @@ const startsCrowded = () => location.search.includes("mock=viele");
 const createDb = (): MockDb => ({
   instances: startsEmpty() ? [] : [...initialInstances(), ...(startsCrowded() ? [crowdedInstance()] : [])],
   templates: [],
-  installed: new Set(),
+  installed: new Set(["inst-survival", "inst-quilt", "inst-neo", "inst-pvp"]),
   running: new Map(),
   cancelled: new Set(),
   accounts: [],

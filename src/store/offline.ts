@@ -20,7 +20,7 @@ export function refreshOfflineAllowed() {
 }
 
 /** Aktives Konto, sofern es der Launcher gerade starten darf (ein Spielername nur, wenn Offline erlaubt ist). */
-export function usableAccount(active: ActiveAccount | null, offlineAllowed: boolean): ActiveAccount | null {
+function usableAccount(active: ActiveAccount | null, offlineAllowed: boolean): ActiveAccount | null {
   return active && (active.kind === "microsoft" || offlineAllowed) ? active : null;
 }
 

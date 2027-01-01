@@ -1,14 +1,15 @@
 import { useCallback } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast, type ExternalToast } from "sonner";
+import { toast } from "sonner";
 import { create } from "zustand";
 import { t } from "@/i18n";
+import { toastUndo } from "@/ui";
 import { api } from "@/lib/api";
 import { toastError } from "@/lib/toast";
 import type { Screenshot } from "@/lib/types";
 import { screenshotKeys } from "./queryKeys";
 
-/** So lange (ms) bleibt „Rückgängig“ möglich, bevor die Screenshots in den Papierkorb wandern. */
+/** So lange (ms) bleibt „Rückgängig“ möglich, bevor die Screenshots in den Papierkorb wandern; so lange steht auch die Meldung. */
 const UNDO_MS = 6500;
 
 interface TrashingState {
@@ -33,21 +34,22 @@ export function useScreenshots(instanceId: string) {
 }
 
 const trashedText = (shots: Screenshot[]) =>
-  shots.length === 1 ? t("hooks.screenshot.trashed.one") : t("hooks.screenshot.trashed.other", { count: shots.length });
+  shots.length === 1 ? t("shots.deleted.one") : t("shots.deleted.other", { count: shots.length });
 
 /**
  * Legt Screenshots in den Papierkorb, aber erst nach einer Frist: sofort verschwinden sie aus der Liste, ein Toast bietet
  * „Rückgängig“. Die Liste lädt auch nach einem Fehler neu (Datei z. B. schon im Dateimanager gelöscht).
- * `toastOptions` stellt den Toast um, z. B. weg von der Stelle, die die große Ansicht verdeckt.
  */
 export function useTrashScreenshots(instanceId: string) {
   const qc = useQueryClient();
   return useCallback(
-    (shots: Screenshot[], toastOptions?: ExternalToast) => {
+    (shots: Screenshot[]) => {
       const names = shots.map((s) => s.fileName);
       const { hide, show } = useTrashing.getState();
       hide(instanceId, names);
       const trash = async () => {
+        // Unter dem Zeiger bliebe die Meldung stehen, obwohl die Frist um ist.
+        toast.dismiss(message);
         const results = await Promise.allSettled(names.map((name) => api.screenshotDelete(instanceId, name)));
         results.forEach((result) => result.status === "rejected" && toastError(result.reason));
         await qc.invalidateQueries({ queryKey: screenshotKeys.list(instanceId) });
@@ -58,19 +60,19 @@ export function useTrashScreenshots(instanceId: string) {
         clearTimeout(timer);
         show(instanceId, names);
       };
-      toast(trashedText(shots), { duration: UNDO_MS, action: { label: t("ui.list.undo"), onClick: undo }, ...toastOptions });
+      const message = toastUndo(trashedText(shots), undo);
     },
     [instanceId, qc],
   );
 }
 
 /** Kopiert den Screenshot als Bild in die Zwischenablage; ein Toast meldet das Ergebnis. */
-export async function copyScreenshot(instanceId: string, shot: Screenshot, toastOptions?: ExternalToast) {
+export async function copyScreenshot(instanceId: string, shot: Screenshot) {
   try {
     const png = new Blob([await api.screenshotRead(instanceId, shot.fileName)], { type: "image/png" });
     await navigator.clipboard.write([new ClipboardItem({ [png.type]: png })]);
-    toast.success(t("hooks.screenshot.copied"), toastOptions);
+    toast.success(t("shots.copied"));
   } catch {
-    toast.error(t("hooks.screenshot.copyFailed"), toastOptions);
+    toast.error(t("shots.copyFailed"));
   }
 }

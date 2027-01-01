@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import type { Instance } from "@/lib/types";
-import { useLookStore } from "@/store/look";
+import { landscapeOf } from "@/stage/landscapes";
+import { sceneOf, useLookStore } from "@/store/look";
 import { instanceKeys } from "./queryKeys";
 import { useInstances } from "./useInstances";
 
@@ -14,7 +15,8 @@ async function migrate(instance: Instance) {
   const { looks, icons, forgetLegacy } = useLookStore.getState();
   const look = looks[instance.id];
   const icon = icons[instance.id];
-  if (look && !instance.scene) await api.setInstanceScene(instance.id, { biome: look.bio, seed: look.seed });
+  const landscape = landscapeOf(look?.bio);
+  if (landscape && !instance.scene) await api.setInstanceScene(instance.id, sceneOf(landscape));
   if (icon && !instance.icon) await api.setInstanceIcon(instance.id, icon);
   forgetLegacy(instance.id);
 }

@@ -116,13 +116,10 @@ fn form_decode(s: &str) -> String {
     percent_encoding::percent_decode_str(&s.replace('+', " ")).decode_utf8_lossy().into_owned()
 }
 
-// Seite im Browser nach der Anmeldung: Vorlage und Schriften liegen in `assets/login/`; Tokens (base.css, ui/tokens.css), Pumpkin Block, Wortzeichen
-// und Favicon sind die Dateien der App selbst (`src/`, `branding/`). Alles wird eingebunden, die Seite lädt nichts nach.
+// Seite im Browser nach der Anmeldung: Die Vorlage liegt in `assets/login/`; Schrift, Kürbis und Favicon sind die Dateien
+// aus `branding/`. Alles wird eingebunden, die Seite lädt nichts nach.
 const PAGE: &str = include_str!("../../../assets/login/page.html");
-const APP_CSS: &str = concat!(include_str!("../../../../src/styles/base.css"), "\n", include_str!("../../../../src/ui/tokens.css"));
-const FONT_BIG: &[u8] = include_bytes!("../../../assets/login/big-shoulders-800.woff2");
-const FONT_HANKEN: &[u8] = include_bytes!("../../../assets/login/hanken-grotesk.woff2");
-const WORDMARK: &[u8] = include_bytes!("../../../../branding/pumpkin-launcher/wordmark/light.svg");
+const FONT: &[u8] = include_bytes!("../../../../branding/pumpkin-launcher/source/fonts/pumpkin-sans.woff2");
 const FAVICON: &[u8] = include_bytes!("../../../../branding/pumpkin-launcher/web/favicon.svg");
 
 /// Die Seite, die der Browser nach dem Rücksprung zeigt (nur feste Texte, nichts aus der Anfrage).
@@ -134,14 +131,14 @@ struct ResultPage {
 }
 
 const SIGNED_IN: ResultPage = ResultPage {
-    mark: include_bytes!("../../../../branding/pumpkin-launcher/assets/mark.svg"),
+    mark: include_bytes!("../../../../branding/pumpkin-launcher/illustration/pumpkin.svg"),
     class: "",
     title: "Angemeldet",
     text: "Du kannst dieses Fenster schließen und zu Pumpkin Launcher zurückkehren.",
 };
 
 const FAILED: ResultPage = ResultPage {
-    mark: include_bytes!("../../../../branding/pumpkin-launcher/assets/mark.svg"),
+    mark: include_bytes!("../../../../branding/pumpkin-launcher/illustration/pumpkin-open.svg"),
     class: "bad",
     title: "Das hat nicht geklappt",
     text: "Schließe dieses Fenster und versuch die Anmeldung in Pumpkin Launcher noch einmal.",
@@ -149,16 +146,12 @@ const FAILED: ResultPage = ResultPage {
 
 impl ResultPage {
     fn render(&self) -> String {
-        // Das Stylesheet zuletzt einsetzen: seine Zeichen sollen nicht von den übrigen Platzhaltern erfasst werden.
         PAGE.replace("@FAVICON@", &data_url("image/svg+xml", FAVICON))
-            .replace("@F_BIG@", &data_url("font/woff2", FONT_BIG))
-            .replace("@F_HANKEN@", &data_url("font/woff2", FONT_HANKEN))
+            .replace("@F_SANS@", &data_url("font/woff2", FONT))
             .replace("@MARK@", &data_url("image/svg+xml", self.mark))
-            .replace("@WORDMARK@", &data_url("image/svg+xml", WORDMARK))
             .replace("@CLASS@", self.class)
             .replace("@TITLE@", self.title)
             .replace("@TEXT@", self.text)
-            .replace("@CSS_APP@", APP_CSS)
     }
 }
 
@@ -176,11 +169,11 @@ mod tests {
         let ok = SIGNED_IN.render();
         assert!(ok.contains("<h1>Angemeldet</h1>") && ok.contains("Pumpkin Launcher") && ok.contains("data:image/svg+xml;base64,"));
         let bad = FAILED.render();
-        assert!(bad.contains("Das hat nicht geklappt") && bad.contains("login-card bad"));
-        assert!(ok.contains(".login-card") && ok.contains("--panel-2:"), "Karte und Tokens der App sind eingebunden");
-        assert!(ok.contains("font-family:\"Big Shoulders Display\"") && !ok.contains("url(http"), "Schriften eingebettet, keine externen Adressen");
+        assert!(bad.contains("Das hat nicht geklappt") && bad.contains("result bad"));
+        assert!(ok.contains("url(data:font/woff2;base64,") && !ok.contains("url(http"), "Schrift eingebettet, keine externen Adressen");
+        assert!(ok.contains("prefers-color-scheme:dark"), "Tag- und Nachtfarben");
         for page in [&ok, &bad] {
-            for placeholder in ["@FAVICON@", "@F_BIG@", "@F_HANKEN@", "@MARK@", "@WORDMARK@", "@CLASS@", "@TITLE@", "@TEXT@", "@CSS_APP@"] {
+            for placeholder in ["@FAVICON@", "@F_SANS@", "@MARK@", "@CLASS@", "@TITLE@", "@TEXT@"] {
                 assert!(!page.contains(placeholder), "offener Platzhalter {placeholder}");
             }
         }

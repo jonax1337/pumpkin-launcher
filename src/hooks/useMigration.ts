@@ -2,11 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useI18n } from "@/i18n";
-import { t as translate } from "@/i18n/core";
 import { api } from "@/lib/api";
+import { countsLine } from "@/lib/format";
 import { instanceUrl } from "@/lib/routes";
 import type { Instance, MigrationOutcome, MigrationTarget, ModChange } from "@/lib/types";
-import { useBackgroundTask } from "./useBackgroundTask";
+import { startBackgroundTask } from "./startBackgroundTask";
+import { useContentPending } from "./useContent";
+import { worldsKey } from "./usePackUpdate";
 import { lifecycleKeys } from "./queryKeys";
 
 /** Vorschau eines Wechsels: was mit jedem Inhalt passiert und ob er nur als Kopie geht; ohne Ziel keine Abfrage. */
@@ -20,15 +22,15 @@ export function useMigrationCheck(instanceId: string, target: MigrationTarget | 
   });
 }
 
-/** „Mitgenommen: 3 · Ausgeschaltet: 1 · Welten gesichert: 2“; leere Posten fallen weg. */
+/** „3 mitgenommen, 1 ausgeschaltet, 2 Welten gesichert“ */
 function outcomeLine({ changes, worldBackups }: MigrationOutcome) {
   const count = (...outcomes: ModChange["outcome"][]) => changes.filter((c) => outcomes.includes(c.outcome)).length;
-  const counts = [
-    ["detail.migrate.summary.carried", count("update", "add")],
-    ["detail.migrate.summary.disabled", count("disable")],
-    ["detail.pack.summary.worlds", worldBackups],
-  ] as const;
-  return counts.filter(([, n]) => n > 0).map(([key, n]) => translate(key, { n })).join(" · ") || undefined;
+  const line = countsLine([
+    [count("update", "add"), "detail.migrate.summary.carried"],
+    [count("disable"), "detail.migrate.summary.disabled"],
+    [worldBackups, worldsKey(worldBackups)],
+  ]);
+  return line || undefined;
 }
 
 /**
@@ -37,13 +39,14 @@ function outcomeLine({ changes, worldBackups }: MigrationOutcome) {
  */
 export function useMigration(instance: Instance) {
   const { t } = useI18n();
-  const { run, isPending } = useBackgroundTask();
+  const key = `migrate:${instance.id}`;
+  const isPending = useContentPending(key);
   const navigate = useNavigate();
   const label = (target: MigrationTarget) => ({ name: instance.name, version: target.minecraftVersion });
 
   const inPlace = (target: MigrationTarget) =>
-    run({
-      key: `migrate:${instance.id}`,
+    startBackgroundTask({
+      key,
       instanceId: instance.id,
       label: t("detail.migrate.task", label(target)),
       doneLabel: t("detail.migrate.taskDone", label(target)),
@@ -56,8 +59,8 @@ export function useMigration(instance: Instance) {
     });
 
   const asCopy = (target: MigrationTarget) =>
-    run({
-      key: `migrate:${instance.id}`,
+    startBackgroundTask({
+      key,
       instanceId: instance.id,
       label: t("detail.migrate.copyTask", label(target)),
       doneLabel: t("detail.migrate.copyTaskDone", label(target)),

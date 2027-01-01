@@ -1,45 +1,44 @@
-"""Generate committed private installer TTFs from the locked Fontsource packages.
+"""Cut the installer's static TTFs from the variable Pumpkin Sans in source/fonts.
 
 Run: python branding/pumpkin-launcher/installer/build-fonts.py
-Generator only: pip install fonttools brotli. Ordinary builds use committed TTFs.
-Latin subsets cover the installer's English and German strings. Both upstream
-licenses are SIL OFL 1.1 without a declared Reserved Font Name. Fonts are rescaled to
-1000 units per em because GDI DrawText (Uniscribe) rejects Big Shoulders at 2000 and
-falls back to Arial.
+Generator only; ordinary builds use the committed TTFs.
 """
 
 from pathlib import Path
 import shutil
 
 from fontTools.ttLib import TTFont
-from fontTools.ttLib.scaleUpem import scale_upem
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parents[3]
+SOURCE = Path(__file__).resolve().parents[1] / 'source/fonts'
 DESTINATION = ROOT / 'src-tauri/installer/theme/fonts'
-PACKAGES = ROOT / 'node_modules'
+# File, GDI family, bold flag, cut. GDI only knows regular and bold, so the heading is a family of its own.
+HEADING = 'Pumpkin Sans Display'
+CUTS = (
+    ('PumpkinSans-Regular.ttf', 'Pumpkin Sans', False, {'wght': 450, 'wdth': 100}),
+    ('PumpkinSans-Bold.ttf', 'Pumpkin Sans', True, {'wght': 700, 'wdth': 100}),
+    ('PumpkinSansDisplay-Bold.ttf', HEADING, True, {'wght': 800, 'wdth': 112}),
+)
 
 
-def convert(package: str, source: str, filename: str, family: str, weight: int) -> None:
-    with TTFont(PACKAGES / package / 'files' / source, recalcTimestamp=False) as font:
-        if 'fvar' in font:
-            instantiateVariableFont(font, {'wght': weight}, inplace=True)
+def cut(filename: str, family: str, bold: bool, location: dict[str, int]) -> None:
+    with TTFont(SOURCE / 'pumpkin-sans.woff2', recalcTimestamp=False) as font:
+        instantiateVariableFont(font, location, inplace=True)
         font.flavor = None
-        if font['head'].unitsPerEm != 1000:
-            scale_upem(font, 1000)
-        # GDI line height comes from the win metrics; Big Shoulders' are ~40% taller than hhea and clip fixed-height labels.
-        font['OS/2'].usWinAscent = font['hhea'].ascent
-        font['OS/2'].usWinDescent = -font['hhea'].descent
-        font['OS/2'].usWeightClass = weight
-        bold = weight >= 700
+        # GDI adds artificial weight when the font does not carry the requested one.
+        font['OS/2'].usWeightClass = 700 if bold else 400
         font['OS/2'].fsSelection = (font['OS/2'].fsSelection & ~(1 << 5 | 1 << 6)) | (1 << (5 if bold else 6))
         font['head'].macStyle = (font['head'].macStyle & ~1) | int(bold)
+        if family == HEADING:
+            # GDI line height comes from the win metrics; the page title sits in a low fixed-height label.
+            font['OS/2'].usWinAscent, font['OS/2'].usWinDescent = 930, 200
         style = 'Bold' if bold else 'Regular'
-        names = {1: family, 2: style, 3: f'{family}-{style}-PumpkinInstaller',
-                 4: f'{family} {style}', 6: f'{family.replace(" ", "")}-{style}',
-                 16: family, 17: style}
+        copyright_notice = font['name'].getDebugName(0)
+        font['name'].names = []
+        names = {0: copyright_notice, 1: family, 2: style, 3: f'{family}-{style}-PumpkinInstaller',
+                 4: f'{family} {style}', 6: f'{family.replace(" ", "")}-{style}'}
         for name_id, value in names.items():
-            font['name'].removeNames(nameID=name_id)
             font['name'].setName(value, name_id, 3, 1, 0x409)
         font.save(DESTINATION / filename, reorderTables=True)
         print(f'Generated {filename}: {family} {style}')
@@ -47,15 +46,9 @@ def convert(package: str, source: str, filename: str, family: str, weight: int) 
 
 def build() -> None:
     DESTINATION.mkdir(parents=True, exist_ok=True)
-    hanken = '@fontsource-variable/hanken-grotesk'
-    heading = '@fontsource/big-shoulders-display'
-    for weight, style in ((400, 'Regular'), (700, 'Bold')):
-        convert(hanken, 'hanken-grotesk-latin-wght-normal.woff2',
-                f'HankenGrotesk-{style}.ttf', 'Hanken Grotesk', weight)
-    convert(heading, 'big-shoulders-display-latin-700-normal.woff',
-            'BigShouldersDisplay-Bold.ttf', 'Big Shoulders Display', 700)
-    for package, name in ((hanken, 'HankenGrotesk'), (heading, 'BigShouldersDisplay')):
-        shutil.copyfile(PACKAGES / package / 'LICENSE', DESTINATION / f'{name}-OFL.txt')
+    for definition in CUTS:
+        cut(*definition)
+    shutil.copyfile(SOURCE / 'MonaSans-OFL.txt', DESTINATION / 'MonaSans-OFL.txt')
 
 
 if __name__ == '__main__':

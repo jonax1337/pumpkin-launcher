@@ -2,7 +2,7 @@ import type { t as translate } from "@/i18n";
 import { platform } from "@/lib/platform";
 
 /** Befehlstaste in der Schreibweise von `aria-keyshortcuts`: Cmd unter macOS, sonst Strg. */
-const MOD = platform === "macos" ? "Meta" : "Control";
+export const MOD = platform === "macos" ? "Meta" : "Control";
 
 /** Kürzel mit Befehlstaste, z. B. `withMod("N")` → "Control+N". */
 export const withMod = (key: string) => `${MOD}+${key}`;

@@ -1,7 +1,9 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { currentLanguage, t } from "@/i18n/core";
 import { api } from "@/lib/api";
-import type { IconChoice, Instance, InstanceScene, ModLoader, NewInstance, Sharing } from "@/lib/types";
+import type { Instance, InstanceScene, ModLoader, NewInstance, Sharing } from "@/lib/types";
+import type { Landscape } from "@/stage/landscapes";
+import { giveLandscape } from "./giveLandscape";
 import { CATALOG_STALE_MS } from "./staleTimes";
 import { appKeys, instanceKeys, isServerListKey } from "./queryKeys";
 
@@ -22,27 +24,25 @@ export function useGroups() {
   return useQuery({ ...instanceListQuery, select: groupsOf }).data ?? [];
 }
 
-/** Gewählte Szene der Instanz (null = aus der ID abgeleitet); aus der Instanzliste, die ohnehin geladen ist. */
-export function useInstanceScene(id: string | undefined) {
-  return useQuery({ ...instanceListQuery, select: (list) => list.find((i) => i.id === id)?.scene ?? null }).data;
-}
-
+/** Bis die Instanz geladen ist, gilt ihr Stand aus der Liste: so verschwinden Name und Spielen beim Öffnen nicht. */
 export function useInstance(id: string | undefined) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: instanceKeys.detail(id ?? ""),
     queryFn: () => api.getInstance(id!),
     enabled: !!id,
+    placeholderData: () => qc.getQueryData<Instance[]>(instanceKeys.all)?.find((instance) => instance.id === id),
   });
 }
 
 export function useCreateInstance() {
   const qc = useQueryClient();
   return useMutation({
-    // RAM und Icon sind nicht Teil von `NewInstance` und werden direkt danach gesetzt.
-    mutationFn: async ({ memoryMb, icon, ...input }: NewInstance & { memoryMb: number | null; icon?: IconChoice | null }) => {
-      let instance = await api.createInstance(input);
-      if (memoryMb != null) instance = await api.updateInstance({ ...instance, memoryMb });
-      return icon ? api.setInstanceIcon(instance.id, icon) : instance;
+    // RAM und Landschaft sind nicht Teil von `NewInstance` und werden direkt danach gesetzt, noch bevor die Liste die Instanz zeigt:
+    // Sonst stünde sie dort einen Moment lang mit der Landschaft aus ihrer ID.
+    mutationFn: async ({ memoryMb, landscape, ...input }: NewInstance & { memoryMb: number | null; landscape: Landscape }) => {
+      const instance = await api.createInstance(input);
+      return giveLandscape(qc, memoryMb == null ? instance : await api.updateInstance({ ...instance, memoryMb }), landscape);
     },
     // Auch nach einem Teilfehler: die Instanz gibt es dann schon.
     onSettled: () => qc.invalidateQueries({ queryKey: instanceKeys.all }),
@@ -81,15 +81,6 @@ export function useSetSharing(instanceId: string) {
       void qc.invalidateQueries({ predicate: ({ queryKey }) => isServerListKey(queryKey) });
       return instanceSaved(qc, instance);
     },
-  });
-}
-
-/** Eigenes Icon einer Instanz setzen (null = automatisch); das Backend ändert nur dieses Feld. */
-export function useSetIcon(instanceId: string) {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (icon: IconChoice | null) => api.setInstanceIcon(instanceId, icon),
-    onSuccess: (instance) => instanceSaved(qc, instance),
   });
 }
 

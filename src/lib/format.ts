@@ -1,6 +1,6 @@
 // Sprache kommt aus dem i18n-Modul; Intl-Formatierer und Wörter wie „Heute“ hängen an sie.
 // Import mit Endung: Dieses Modul lädt auch das plain-node-Prüf-Skript (kein Bundler, der Auflösung macht).
-import { currentLanguage, t } from "../i18n/core.ts";
+import { currentLanguage, t, type TKey } from "../i18n/core.ts";
 import type { Language } from "../i18n/types.ts";
 import { DAY, HOUR, MINUTE } from "./time.ts";
 
@@ -11,6 +11,13 @@ export const MB_PER_GB = 1024;
 /** Letzter Teil eines Windows- oder Unix-Pfads. */
 export const fileName = (path: string) => path.split(/[\\/]/).pop()!;
 
+/** Ab Laufwerk oder führendem „/“ gehören Leerzeichen zum Ordnernamen („Max Mustermann“), außer hinter einer Dateiendung: Dort geht der Satz weiter. */
+const ABSOLUTE_PATH = /(?<!\w)(?:[a-z]:|(?<![^\s„“"'(]))[\\/](?:(?![^\\/]*\.[a-z]\w{1,4}\s)[^\\/:„“"'<>|]*[^\\/:„“"'<>|\s]([\\/])){2,}(?=[^\s\\/])/gi;
+const LONG_PATH = /(?:[^\s\\/„“"'(]*([\\/])){3,}(?=[^\s\\/])/g;
+/** Kürzt lange Pfade in einer Meldung auf ihren letzten Teil, damit der Grund dahinter noch Platz hat: „…/brigadier-1.3.10.jar (HTTP 404)“. */
+export const shortPaths = (message: string) => message.replace(ABSOLUTE_PATH, "…$1").replace(LONG_PATH, "…$1");
+
+const TIME_OPTIONS: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "numeric" };
 /** Kurzes Datum für knappe Plätze (Kartenunterzeilen): Jahr nur, wenn es nicht das laufende ist. */
 const DAY_MONTH_OPTIONS: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short" };
@@ -18,7 +25,7 @@ const DAY_MONTH_OPTIONS: Intl.DateTimeFormatOptions = { day: "2-digit", month: "
 /** Intl-Formatierer sind teuer und hängen an der Sprache: je Sprache einmal bauen und behalten. */
 const cache = new Map<Language, {
   date: Intl.DateTimeFormat; dayMonth: Intl.DateTimeFormat; dateTime: Intl.DateTimeFormat;
-  relative: Intl.RelativeTimeFormat; relativeShort: Intl.RelativeTimeFormat;
+  time: Intl.DateTimeFormat; relative: Intl.RelativeTimeFormat; relativeShort: Intl.RelativeTimeFormat;
 }>();
 
 function formatters() {
@@ -28,7 +35,8 @@ function formatters() {
     f = {
       date: new Intl.DateTimeFormat(lang, DATE_OPTIONS),
       dayMonth: new Intl.DateTimeFormat(lang, DAY_MONTH_OPTIONS),
-      dateTime: new Intl.DateTimeFormat(lang, { ...DATE_OPTIONS, hour: "2-digit", minute: "2-digit" }),
+      dateTime: new Intl.DateTimeFormat(lang, { ...DATE_OPTIONS, ...TIME_OPTIONS }),
+      time: new Intl.DateTimeFormat(lang, TIME_OPTIONS),
       relative: new Intl.RelativeTimeFormat(lang, { numeric: "auto" }),
       relativeShort: new Intl.RelativeTimeFormat(lang, { numeric: "auto", style: "short" }),
     };
@@ -37,11 +45,12 @@ function formatters() {
   return f;
 }
 
-/** „vor 2 Stunden“ bzw. ab 30 Tagen das Datum; `compact` kürzt beides („vor 2 Std.“, „09. Sept.“) für knappe Plätze. */
+/** „gerade eben“ unter einer Minute, „vor 2 Stunden“, ab 30 Tagen das Datum; `compact` kürzt beides („vor 2 Std.“, „09. Sept.“) für knappe Plätze. */
 export function relativeTime(ms: number | null, compact = false): string {
   if (ms == null) return t("format.neverPlayed");
   const diff = ms - Date.now();
   const abs = Math.abs(diff);
+  if (abs < MINUTE) return t("format.justNow");
   const f = formatters();
   const relative = compact ? f.relativeShort : f.relative;
   if (abs < HOUR) return relative.format(Math.round(diff / MINUTE), "minute");
@@ -57,6 +66,11 @@ export function formatDate(ms: number): string {
 /** Datum mit Uhrzeit, z. B. für mehrere Sicherungen am selben Tag. */
 export function formatDateTime(ms: number): string {
   return formatters().dateTime.format(ms);
+}
+
+/** Uhrzeit eines Zeitpunkts (`ms` seit 1970), z. B. „09:05“; eine Dauer schreibt `formatClock`. */
+export function formatTime(ms: number): string {
+  return formatters().time.format(ms);
 }
 
 /** Beginn des (lokalen) Kalendertags, in dem `ms` liegt. */
@@ -103,8 +117,11 @@ export const formatCount = (n: number) => {
 /** Downloadzahl kompakt („1,2 Mio.“). */
 export const formatDownloads = (n: number) => new Intl.NumberFormat(currentLanguage(), { notation: "compact" }).format(n);
 
-/** „Update“ bzw. „Updates“ neben einer Anzahl. */
-export const updatesLabel = (n: number) => t(n === 1 ? "common.update" : "common.updates");
+/** Anzahl der Updates: „1 Update“, „3 Updates“. */
+export const updatesLabel = (n: number) => t(n === 1 ? "common.updates.one" : "common.updates.other", { n });
+
+/** Was sich geändert hat, als kurze Aufzählung: „1 neu, 6 aktualisiert“; leere Posten fallen weg. */
+export const countsLine = (counts: [count: number, key: TKey][]) => counts.filter(([n]) => n > 0).map(([n, key]) => t(key, { n })).join(", ");
 
 export function formatMemory(mb: number | null): string {
   if (mb == null) return t("format.memoryDefault");

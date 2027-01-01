@@ -5,10 +5,13 @@ import { useI18n } from "@/i18n";
 import { t as translate } from "@/i18n/core";
 import { api } from "@/lib/api";
 import { catalogApi } from "@/lib/catalogApi";
+import { countsLine } from "@/lib/format";
+import { packProject } from "@/lib/packImage";
+import { queryClient } from "@/lib/queryClient";
 import type { ContentVersion, Source } from "@/lib/content-types";
 import type { Instance, ModpackOrigin, PackTarget, PackUpdateOutcome } from "@/lib/types";
-import { useBackgroundTask } from "./useBackgroundTask";
-import { packProject } from "./usePackIconUrl";
+import { startBackgroundTask } from "./startBackgroundTask";
+import { useContentPending } from "./useContent";
 import { lifecycleKeys } from "./queryKeys";
 import { CATALOG_STALE_MS } from "./staleTimes";
 
@@ -65,6 +68,15 @@ export function usePackStatus(instance: Instance): PackStatus | null {
   };
 }
 
+/** Fragt schon ab, was `usePackStatus` braucht. */
+export function prefetchPackStatus(instance: Instance) {
+  const pack = packProject(instance.modpack);
+  if (!pack) return;
+  const catalog = catalogApi(pack.source);
+  void queryClient.prefetchQuery(catalog.projectQuery(pack.projectId));
+  void queryClient.prefetchQuery(catalog.versionsQuery(pack.projectId));
+}
+
 /** Änderungsprotokoll einer Pack-Version; null, wo die Quelle keins führt. */
 export function usePackChangelog(instanceId: string, versionId: string | null) {
   return useQuery({
@@ -79,26 +91,31 @@ export function usePackChangelog(instanceId: string, versionId: string | null) {
 /** Ergebnis des letzten Pack-Updates je Instanz, solange die App läuft (für die Zusammenfassung in den Einstellungen). */
 export const usePackReports = create<Record<string, PackUpdateOutcome>>(() => ({}));
 
-/** „Neu: 2 · Aktualisiert: 40 · …“; leere Posten fallen weg. */
-export function changesLine({ changes, worldBackups }: PackUpdateOutcome): string {
-  const counts = [
-    ["added", changes.added.length],
-    ["updated", changes.updated.length],
-    ["removed", changes.removed.length],
-    ["kept", changes.kept.length],
-    ["worlds", worldBackups],
-  ] as const;
-  const parts = counts.filter(([, n]) => n > 0).map(([key, n]) => translate(`detail.pack.summary.${key}`, { n }));
-  return parts.join(" · ") || translate("detail.pack.summary.nothing");
+/** Was ein Pack-Update geändert hat: „2 neu, 40 aktualisiert, 3 Welten gesichert“. */
+export function changesLine({ changes: { added, updated, removed, kept }, worldBackups }: PackUpdateOutcome): string {
+  const line = countsLine([
+    [added.length, "detail.pack.summary.added"],
+    [updated.length, "detail.pack.summary.updated"],
+    [removed.length, "detail.pack.summary.removed"],
+    [kept.length, kept.length === 1 ? "detail.pack.summary.kept.one" : "detail.pack.summary.kept.other"],
+    [worldBackups, worldsKey(worldBackups)],
+  ]);
+  return line || translate("detail.pack.summary.nothing");
 }
+
+export const worldsKey = (n: number) => (n === 1 ? "detail.pack.summary.worlds.one" : "detail.pack.summary.worlds.other");
+
+/** Ziel eines Pack-Updates im Content-Zustand. */
+export const packUpdateKey = (instanceId: string) => `pack:${instanceId}`;
 
 /** Pack-Update im Hintergrund: Fortschritt und „Abbrechen“ im Aufgaben-Menü, danach die Zusammenfassung als Toast. */
 export function usePackUpdate(instance: Instance) {
   const { t } = useI18n();
-  const { run, isPending } = useBackgroundTask();
+  const key = packUpdateKey(instance.id);
+  const isPending = useContentPending(key);
   const start = (target: PackTarget) =>
-    run({
-      key: `pack:${instance.id}`,
+    startBackgroundTask({
+      key,
       instanceId: instance.id,
       label: t("detail.pack.updateTask", { name: instance.name }),
       doneLabel: t("detail.pack.updateTaskDone", { name: instance.name }),

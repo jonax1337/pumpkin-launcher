@@ -47,8 +47,8 @@ function neighbour(from: HTMLElement, items: HTMLElement[], direction: Direction
 type Options = {
   /** CSS-Selektor der Elemente (Karte, Zeile) innerhalb des Containers. */
   item: string;
-  /** CSS-Selektor des Elements, das im Element den Fokus der Pfeiltasten trägt (Trefferfläche); Standard `.hit`. */
-  primary?: string;
+  /** CSS-Selektor des Elements, das im Element den Fokus der Pfeiltasten trägt (Trefferfläche). */
+  primary: string;
 };
 
 /**
@@ -57,12 +57,10 @@ type Options = {
  * und letzten Element. Das Element mit dem Fokus (zunächst das erste) behält alle seine Bedienelemente in der Tab-Reihenfolge;
  * die Bedienelemente der übrigen Elemente sind nur noch per Pfeiltaste erreichbar (tabindex -1).
  *
- * Verwendung: `const roving = useRovingItems<HTMLDivElement>({ item: "[data-kit-item=card]" })`, dann `<div {...roving}>` um das Raster
- * bzw. die Liste. Die Kit-Bausteine kennzeichnen sich dafür selbst: `data-kit-item="row"` (ListRow), `"card"` (SceneCard, ThumbCard),
- * `"pick"` (PickCard); eigene Selektoren auf `lk-*`-Klassen gibt es nicht. Keine Änderung an den Elementen selbst nötig; Pfeiltasten
- * in Feldern und Menüs bleiben unberührt, weil nur die Taste auf dem Element `primary` zählt.
+ * Das Ergebnis gehört an den Container: `<div {...roving}>`. Pfeiltasten in Feldern und Menüs bleiben unberührt, weil nur die Taste
+ * auf dem Element `primary` zählt.
  */
-export function useRovingItems<E extends HTMLElement>({ item, primary = ".hit" }: Options) {
+export function useRovingItems<E extends HTMLElement>({ item, primary }: Options) {
   const ref = useRef<E>(null);
   const active = useRef<HTMLElement | null>(null);
 

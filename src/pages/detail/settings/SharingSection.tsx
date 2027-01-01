@@ -1,41 +1,35 @@
-import { FormRow, FormSection, Switch } from "@/ui";
 import { useSetSharing } from "@/hooks/useInstances";
 import { useI18n } from "@/i18n";
-import { toastError } from "@/lib/toast";
+import { Option, Part, Switch, Tip } from "@/ui";
 import type { Instance, Sharing } from "@/lib/types";
 
-/** Serverliste und Spieloptionen mit den anderen teilenden Instanzen gemeinsam haben; jeder Schalter speichert sofort. */
+/** Serverliste und Spieloptionen mit den anderen teilenden Instanzen gemeinsam haben. */
 export function SharingSection({ instance, locked }: { instance: Instance; locked: boolean }) {
   const { t } = useI18n();
   const setSharing = useSetSharing(instance.id);
-  const disabled = locked || setSharing.isPending;
-  const stateText: [string, string] = [t("detail.settings.sharingOn"), t("detail.settings.sharingOff")];
-  const change = (part: keyof Sharing) => (on: boolean) =>
-    setSharing.mutate({ ...instance.sharing, [part]: on }, { onError: toastError });
+  const row = (part: keyof Sharing, label: string, detail: string, hint?: string) => (
+    <Option label={label} hint={hint}>
+      {/* Was beim Einschalten passiert, steht im Tooltip und wird vorgelesen. */}
+      <Tip label={detail} describe>
+        <Switch
+          label={label}
+          checked={instance.sharing[part]}
+          disabled={locked || setSharing.isPending}
+          onChange={(on) => setSharing.mutate({ ...instance.sharing, [part]: on })}
+        />
+      </Tip>
+    </Option>
+  );
   return (
-    <FormSection plate title={t("detail.settings.sharingTitle")}>
-      <FormRow label={t("detail.settings.shareServersLabel")} hint={t("detail.settings.shareServersHint")}>
-        <Switch
-          label={t("detail.settings.shareServersLabel")}
-          checked={instance.sharing.servers}
-          disabled={disabled}
-          stateText={stateText}
-          onChange={change("servers")}
-        />
-      </FormRow>
-      <FormRow
-        label={t("detail.settings.shareOptionsLabel")}
-        hint={t("detail.settings.shareOptionsHint")}
-        aside={t("detail.settings.shareOptionsAside")}
-      >
-        <Switch
-          label={t("detail.settings.shareOptionsLabel")}
-          checked={instance.sharing.options}
-          disabled={disabled}
-          stateText={stateText}
-          onChange={change("options")}
-        />
-      </FormRow>
-    </FormSection>
+    <>
+      <Part title={t("detail.settings.sharingTitle")} />
+      {row("servers", t("detail.settings.shareServersLabel"), t("detail.settings.shareServersHint"))}
+      {row(
+        "options",
+        t("detail.settings.shareOptionsLabel"),
+        `${t("detail.settings.shareOptionsHint")} ${t("detail.settings.shareOptionsAside")}`,
+        t("instanceSettings.sharing.packsStay"),
+      )}
+    </>
   );
 }

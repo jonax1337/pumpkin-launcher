@@ -4,6 +4,7 @@ import { format as deFormat } from "../de/format.ts";
 export const format: typeof deFormat = {
   "format.today": "Today",
   "format.yesterday": "Yesterday",
+  "format.justNow": "just now",
   "format.neverPlayed": "Never played",
   "format.underAMinute": "under 1 min",
   "format.minutes": "{n} min",

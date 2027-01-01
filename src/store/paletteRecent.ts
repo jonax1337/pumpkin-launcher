@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 /** So viele zuletzt ausgeführte Befehle zeigt die Palette bei leerem Suchfeld. */
-export const RECENT_LIMIT = 5;
+const RECENT_LIMIT = 5;
 
 interface PaletteRecentState {
   /** Ausgeführte Befehle der Befehlspalette, neueste zuerst. */

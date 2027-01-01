@@ -2,6 +2,7 @@ import { useIsFetching, useMutation, useQuery, useQueryClient } from "@tanstack/
 import { toast } from "sonner";
 import { t } from "@/i18n";
 import { api } from "@/lib/api";
+import { queryClient } from "@/lib/queryClient";
 import { fileName } from "@/lib/format";
 import { revealLocalPath } from "@/lib/links";
 import { instanceUrl } from "@/lib/routes";
@@ -16,11 +17,12 @@ export function useWorlds(instanceId: string) {
   return useQuery(worldsQuery(instanceId));
 }
 
+export const backupsQuery = (instanceId: string) => ({ queryKey: worldKeys.backups(instanceId), queryFn: () => api.worldBackups(instanceId) });
+
 /** Sicherungen der Welt `world` (Ordnername) oder, mit null, aller Welten der Instanz. */
 export function useWorldBackups(instanceId: string, world: string | null) {
   return useQuery({
-    queryKey: worldKeys.backups(instanceId),
-    queryFn: () => api.worldBackups(instanceId),
+    ...backupsQuery(instanceId),
     select: (list) => (world == null ? list : list.filter((b) => b.world === world)),
   });
 }
@@ -29,13 +31,22 @@ export function useDatapacks(instanceId: string, worldId: string) {
   return useQuery({ queryKey: worldKeys.datapacks(instanceId, worldId), queryFn: () => api.datapackList(instanceId, worldId) });
 }
 
+const serversQuery = (instanceId: string) => ({ queryKey: worldKeys.servers(instanceId), queryFn: () => api.serverList(instanceId) });
+
 export function useServers(instanceId: string) {
-  return useQuery({ queryKey: worldKeys.servers(instanceId), queryFn: () => api.serverList(instanceId) });
+  return useQuery(serversQuery(instanceId));
+}
+
+/** Liest Welten und Server schon, wenn jemand auf ihren Reiter zeigt: Beim Klick steht er dann gleich fertig da. */
+export function prefetchWorlds(instanceId: string) {
+  void queryClient.prefetchQuery(worldsQuery(instanceId));
+  void queryClient.prefetchQuery(serversQuery(instanceId));
 }
 
 /** Status eines Servers der Liste; jedes Öffnen der Liste fragt neu an, ein Fehler heißt „nicht erreichbar“. */
 export function useServerStatus(instanceId: string, address: string) {
   return useQuery({
+    // Ohne Netz scheitert der Ping und sagt das; ein Server im eigenen Netz antwortet trotzdem.
     queryKey: serverStatusKeys.one(instanceId, address),
     queryFn: () => api.serverPing(instanceId, address),
     staleTime: 0,

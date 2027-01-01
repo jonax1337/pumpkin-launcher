@@ -257,9 +257,13 @@ pub struct LaunchOptions {
 }
 
 /// Namen, die das Frontend zeichnen kann; sie müssen mit ihm übereinstimmen, sonst stürzt die Ansicht ab bzw. ein gültiges
-/// Icon wird verworfen. Biome: Schlüssel von `BIOMES` in `src/pixel/sceneConfig.ts`; Glyphen und Paletten: Schlüssel von
-/// `GLYPHS` und `GLYPH_PALETTES` in `src/pixel/icons.tsx`.
-const BIOMES: [&str; 7] = ["forest", "nether", "end", "snow", "cave", "sea", "plains"];
+/// Icon wird verworfen. Biome: die Landschaften aus `src/stage/landscapes.ts`, dazu die alten Namen `plains`, `forest`
+/// und `sea`, die die Oberfläche selbst auf `village`, `jungle` und `coast` übersetzt. Glyphen und Paletten zeichnet die Oberfläche
+/// nicht mehr; ihre Namen bleiben gültig, damit Icons aus früheren Versionen lesbar sind.
+const BIOMES: [&str; 15] = [
+    "forest", "nether", "end", "snow", "cave", "sea", "plains", "village", "factory", "islands", "jungle", "canyon",
+    "coast", "desert", "mushroom",
+];
 const GLYPHS: [&str; 19] = [
     "cube", "spool", "gear", "eye", "list", "apple", "picture", "bubble", "mountain", "sun", "rocket", "ball", "star",
     "chest", "compass", "bolt", "leaf", "brush", "hammer",
@@ -582,7 +586,11 @@ mod tests {
             assert!(image(bad).validated().is_err(), "{bad}");
         }
         assert!(image(&format!("data:image/png;base64,{}", "A".repeat(ICON_DATA_URL_LIMIT))).validated().is_err());
-        assert!(InstanceScene { biome: "forest".into(), seed: 7 }.validated().is_ok());
+        let old = ["forest", "nether", "end", "snow", "cave", "sea", "plains"];
+        let new = ["village", "factory", "islands", "jungle", "canyon", "coast", "desert", "mushroom"];
+        for biome in old.into_iter().chain(new) {
+            assert!(InstanceScene { biome: biome.into(), seed: 7 }.validated().is_ok(), "{biome}");
+        }
         assert!(InstanceScene { biome: "für est".into(), seed: 7 }.validated().is_err());
         assert!(InstanceScene { biome: "xyz".into(), seed: 7 }.validated().is_err());
     }

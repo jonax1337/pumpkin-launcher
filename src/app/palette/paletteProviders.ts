@@ -1,237 +1,152 @@
 import { loaderLine } from "@/components/common";
 import type { Phase } from "@/components/play/phase";
 import { t, type TKey } from "@/i18n";
-import { api } from "@/lib/api";
-import { discoverUrl, newInstanceUrl } from "@/lib/routes";
-import { toastError } from "@/lib/toast";
-import { quickPlayTarget, type Instance, type QuickPlay } from "@/lib/types";
-import { SECTIONS, settingsSectionUrl } from "@/pages/settings/sections";
-import { TEXT_SIZE_KEYS } from "@/pages/settings/AppearanceTab";
-import { useSettings, type TextSize } from "@/store/settings";
+import { settingsUrl, type InstanceTab } from "@/lib/routes";
+import type { Instance, QuickPlay, Server, World } from "@/lib/types";
+import { SECTIONS } from "@/pages/settings/areas";
+import { SETTINGS } from "@/pages/settings/entries";
 import { TABS } from "../mainTabs";
-import { SHORTCUT } from "../shortcuts";
 import type { PaletteItem } from "./paletteModel";
 
-/** Suchbegriffe eines Befehls: die Wörter des Eintrags `palette.kw.*`. */
+/** Suchbegriffe: die Wörter eines Eintrags `palette.kw.*`. */
 const words = (key: TKey) => t(key).split(/\s+/);
 
 type Go = (to: string) => void;
 
-// ---------- Instanzen ----------
+// ---------- Instanzen, Welten, Server ----------
 
 export interface InstanceActions {
   phaseOf: (instanceId: string) => Phase;
-  open: (instance: Instance) => void;
+  /** Warum die Instanz gerade nicht starten kann, wenn ein anderer Vorgang an ihr arbeitet. */
+  blockerOf: (instanceId: string) => string | null;
+  open: (instance: Instance, tab?: InstanceTab) => void;
   /** Dieselbe Funktion wie der Spielen-Knopf (`usePlay`); mit `quickPlay` direkt in Welt oder Server. */
   play: (instance: Instance, quickPlay: QuickPlay | null) => void;
   /** Beenden mit Rückfrage (`askStop`). */
   stop: (instance: Instance) => void;
 }
 
-/** Phasen, in denen der Spielen-Knopf nicht klickbar ist; der Grund steht dann statt der Untertitelzeile. */
+/** Phasen, in denen nicht gestartet werden kann; der Grund steht dann in der zweiten Zeile. „Lädt“ gehört nicht dazu: `usePlay` wartet den Status ab. */
 const PLAY_BLOCKED_BY: Partial<Record<Phase, TKey>> = {
-  loading: "ui.dialog.pending",
   preparing: "components.game.installing",
   starting: "components.game.starting",
 };
 
-function playItem(instance: Instance, disabledReason: string | undefined, actions: InstanceActions): PaletteItem {
+function blockReason(instance: Instance, actions: InstanceActions): string | null {
+  const phase = actions.phaseOf(instance.id);
+  const key = PLAY_BLOCKED_BY[phase];
+  if (key) return t(key);
+  // Ein laufendes Spiel lässt sich immer beenden.
+  return phase === "running" ? null : actions.blockerOf(instance.id);
+}
+
+export function instanceItem(instance: Instance, actions: InstanceActions): PaletteItem {
+  const phase = actions.phaseOf(instance.id);
+  const running = phase === "running";
+  const blockedBy = blockReason(instance, actions);
+  const start = running
+    ? { verb: t("palette.verb.stop"), run: () => actions.stop(instance) }
+    : { verb: t("common.play"), run: () => actions.play(instance, null) };
   return {
     id: `play:${instance.id}`,
     group: "instances",
-    title: t("palette.play", { name: instance.name }),
-    subtitle: loaderLine(instance),
-    icon: "play",
-    keywords: words("palette.kw.play"),
-    disabledReason,
-    run: () => actions.play(instance, null),
+    name: instance.name,
+    detail: blockedBy ?? loaderLine(instance),
+    keywords: [instance.group ?? "", ...words(running ? "palette.kw.stop" : "palette.kw.play")],
+    art: { instance },
+    played: !!instance.lastPlayedAt,
+    first: blockedBy ? undefined : start,
+    second: { verb: t("home.manage"), run: () => actions.open(instance) },
   };
 }
 
-function playLastItem(instance: Instance, lastPlay: QuickPlay, disabledReason: string | undefined, actions: InstanceActions): PaletteItem {
+/** Warum gerade nicht in eine Welt oder auf einen Server gestartet werden kann; dort hilft auch Beenden nicht. */
+function targetBlocked(instance: Instance, actions: InstanceActions) {
+  return actions.phaseOf(instance.id) === "running" ? t("components.game.running") : blockReason(instance, actions);
+}
+
+/** Zweite Zeile eines Servers, bei Bedarf mit der Instanz dahinter. */
+export const serverLine = (status: string, place: string | undefined) => (place ? t("palette.serverIn", { status, name: place }) : status);
+
+/** Das zuletzt gespielte Ziel findet man auch über „weiterspielen“. */
+function resumeWords(instance: Instance, target: QuickPlay) {
+  const last = instance.lastQuickPlay;
+  const isLast =
+    last?.type === "world" ? target.type === "world" && target.id === last.id : target.type === "server" && target.address === last?.address;
+  return isLast ? words("palette.kw.resume") : [];
+}
+
+/** `startsIntoWorlds`: false, wenn die Minecraft-Version nicht direkt in eine Welt starten kann. */
+export function worldItem(instance: Instance, world: World, startsIntoWorlds: boolean, actions: InstanceActions): PaletteItem {
+  const target: QuickPlay = { type: "world", id: world.id };
+  const blocked =
+    targetBlocked(instance, actions) ??
+    (startsIntoWorlds ? undefined : t("detail.worlds.quickPlayUnsupported", { version: instance.minecraftVersion }));
   return {
-    id: `playLast:${instance.id}`,
-    group: "instances",
-    title: t("palette.playLast", { name: instance.name, target: quickPlayTarget(lastPlay) }),
-    subtitle: loaderLine(instance),
-    icon: "play",
-    keywords: [...words("palette.kw.play"), ...words("palette.kw.resume")],
-    disabledReason,
-    run: () => actions.play(instance, lastPlay),
+    id: `world:${instance.id}:${world.id}`,
+    group: "worlds",
+    name: world.name,
+    detail: blocked ?? t("palette.worldIn", { name: instance.name }),
+    keywords: [world.id, instance.name, ...resumeWords(instance, target)],
+    art: { instance },
+    first: blocked ? undefined : { verb: t("common.play"), run: () => actions.play(instance, target) },
+    second: { verb: t("palette.verb.showWorlds"), run: () => actions.open(instance, "worlds") },
   };
 }
 
-function stopItem(instance: Instance, actions: InstanceActions): PaletteItem {
+/** `shared`: Mehrere Instanzen haben diese Adresse; dann nennt die zweite Zeile die Instanz. */
+export function serverItem(instance: Instance, server: Server, shared: boolean, actions: InstanceActions): PaletteItem {
+  const target: QuickPlay = { type: "server", address: server.address };
+  const blocked = targetBlocked(instance, actions);
+  const place = shared ? instance.name : undefined;
   return {
-    id: `stop:${instance.id}`,
-    group: "instances",
-    title: t("palette.stop", { name: instance.name }),
-    subtitle: t("components.game.running"),
-    icon: "stop",
-    keywords: words("palette.kw.stop"),
-    run: () => actions.stop(instance),
+    id: `server:${instance.id}:${server.address}`,
+    group: "worlds",
+    name: server.name,
+    detail: blocked ?? serverLine(server.address, place),
+    keywords: [server.address, instance.name, ...resumeWords(instance, target)],
+    art: { icon: "server" },
+    server: blocked ? undefined : { instanceId: instance.id, address: server.address, place },
+    first: blocked ? undefined : { verb: t("palette.verb.join"), run: () => actions.play(instance, target) },
+    second: { verb: t("palette.verb.showServers"), run: () => actions.open(instance, "worlds") },
   };
 }
 
-function openItem(instance: Instance, actions: InstanceActions): PaletteItem {
-  return {
-    id: `open:${instance.id}`,
-    group: "instances",
-    title: t("palette.open", { name: instance.name }),
-    subtitle: loaderLine(instance),
-    icon: "library",
-    keywords: words("palette.kw.open"),
-    run: () => actions.open(instance),
-  };
-}
+// ---------- Bereiche und Einstellungen ----------
 
-/** Spielen (und Weiterspielen), solange nichts läuft; läuft das Spiel, an dessen Stelle Beenden. Öffnen geht immer. */
-function instanceCommands(instance: Instance, actions: InstanceActions): PaletteItem[] {
-  const phase = actions.phaseOf(instance.id);
-  if (phase === "running") return [stopItem(instance, actions), openItem(instance, actions)];
-  const blockedBy = PLAY_BLOCKED_BY[phase];
-  const disabledReason = blockedBy && t(blockedBy);
+/** Die Bereiche der Titelleiste, Neuigkeiten, die Einstellungen und jeder Abschnitt darin. */
+export function areaItems(go: Go): PaletteItem[] {
+  const area = (to: string, name: string, icon: (typeof TABS)[number]["icon"], extra?: Partial<PaletteItem>): PaletteItem => ({
+    id: `nav:${to}`,
+    group: "areas",
+    name,
+    art: { icon },
+    first: { verb: t("common.open"), run: () => go(to) },
+    ...extra,
+  });
   return [
-    playItem(instance, disabledReason, actions),
-    ...(instance.lastQuickPlay ? [playLastItem(instance, instance.lastQuickPlay, disabledReason, actions)] : []),
-    openItem(instance, actions),
+    ...TABS.map((tab) => area(tab.to, t(tab.key), tab.icon)),
+    area("/announcements", t("ui.nav.announcements"), "news"),
+    area(settingsUrl(), t("common.settings"), "settings"),
+    ...SECTIONS.map((section) =>
+      area(settingsUrl(section.id), t(section.label), section.icon, {
+        id: `nav:settings:${section.id}`,
+        detail: t("common.settings"),
+      }),
+    ),
   ];
 }
 
-export const instanceItems = (instances: Instance[], actions: InstanceActions): PaletteItem[] =>
-  instances.flatMap((instance) => instanceCommands(instance, actions));
-
-// ---------- Navigation ----------
-
-/** Die Bereiche der Seitenleiste, Einstellungen und jeder Abschnitt darin. */
-export function navigationItems(go: Go): PaletteItem[] {
-  const navigate = words("palette.kw.navigate");
-  const settingsWords = [...navigate, ...words("palette.kw.settings")];
-  const areas = TABS.map((tab): PaletteItem => ({
-    id: `nav:${tab.to}`,
-    group: "navigation",
-    title: t(tab.key),
-    icon: tab.icon,
-    shortcut: tab.shortcut,
-    keywords: navigate,
-    run: () => go(tab.to),
+/** Die einzelnen Einstellungen aus demselben Verzeichnis, das auch die Einstellungsseite zeigt. */
+export function settingItems(go: Go): PaletteItem[] {
+  const areaName = new Map(SECTIONS.map((section) => [section.id, t(section.label)]));
+  return SETTINGS.map((entry): PaletteItem => ({
+    id: `setting:${entry.label}`,
+    group: "settings",
+    name: t(entry.label),
+    detail: areaName.get(entry.section),
+    keywords: [entry.group ? t(entry.group) : "", ...words(entry.words)],
+    art: { icon: "settings" },
+    first: { verb: t("palette.verb.show"), run: () => go(settingsUrl(entry.section, entry.label)) },
   }));
-  const settings: PaletteItem = {
-    id: "nav:/settings",
-    group: "navigation",
-    title: t("common.settings"),
-    icon: "settings",
-    shortcut: SHORTCUT.settings,
-    keywords: settingsWords,
-    run: () => go("/settings"),
-  };
-  const sections = SECTIONS.map((section): PaletteItem => ({
-    id: `nav:settings:${section.value}`,
-    group: "navigation",
-    title: t("palette.settingsTab", { name: t(section.key) }),
-    icon: section.icon,
-    keywords: settingsWords,
-    run: () => go(settingsSectionUrl(section.value)),
-  }));
-  return [...areas, settings, ...sections];
 }
-
-// ---------- Aktionen ----------
-
-export interface ActionEnvironment {
-  go: Go;
-  checkForUpdates: () => void;
-  /** Warum die Suche nach Updates gerade nicht startet (Suche oder Installation läuft); sonst undefined. */
-  updateBlockedReason: string | undefined;
-  motion: boolean;
-  /** Das System wünscht weniger Bewegung: der Schalter der Einstellungen ist dann gesperrt, also auch der Befehl. */
-  systemReducesMotion: boolean;
-  textSize: TextSize;
-}
-
-function motionItem({ motion, systemReducesMotion }: ActionEnvironment): PaletteItem {
-  return {
-    id: "action:motion",
-    group: "actions",
-    title: t(motion ? "palette.motionOff" : "palette.motionOn"),
-    icon: "sparkle",
-    keywords: words("palette.kw.motion"),
-    disabledReason: systemReducesMotion ? t("pages.settings.motionReducedHint") : undefined,
-    run: () => useSettings.getState().set({ motion: !motion }),
-  };
-}
-
-function textSizeItem({ textSize }: ActionEnvironment): PaletteItem {
-  const at = TEXT_SIZE_KEYS.findIndex((size) => size.value === textSize);
-  const next = TEXT_SIZE_KEYS[(at + 1) % TEXT_SIZE_KEYS.length];
-  return {
-    id: "action:textSize",
-    group: "actions",
-    title: t("palette.textSize"),
-    subtitle: t("palette.textSizeChange", { from: t(TEXT_SIZE_KEYS[at].key), to: t(next.key) }),
-    icon: "settings",
-    keywords: words("palette.kw.textSize"),
-    run: () => useSettings.getState().set({ textSize: next.value }),
-  };
-}
-
-export function actionItems(env: ActionEnvironment): PaletteItem[] {
-  return [
-    {
-      id: "action:newInstance",
-      group: "actions",
-      title: t("palette.newInstance"),
-      icon: "plus",
-      shortcut: SHORTCUT.newInstance,
-      keywords: words("palette.kw.newInstance"),
-      run: () => env.go(newInstanceUrl()),
-    },
-    {
-      id: "action:import",
-      group: "actions",
-      title: t("palette.import"),
-      icon: "download",
-      keywords: words("palette.kw.import"),
-      run: () => env.go(newInstanceUrl({ type: "import" })),
-    },
-    {
-      id: "action:checkUpdates",
-      group: "actions",
-      title: t("palette.checkUpdates"),
-      icon: "refresh",
-      keywords: words("palette.kw.checkUpdates"),
-      disabledReason: env.updateBlockedReason,
-      run: env.checkForUpdates,
-    },
-    {
-      id: "action:openDataFolder",
-      group: "actions",
-      title: t("palette.openDataFolder"),
-      icon: "folder",
-      keywords: words("palette.kw.openDataFolder"),
-      run: () => void api.storageOpenDir().catch(toastError),
-    },
-    {
-      id: "action:openInstancesFolder",
-      group: "actions",
-      title: t("palette.openInstancesFolder"),
-      icon: "folder",
-      keywords: words("palette.kw.openInstancesFolder"),
-      run: () => void api.storageOpenInstancesDir().catch(toastError),
-    },
-    motionItem(env),
-    textSizeItem(env),
-  ];
-}
-
-// ---------- Suche ----------
-
-/** „Entdecken nach … durchsuchen“: öffnet Entdecken mit dem getippten Text im Suchfeld. */
-export const discoverSearchItem = (query: string, go: Go): PaletteItem => ({
-  id: "search:discover",
-  group: "search",
-  title: t("palette.searchDiscover", { query }),
-  icon: "search",
-  keywords: [],
-  run: () => go(discoverUrl({ query })),
-});

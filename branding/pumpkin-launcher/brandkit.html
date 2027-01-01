@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pumpkin Launcher brand board</title>
+<link rel="icon" href="web/favicon.svg">
+<style>
+@font-face{font-family:"Pumpkin Sans";src:url(source/fonts/pumpkin-sans.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%}
+*{box-sizing:border-box;margin:0}
+body{width:1600px;color:#143A26;background:#B9DDF0;font:450 18px/1.4 "Pumpkin Sans",sans-serif}
+section{padding:96px 80px;position:relative}
+.sheet{background:#F0F8FC}
+.night{background:#13222F;color:#DCEBE2}
+h1,h2{font-weight:800;font-stretch:114%;letter-spacing:-.025em;line-height:1}
+h1{font-size:76px}h2{font-size:54px;margin-bottom:24px}
+p{max-width:34em}
+b{font-weight:700}
+img{display:block}
+.hero{height:900px}
+.hero .lockup{height:64px}
+.hero .pumpkin{position:absolute;left:640px;top:70px;height:760px}
+.hero h1{position:absolute;left:80px;bottom:176px;max-width:640px}
+.hero p{position:absolute;left:80px;bottom:88px;max-width:30em}
+.build{display:grid;grid-template-columns:620px 1fr;gap:80px;align-items:center;padding-top:72px;padding-bottom:72px}
+.build>img{height:860px;margin-left:-120px}
+.sizes{display:flex;align-items:flex-end;gap:20px;margin-top:56px}
+.sizes figure{margin:0}.sizes img{margin-bottom:14px}
+.crisp{image-rendering:pixelated}
+figcaption,.note{font-size:15px}
+.word{display:grid;grid-template-columns:1fr 1fr;padding:0}
+.word>div{padding:96px 80px;height:380px;display:flex;align-items:center}
+.word img{height:124px}
+.space{display:grid;grid-template-columns:760px 1fr;gap:80px;align-items:center}
+.clear{position:relative;width:700px;padding:49px;outline:2px dashed #7FA6B4;outline-offset:-2px}
+.clear img{width:602px}
+.clear i{position:absolute;width:49px;height:49px;background:#C6DFEA}
+.clear i:nth-of-type(1){left:0;top:0}.clear i:nth-of-type(2){right:0;top:0}.clear i:nth-of-type(3){left:0;bottom:0}.clear i:nth-of-type(4){right:0;bottom:0}
+.rooms{padding:0;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:176px}
+.rooms>div{display:grid;grid-template-columns:1fr 1fr;align-content:center;row-gap:16px;padding:0 24px 0 40px;font-weight:600;font-size:15px}
+.rooms>div:nth-child(4n+1){padding-left:80px}
+.rooms strong{grid-column:1/-1;line-height:1;font-size:38px;font-weight:800;font-stretch:114%;letter-spacing:-.025em}
+.play{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.button{display:inline-flex;align-items:center;gap:14px;height:88px;padding:0 44px 0 34px;background:#FF8220;color:#2A1200;border-radius:3px;box-shadow:0 10px 0 #B94D02;font-weight:800;font-stretch:108%;font-size:38px;letter-spacing:-.01em}
+.type{display:grid;grid-template-columns:1fr 420px;gap:80px;align-items:end}
+.type div{font-weight:800;font-stretch:114%;letter-spacing:-.025em;line-height:1.12;white-space:nowrap}
+.use{padding-bottom:0}
+.bar{display:flex;align-items:center;gap:10px;height:56px;padding-left:48px;background:#B9DDF0;font-weight:800;font-stretch:112%;letter-spacing:-.01em}
+.bar img{width:32px;height:32px}
+.bar span{font-weight:600;font-size:15px;font-stretch:100%;letter-spacing:.004em;margin-left:18px}
+.task{display:flex;align-items:center;height:48px;padding-left:48px;gap:20px;font-size:15px}
+.places{display:grid;grid-template-columns:328px 1fr;gap:80px;align-items:start;padding:0 80px 96px}
+.places h2{margin-bottom:20px}
+</style>
+</head>
+<body>
+<section class="hero">
+  <img class="lockup" src="assets/lockup.svg" alt="Pumpkin">
+  <img class="pumpkin" src="illustration/pumpkin.svg" alt="">
+  <h1>A pumpkin<br>is a block</h1>
+  <p>Every instance in the launcher is a small model on a table. The mark is the first of them.</p>
+</section>
+
+<section class="sheet build">
+  <img src="illustration/pumpkin-layers.svg" alt="The mark pulled apart into four layers">
+  <div>
+    <h2>One block, carved</h2>
+    <p>A cube, twelve cells to a side. Its grooves part the ribs, run over the rim and end around the stem. Light comes from the top left: the lid is bright, the left side calm, the right side dark. There are no outlines.</p>
+    <div class="sizes">
+      <figure><img class="crisp" src="assets/16x16.png" width="160" height="160" alt=""><figcaption>Drawn for 16 px</figcaption></figure>
+      <figure><img class="crisp" src="assets/24x24.png" width="168" height="168" alt=""><figcaption>24 px</figcaption></figure>
+      <figure><img class="crisp" src="assets/32x32.png" width="160" height="160" alt=""><figcaption>32 px</figcaption></figure>
+      <figure><img src="assets/mark.svg" width="160" height="160" alt=""><figcaption>Full mark, from 48 px</figcaption></figure>
+    </div>
+    <p style="margin-top:32px">Icons up to 32 px are drawn for their size: one cell is one pixel wide, and the grooves are color instead of relief.</p>
+  </div>
+</section>
+
+<section class="word">
+  <div><img src="wordmark/dark.svg" alt="Pumpkin"></div>
+  <div class="night"><img src="wordmark/light.svg" alt="Pumpkin"></div>
+</section>
+
+<section class="sheet space">
+  <div class="clear"><i></i><i></i><i></i><i></i><img src="assets/lockup.svg" alt="Pumpkin"></div>
+  <div>
+    <h2>Room to stand</h2>
+    <p>Keep a third of the mark's height free on every side. The lockup needs at least 24 px of height on screen and 8 mm in print.</p>
+    <img src="assets/lockup-mono.svg" alt="Pumpkin, one color" style="height:88px;margin-top:48px">
+    <p class="note" style="margin-top:16px">One color, for stamps, engraving and single-ink print.</p>
+  </div>
+</section>
+
+<section class="rooms" id="rooms"></section>
+
+<section class="play">
+  <div><span class="button"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>Play</span></div>
+  <div><h2>Orange starts the game</h2><p>Face #FF8220, lower edge #B94D02, text #2A1200. Outside the mark, this orange belongs to one button per screen.</p></div>
+</section>
+
+<section class="sheet type">
+  <div><div style="font-size:120px;margin-left:-6px">Pumpkin Sans</div><div style="font-size:76px">Survival 1.21</div><div style="font-size:54px">Create Factory</div><div style="font-size:38px">New Home</div></div>
+  <p>Pumpkin Sans, a subset of Mona Sans by GitHub. Names are set in 800 and slightly wide, controls in 600, text in 450. The wordmark uses 800 at 112% width with -1% tracking. Sentence case everywhere.</p>
+</section>
+
+<section class="use night">
+  <div class="places" style="padding-left:0;padding-right:0">
+    <img src="installer/sidebar.bmp" width="328" height="628" alt="Side image of the Windows installer">
+    <div>
+      <h2>In place</h2>
+      <p>App icon without a tile on Windows and Linux. macOS gets the day room in the shape Apple expects.</p>
+      <div style="display:flex;align-items:center;gap:64px;margin:48px 0 56px"><img src="assets/512x512.png" width="200" alt="App icon for Windows and Linux"><img src="illustration/mac-icon.png" width="256" alt="App icon for macOS"></div>
+      <div class="bar" style="color:#143A26"><img src="assets/mark.svg" alt="">Pumpkin<span>Start</span><span>Library</span><span>Discover</span><span>Skins</span></div>
+      <div class="task" style="background:#EDF1F5;color:#1A1A1A"><img src="assets/24x24.png" alt="">Taskbar, light</div>
+      <div class="task" style="background:#1C1C1C;color:#F2F2F2"><img src="assets/24x24.png" alt="">Taskbar, dark</div>
+    </div>
+  </div>
+</section>
+<script>
+const ROOMS = [
+  ["Village", "#B9DDF0", "#143A26", "#13222F", "#DCEBE2"],
+  ["Factory", "#D3DCC8", "#3A2413", "#231C14", "#F1E6D2"],
+  ["Islands", "#EBCBEA", "#43195A", "#271530", "#F2DFF5"],
+  ["Jungle", "#A6D6C2", "#07382C", "#0B2620", "#D3EEE3"],
+  ["Canyon", "#CFCDF0", "#3B1538", "#241630", "#F0E0F2"],
+  ["Snow", "#CBDDF3", "#16305A", "#141E36", "#DCE7FA"],
+  ["Coast", "#A8E2E3", "#06414D", "#0A2830", "#D0F0F2"],
+  ["Nether", "#F6C2B9", "#4A1217", "#2C1110", "#F5E1DE"],
+  ["End", "#DCE1AA", "#301F52", "#1B1C08", "#E9EAD3"],
+  ["Cave", "#CBCED2", "#232A42", "#1A1C20", "#E1E5EA"],
+  ["Desert", "#F4DCB5", "#492515", "#2D1B06", "#F2E6D2"],
+  ["Mushroom", "#F3C2D1", "#461834", "#2A101B", "#F3DEE5"],
+];
+const half = (name, room, ink) => `<div style="background:${room};color:${ink}"><strong>${name}</strong><span>Room ${room}</span><span>Ink ${ink}</span></div>`;
+document.getElementById("rooms").innerHTML = ROOMS.map(([name, day, dayInk, night, nightInk]) => half(name, day, dayInk) + half("Night", night, nightInk)).join("");
+</script>
+</body>
+</html>

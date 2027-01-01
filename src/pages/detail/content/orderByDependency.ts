@@ -2,7 +2,7 @@ import { ownerKey } from "@/lib/mods";
 import type { Mod } from "@/lib/types";
 
 /** Ein Inhalt mit den vorhandenen Inhalten, die ihn brauchen. */
-export type Ordered = { mod: Mod; owners: Mod[] };
+type Ordered = { mod: Mod; owners: Mod[] };
 
 /** Direkt Hinzugefügtes zuerst, jede Abhängigkeit eingerückt unter ihrem ersten vorhandenen Nutzer. */
 export function orderByDependency(mods: Mod[]): Ordered[] {

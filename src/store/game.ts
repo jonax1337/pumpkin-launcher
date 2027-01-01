@@ -7,6 +7,8 @@ export interface LogLine {
   line: string;
   /** Beim Anhängen einmal berechnet, damit die Anzeige keine Regex je Render braucht. */
   tone: "error" | "warn" | "normal";
+  /** Ankunft (Unix-ms): Live-Zeilen nennen selbst keine Zeit. Zeilen gesicherter Protokolle haben keine. */
+  at?: number;
 }
 
 /** Schweregrad einer Zeile: Fehlerstrom oder ERROR/FATAL, WARN, sonst normal. */
@@ -14,7 +16,7 @@ export const toneOf = ({ stream, line }: Pick<LogPayload, "stream" | "line">): L
   stream === "stderr" || /\/(ERROR|FATAL)\]/.test(line) ? "error" : /\/WARN\]/.test(line) ? "warn" : "normal";
 
 // Der Puffer hält je Instanz nur die letzten Zeilen; vollständige Logs liest man aus der Datei im Backend.
-const MAX_LOG_LINES = 2000;
+export const MAX_LOG_LINES = 2000;
 
 /** So lange sammelt der Puffer Zeilen, bevor sie gebündelt in den Store gehen. */
 const LOG_BATCH_MS = 50;
@@ -24,13 +26,13 @@ const LOG_BATCH_MS = 50;
  * Timer statt requestAnimationFrame: rAF pausiert bei minimiertem Fenster, dann wüchse der Puffer unbegrenzt.
  */
 function createLogBuffer(onFlush: (added: Record<string, LogLine[]>) => void) {
-  let pending: LogPayload[] = [];
+  let pending: (LogPayload & { at: number })[] = [];
   let timer: ReturnType<typeof setTimeout> | undefined;
   let nextLogId = 0;
 
   function flush() {
     const added: Record<string, LogLine[]> = {};
-    for (const p of pending) (added[p.instanceId] ??= []).push({ id: nextLogId++, stream: p.stream, line: p.line, tone: toneOf(p) });
+    for (const p of pending) (added[p.instanceId] ??= []).push({ id: nextLogId++, stream: p.stream, line: p.line, tone: toneOf(p), at: p.at });
     pending = [];
     timer = undefined;
     onFlush(added);
@@ -38,7 +40,7 @@ function createLogBuffer(onFlush: (added: Record<string, LogLine[]>) => void) {
 
   return {
     push(p: LogPayload) {
-      pending.push(p);
+      pending.push({ ...p, at: Date.now() });
       timer ??= setTimeout(flush, LOG_BATCH_MS);
     },
     /** Verwirft die noch nicht abgelieferten Zeilen einer Instanz. */

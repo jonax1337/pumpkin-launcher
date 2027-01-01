@@ -1,0 +1,22 @@
+/* Absturz: Hinweis im Aufbau (crash-note) und Befunde über dem Protokoll (crash-findings). */
+@layer components {
+  .crash-note { flex-wrap: wrap; }
+  .crash-handles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .crash-note .crash-handles { flex-basis: 100%; padding-left: 36px; }
+
+  /* Aufgeklappt darf sie dem Protokoll nicht den Platz nehmen. */
+  .crash-findings { flex: none; max-height: 60%; overflow: auto; border-bottom: 1px solid var(--line); }
+  .crash-findings .note { border: 0; padding-bottom: 8px; }
+  .crash-quote, .crash-main-handles, .crash-foot, .crash-rest { margin: 0 32px 0 68px; }
+  .crash-quote { font: 400 var(--t-s)/20px ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: 0; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+  .crash-quote p + p { padding-left: 20px; color: var(--quiet); }
+  .crash-main-handles { padding-top: 8px; }
+  .crash-foot { display: flex; flex-wrap: wrap; align-items: center; min-height: 44px; column-gap: 16px; }
+  .crash-toggle { display: flex; align-items: center; gap: 4px; min-height: 32px; }
+  .crash-exit { display: flex; align-items: center; gap: 16px; margin-left: auto; }
+  .crash-rest { border-top: 1px solid var(--line); }
+  .crash-rest .row { padding: 8px 0; }
+  .crash-rest .row:last-child { border: 0; }
+  .crash-rest .row b { white-space: normal; }
+  .crash-rest .crash-handles { padding-top: 8px; }
+}

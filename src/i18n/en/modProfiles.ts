@@ -3,14 +3,9 @@ import { modProfiles as deModProfiles } from "../de/modProfiles.ts";
 /** Gleiche Schlüssel wie das deutsche Wörterbuch; tsc erzwingt die Vollständigkeit. */
 export const modProfiles: typeof deModProfiles = {
   "modProfiles.label": "Profile",
-  "modProfiles.none": "No profile",
-  "modProfiles.modified": "modified",
-  "modProfiles.menuLabel": "Manage profiles",
   "modProfiles.reset": "Reset to “{name}”",
-  "modProfiles.saveAs": "Save current state as profile…",
   "modProfiles.saveTitle": "Save as profile",
   "modProfiles.nameLabel": "Profile name",
-  "modProfiles.saveHelp": "Remembers which mods and shaders are on right now. A profile with the same name is overwritten after you confirm.",
   "modProfiles.overwriteTitle": "Overwrite profile?",
   "modProfiles.overwriteText": "The profile “{name}” already exists. It will be replaced by the current state.",
   "modProfiles.overwrite": "Overwrite",

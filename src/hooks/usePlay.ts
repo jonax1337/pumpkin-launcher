@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { launchAccountFor } from "@/components/accounts/useAccounts";
+import { instanceBlocker } from "@/components/play/phase";
 import { t } from "@/i18n/core";
 import { api } from "@/lib/api";
 import { isCancelled } from "@/lib/errors";
@@ -10,6 +11,7 @@ import { instanceUrl } from "@/lib/routes";
 import { LONG_TOAST_MS } from "@/lib/toast";
 import type { Instance, InstanceStatus, LaunchOptions, QuickPlay } from "@/lib/types";
 import { askPlayerName, openAddOffline, startMsLogin } from "@/store/accountUi";
+import { isOnStage } from "@/store/current";
 import { useGame } from "@/store/game";
 import { useOfflineAllowed } from "@/store/offline";
 import { accountName, useSettings, type ActiveAccount } from "@/store/settings";
@@ -17,7 +19,14 @@ import { markStoppedByUser, unmarkStoppedByUser } from "@/store/stopAsk";
 import { useTasks } from "@/store/tasks";
 import { useWorldBackup } from "@/store/worldBackup";
 import { instanceKeys } from "./queryKeys";
+import { instanceStatusQuery } from "./useInstances";
 import { defaultMemory } from "./useMemory";
+
+/** Steht die Instanz groß auf dem Schirm, nennt ihre Statuszeile den Fehlschlag schon samt „Erneut versuchen“; ein Hinweis sagte dasselbe noch einmal. */
+const shownOnStage = (qc: QueryClient, instance: Instance) => isOnStage(instance.id, qc.getQueryData<Instance[]>(instanceKeys.all));
+
+/** Die Instanz, wie sie jetzt ist: Zwischen Fehlschlag und neuem Versuch kann man Konto oder Speicher geändert haben. */
+const latest = (qc: QueryClient, instance: Instance) => qc.getQueryData<Instance[]>(instanceKeys.all)?.find(({ id }) => id === instance.id) ?? instance;
 
 export function useInstall() {
   const qc = useQueryClient();
@@ -25,6 +34,7 @@ export function useInstall() {
   const install = useMutation({
     meta: { ownErrorToast: true },
     mutationFn: (instance: Instance) => {
+      useTasks.getState().clearFailedRun(instance.id);
       setProgress({ instanceId: instance.id, step: instance.loader !== "vanilla" ? "loader" : "java", done: 0, total: 0 });
       return api.installInstance(instance.id);
     },
@@ -41,20 +51,35 @@ export function useInstall() {
     onError: (err, instance) => {
       if (isCancelled(err)) return void toast(t("hooks.install.cancelled", { name: instance.name }));
       const failed = t("hooks.install.failed", { name: instance.name });
-      useTasks.getState().push({ label: failed, sub: err.message, state: "fail", to: instanceUrl(instance.id) });
+      // Meldung und Aufgaben-Menü bieten denselben Neuversuch an; läuft er schon, startet kein zweiter.
+      const again = () => {
+        if (useGame.getState().installs[instance.id]) return;
+        const blocker = instanceBlocker(instance.id);
+        if (blocker) return void toast(blocker);
+        install.mutate(latest(qc, instance));
+      };
+      useTasks.getState().push({
+        label: instance.name, status: t("tasks.installFailed"), sub: err.message, state: "fail",
+        to: instanceUrl(instance.id), failedRun: instance.id, retry: again,
+      });
+      if (shownOnStage(qc, instance)) return;
       toast.error(failed, {
         description: err.message,
         duration: LONG_TOAST_MS,
-        action: { label: t("common.retry"), onClick: () => install.mutate(instance) },
+        action: { label: t("common.retry"), onClick: again },
       });
     },
-    onSettled: (_, __, instance) => {
+    onSettled: (_, error, instance) => {
+      // Sofort, nicht erst mit der neuen Abfrage: Der Knopf ginge sonst zwischen Installation und Start noch einmal auf 0 %.
+      if (!error) qc.setQueryData<InstanceStatus>(instanceKeys.status(instance.id), (s) => ({ running: false, ...s, installed: true }));
       clearProgress(instance.id);
       // Bei Fabric ohne loaderVersion schreibt das Backend die gewählte Version in die Instanz.
-      return Promise.all([
+      const refreshed = Promise.all([
         qc.invalidateQueries({ queryKey: instanceKeys.status(instance.id) }),
         qc.invalidateQueries({ queryKey: instanceKeys.all }),
       ]);
+      // Gescheitert oder abgebrochen folgt nichts, das auf den neuen Stand wartet.
+      return error ? undefined : refreshed;
     },
   });
   return install;
@@ -91,11 +116,15 @@ async function launchOptionsFor(account: ActiveAccount, quickPlay: QuickPlay | n
   };
 }
 
+/** Ein Start; `retry` beginnt ihn von vorn, für die Fehlerzeile im Aufgaben-Menü. */
+type LaunchRun = { instance: Instance; quickPlay: QuickPlay | null; retry: () => void };
+
 function useLaunch() {
   const qc = useQueryClient();
   return useMutation({
     meta: { ownErrorToast: true },
-    mutationFn: async ({ instance, quickPlay }: { instance: Instance; quickPlay: QuickPlay | null }) => {
+    mutationFn: async ({ instance, quickPlay }: LaunchRun) => {
+      useTasks.getState().clearFailedRun(instance.id);
       const account = await requireUsableAccount(instance);
       useGame.getState().beginRun(instance.id);
       return api.launchInstance(instance.id, await launchOptionsFor(account, quickPlay, qc));
@@ -110,8 +139,12 @@ function useLaunch() {
       return qc.invalidateQueries({ queryKey: instanceKeys.all });
     },
     // Name erst während der Installation entfernt: selten, deshalb nur Meldung mit direktem Weg zum Dialog.
-    onError: async (err, { instance }) => {
-      if (await launchAccountFor(instance)) return void toast.error(err.message);
+    onError: async (err, { instance, retry }) => {
+      useTasks.getState().push({
+        label: instance.name, status: t("tasks.launchFailed"), sub: err.message, state: "fail",
+        to: instanceUrl(instance.id), failedRun: instance.id, retry,
+      });
+      if (await launchAccountFor(instance)) return void (shownOnStage(qc, instance) || toast.error(err.message));
       const action = useOfflineAllowed.getState().allowed
         ? { label: t("hooks.launch.setPlayerName"), onClick: openAddOffline }
         : { label: t("components.account.msLogin"), onClick: () => void startMsLogin() };
@@ -132,14 +165,21 @@ export function usePlay() {
   const play = async (instance: Instance, onLaunched?: () => void, quickPlay: QuickPlay | null = null): Promise<void> => {
     const game = useGame.getState();
     if (game.launching[instance.id] || game.installs[instance.id]) return;
+    // Knöpfe sind dann gesperrt; Links von außen, Palette und „Erneut versuchen“ kommen trotzdem bis hierher.
+    const blocker = instanceBlocker(instance.id);
+    if (blocker) return void toast(blocker);
     game.setLaunching(instance.id, true);
     try {
       if (!(await launchAccountFor(instance))) {
         return askPlayerName({ label: instance.name, run: () => void play(instance, onLaunched, quickPlay) });
       }
-      // Fehlt der Status (Abfrage fehlgeschlagen), wird wie bei „nicht installiert“ zuerst installiert.
-      if (!qc.getQueryData<InstanceStatus>(instanceKeys.status(instance.id))?.installed) await install.mutateAsync(instance);
-      await launch.mutateAsync({ instance, quickPlay });
+      // Ein noch nicht geladener Status wird abgewartet; schlägt die Abfrage fehl, wird wie bei „nicht installiert“ zuerst installiert.
+      const status = await qc.ensureQueryData(instanceStatusQuery(instance.id)).catch(() => undefined);
+      // Die Palette startet auch, bevor der Status da ist: Läuft das Spiel schon, bleibt es bei dem einen.
+      if (status?.running) return;
+      if (!status?.installed) await install.mutateAsync(instance);
+      // Der Neuversuch aus dem Aufgaben-Menü kommt ohne `onLaunched`: Die Seite von damals ist vielleicht längst verlassen.
+      await launch.mutateAsync({ instance, quickPlay, retry: () => void play(latest(qc, instance), undefined, quickPlay) });
       onLaunched?.();
     } catch {
       // Toast kommt aus useInstall/useLaunch.

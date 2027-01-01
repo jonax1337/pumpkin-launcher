@@ -1,5 +1,5 @@
 /**
- * Tooltip-Mechanik des Kits (Tooltip.tsx): Radix, Wirt, Überlaufmessung, Beschreibung für Vorleser. Die Fläche zeichnet Tooltip.tsx (lk-tip, look/overlay.css).
+ * Tooltip-Mechanik des Kits (Tooltip.tsx): Radix, Wirt, Überlaufmessung, Beschreibung für Vorleser. Die Fläche (`.tip`) wählt Tooltip.tsx.
  */
 import { cloneElement, createContext, isValidElement, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentPropsWithoutRef, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { Tooltip as T } from "radix-ui";
@@ -12,7 +12,7 @@ export const TIP_DELAY_MS = 450;
 export type TipProps = { label: ReactNode; children: ReactNode; side?: "top" | "bottom" | "left" | "right"; describe?: boolean };
 
 /**
- * Tooltip-Mechanik (Radix, Beschreibung für Vorleser); `contentClass` ist die Fläche des Kits (lk-tip in Tooltip.tsx).
+ * Tooltip-Mechanik (Radix, Beschreibung für Vorleser); `contentClass` ist die Fläche des Kits.
  */
 export function TipBase({ label, children, side = "bottom", describe, contentClass }: TipProps & { contentClass: string }) {
   const id = useId();
@@ -24,7 +24,8 @@ export function TipBase({ label, children, side = "bottom", describe, contentCla
   return (
     <>
       <T.Root delayDuration={TIP_DELAY_MS}>
-        <T.Trigger asChild>{trigger}</T.Trigger>
+        {/* Fokus, den ein Menü nach einem Mausklick zurückgibt, soll keinen Tooltip stehen lassen. */}
+        <T.Trigger asChild onFocus={(e) => document.documentElement.dataset.input === "pointer" && e.preventDefault()}>{trigger}</T.Trigger>
         <T.Portal>
           <T.Content className={contentClass} side={side} sideOffset={8} collisionPadding={8}>
             {label}

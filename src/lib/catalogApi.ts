@@ -7,7 +7,7 @@ import type { ContentProject, ContentSearch, ContentVersion, Source } from "./co
 import type { Instance } from "./types";
 
 /** Alle Versionen eines Projekts, ohne Einschränkung auf Minecraft-Version oder Loader. */
-export const ALL_VERSIONS: VersionFilter = { mc: null, loader: null };
+const ALL_VERSIONS: VersionFilter = { mc: null, loader: null };
 
 /** Was jede Katalog-Quelle kann; Modrinth und die Anbieter ohne Schlüssel unterscheiden sich nur in den Backend-Aufrufen. */
 interface CatalogBackend {

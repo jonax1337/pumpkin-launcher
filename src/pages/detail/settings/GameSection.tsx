@@ -1,91 +1,79 @@
-import { FormRow, FormSection } from "@/ui";
-import { JavaChooser, MemoryChooser, MemoryHelp, MinMemoryChooser } from "@/components/common";
+import { useLocation, useSearchParams } from "react-router";
+import { useMemory } from "@/hooks/useMemory";
 import { useI18n } from "@/i18n";
+import { Button, Option, Part, Select } from "@/ui";
+import { formatMemory } from "@/lib/format";
+import { instanceParams } from "@/lib/routes";
 import type { Instance } from "@/lib/types";
 import { useSettings } from "@/store/settings";
+import { useWorldBackup } from "@/store/worldBackup";
 import { AccountField } from "./AccountField";
-import { ArgsField } from "./ArgsField";
-import type { InstanceForm } from "./useInstanceForm";
+import { LaunchSection } from "./LaunchSection";
+import { useSaveInstance } from "./useSaveInstance";
 import { WindowChooser } from "./WindowChooser";
 
-/** Mods, die wirklich laufen: nur Mods (keine Ressourcenpakete oder Shader), nur eingeschaltete. */
-const activeModCount = (instance: Instance) => instance.mods.filter((m) => m.kind === "mod" && m.enabled).length;
-
-/** Konto, Arbeitsspeicher, Java, Fenster und Startargumente der Instanz. */
-export function GameSection({ instance, form, locked }: { instance: Instance; form: InstanceForm; locked: boolean }) {
+/** Konto, Fenster, Sicherung vor dem Start und Start-Umgebung. Java und Arbeitsspeicher liegen in der Schicht Minecraft. */
+export function GameSection({ instance, locked }: { instance: Instance; locked: boolean }) {
   const { t } = useI18n();
-  const globalJava = useSettings((s) => s.javaPath);
+  const save = useSaveInstance(instance);
+  const launcherWindow = useSettings((s) => s.window);
   return (
-    <FormSection plate title={t("pages.settings.tabGame")}>
-      <FormRow label={t("settings.account.label")} htmlFor="inst-account" hint={t("settings.account.hint")}>
-        <AccountField
-          id="inst-account"
-          value={instance.defaultAccount}
+    <>
+      <Part title={t("pages.settings.tabGame")} />
+      <Option label={t("settings.account.label")}>
+        <AccountField value={instance.defaultAccount} disabled={locked} onChange={(defaultAccount) => save({ defaultAccount })} />
+      </Option>
+      <Option label={t("detail.settings.windowLabel")}>
+        <WindowChooser
+          name="instance-window"
+          value={instance.window}
+          defaultLabel={launcherWindow.type === "default" ? undefined : t("instanceSettings.asLauncher")}
           disabled={locked}
-          onChange={(accountKey) => form.save({ defaultAccount: accountKey }, t("settings.account.saved"))}
+          onChange={(window) => save({ window })}
         />
-      </FormRow>
-      <FormRow
-        label={t("ui.memory.label")}
-        hint={t("detail.settings.memoryHint")}
-        group="radiogroup"
-        aside={<MemoryHelp value={form.memory} modCount={activeModCount(instance)} />}
-      >
-        <MemoryChooser name="inst-mem" value={form.memory} onChange={form.changeMemory} help={false} disabled={locked} />
-      </FormRow>
-      <FormRow label={t("settings.memory.minLabel")} htmlFor="inst-min-ram" hint={t("settings.memory.minInstanceHint")} aside={t("settings.memory.minAside")}>
-        <MinMemoryChooser
-          id="inst-min-ram"
-          value={instance.minMemoryMb}
-          disabled={locked}
-          autoLabel={t("detail.settings.javaFallback")}
-          onChange={(mb) => form.save({ minMemoryMb: mb })}
-        />
-      </FormRow>
-      <FormRow
-        label={t("detail.settings.javaLabel")}
-        hint={t("detail.settings.javaOnlyHint")}
-        group="radiogroup"
-        aside={t("detail.settings.javaAside")}
-      >
-        <JavaChooser
-          name="inst-java"
-          value={instance.javaPath ?? ""}
-          onChange={(path) => form.save({ javaPath: path || null }, t("detail.settings.javaSaved"))}
-          disabled={locked}
-          fallback={
-            <>
-              {t("detail.settings.javaFallback")}{" "}
-              <span className="st-muted">({globalJava ? t("detail.settings.javaOwnInstall") : t("detail.settings.javaAutomatic")})</span>
-            </>
-          }
-        />
-      </FormRow>
-      <FormRow label={t("detail.settings.windowLabel")} hint={t("detail.settings.windowHint")} group="radiogroup">
-        <WindowChooser name="inst-window" value={instance.window} onChange={(window, done) => form.save({ window }, done)} disabled={locked} />
-      </FormRow>
-      <FormRow label={t("components.newInstance.advanced")}>
-        <ArgsField
-          label={t("detail.settings.jvmOptionsLabel")}
-          hint={t("detail.settings.jvmOptionsHint")}
-          hintId="inst-args-h"
-          placeholder="-XX:+UseG1GC"
-          rows={3}
-          args={instance.jvmArgs}
-          disabled={locked}
-          onCommit={(text) => form.saveArgs("jvmArgs", text, t("detail.settings.jvmOptionsSaved"))}
-        />
-        <ArgsField
-          label={t("detail.settings.gameArgsLabel")}
-          hint={t("detail.settings.gameArgsHint")}
-          hintId="inst-game-args-h"
-          placeholder="--quickPlayMultiplayer play.example.net"
-          rows={2}
-          args={instance.gameArgs}
-          disabled={locked}
-          onCommit={(text) => form.saveArgs("gameArgs", text, t("detail.settings.gameArgsSaved"))}
-        />
-      </FormRow>
-    </FormSection>
+      </Option>
+      <JavaAndMemory instance={instance} />
+      <BackupOption instance={instance} locked={locked} />
+      <LaunchSection instance={instance} locked={locked} />
+    </>
+  );
+}
+
+/** Verweist in die Schicht Minecraft, wo beides eingestellt wird. */
+function JavaAndMemory({ instance }: { instance: Instance }) {
+  const { t } = useI18n();
+  const [, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const launcherMemory = useMemory().value;
+  const ownJava = useSettings((s) => !!s.javaPath) || !!instance.javaPath;
+  const facts = { java: ownJava ? t("instanceSettings.java.own") : t("instanceSettings.java.auto"), memory: formatMemory(instance.memoryMb ?? launcherMemory) };
+  return (
+    <Option label={t("instanceSettings.javaMemory")} hint={t("instanceSettings.javaMemory.facts", facts)}>
+      <Button onClick={() => setParams(instanceParams("content", "minecraft"), { state })}>{t("instanceSettings.javaMemory.change")}</Button>
+    </Option>
+  );
+}
+
+type BackupChoice = "launcher" | "always" | "never";
+
+function BackupOption({ instance, locked }: { instance: Instance; locked: boolean }) {
+  const { t } = useI18n();
+  const save = useSaveInstance(instance);
+  const launcherBacksUp = useWorldBackup((s) => s.enabled);
+  const choice: BackupChoice = instance.backupWorlds === null ? "launcher" : instance.backupWorlds ? "always" : "never";
+  return (
+    <Option label={t("instanceSettings.backup")}>
+      <Select
+        ariaLabel={t("instanceSettings.backup")}
+        disabled={locked}
+        value={choice}
+        options={[
+          { value: "launcher", label: t(launcherBacksUp ? "instanceSettings.backup.launcherOn" : "instanceSettings.backup.launcherOff") },
+          { value: "always", label: t("detail.worlds.autoAlways") },
+          { value: "never", label: t("detail.worlds.autoNever") },
+        ]}
+        onChange={(next) => save({ backupWorlds: next === "launcher" ? null : next === "always" })}
+      />
+    </Option>
   );
 }

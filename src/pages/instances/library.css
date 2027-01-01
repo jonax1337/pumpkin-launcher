@@ -1,10 +1,139 @@
-/* ---------- Bibliothek ----------
-   Die Seite (Instances.tsx) ist Container „library“; Spalten, Auswahlstreifen und das schmale Layout der Zeilen stehen als Tailwind in InstanceView.tsx. */
-/* Gruppenkopf: Verschieben-Knöpfe rechts, bei Hover oder Fokus (Touch: immer) */
-.lib-group { position: relative; margin-bottom: 8px; }
-.lib-group-move { position: absolute; z-index: 1; top: 0; right: 0; display: flex; gap: 2px; opacity: 0; transition: opacity .12s steps(2, end); }
-.lib-group:is(:hover, :focus-within) > .lib-group-move { opacity: 1; }
-@media (hover: none) { .lib-group-move { opacity: 1; } }
-/* Auswahlleiste: steht in der Werkzeugleiste (zweite Leiste im selben Platz), `display: contents` lässt ihre Knöpfe in deren Zeile mitlaufen */
-.lib-bar { display: contents; }
-.lib-bar-count { font-weight: 600; color: var(--fg); }
+/* Bibliothek: Die Modelle stehen direkt im Raum. Eine Haarlinie unter dem Gruppennamen zeigt, wie weit die Gruppe reicht. */
+@layer components {
+  .lib { position: absolute; inset: 0; display: flex; flex-direction: column; --line: color-mix(in oklab, var(--ink) 22%, var(--room)); }
+  .lib-bench { height: 68px; padding: 16px var(--edge) 12px; display: flex; align-items: center; gap: 8px; flex: none; container: lib-bench / inline-size; }
+  .lib-find { width: 240px; flex: 0 1 240px; min-width: 130px; }
+  /* Feste Breiten für die längste Bezeichnung für „alle“, damit ein anderer Filter nichts verschiebt (44 px: Rand und Pfeil). */
+  .lib-bench .lib-loader { width: calc(44px + 6.2em); }
+  .lib-bench .lib-version-pick { width: calc(44px + 7.2em); }
+  .lib-select .icon { display: none; }
+  .lib-push { flex: 1; }
+  .lib-chosen { margin-right: 8px; font-size: var(--t-l); font-weight: 750; white-space: nowrap; }
+  .lib-bench .pick[data-on] { box-shadow: inset 0 0 0 2px var(--ink); }
+  .lib-views button { width: 36px; padding: 0; justify-content: center; }
+  .lib-bench .lib-views [aria-checked="true"] { color: var(--room); }
+  .lib-shelf { flex: 1; min-height: 0; overflow: auto; padding: 0 calc(var(--edge) - 12px) 24px var(--edge); scrollbar-gutter: stable; scroll-padding-block: 8px; }
+  /* Wer ins Bild geholt wird, kommt ganz: oben mit Platz für Gruppenkopf und Spaltenköpfe, unten für seinen Ring. */
+  .lib-open { scroll-margin-block: 78px 14px; }
+
+  .lib-table { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 28px 32px; align-items: start; }
+  .lib-table > .lib-group { grid-column: span var(--span); }
+  .lib-table > .lib-empty { grid-column: 1 / -1; }
+  .lib-group { position: relative; min-width: 0; border-radius: var(--r); }
+  .lib-group > header { height: 40px; margin-bottom: 8px; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+  .lib-group > header h2 { height: 100%; min-width: 0; flex: 1; display: flex; }
+  .lib-fold { min-width: 0; margin-left: -8px; padding-left: 8px; flex: 1; display: flex; align-items: center; gap: 8px; font-weight: inherit; border-radius: var(--r); }
+  .lib-fold .icon { margin-left: -4px; }
+  /* Das Regal schneidet oben ab: Der Ring liegt innen. */
+  .lib-fold:focus-visible, .lib-group-more:focus-visible { outline-offset: -3px; }
+  .lib-group-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lib-count { color: var(--quiet); font-weight: 550; }
+  .lib-group .lib-group-more { opacity: 0; }
+  .lib-group:hover .lib-group-more, .lib-group .lib-group-more:is(:focus-visible, [aria-expanded="true"]) { opacity: 1; }
+  .lib-models { display: grid; grid-template-columns: repeat(var(--span), minmax(0, 1fr)); gap: 28px 32px; }
+
+  /* Das Bild hat rundum ein Zehntel Rand; das Modell selbst steht bündig mit der Schrift. */
+  .lib-model { position: relative; border-radius: var(--r); }
+  .lib-model .lib-open { width: 100%; display: block; border-radius: var(--r); }
+  .lib-model img:not(.ico) { width: var(--pic); margin: calc(var(--pic) * -.02) 0 calc(var(--pic) * -.053) calc(var(--pic) * -.1); display: block; aspect-ratio: 600 / 560; }
+  .lib-title { min-width: 0; display: flex; align-items: center; gap: 8px; }
+  .lib-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lib-model .lib-title b { font-size: var(--t-l); font-weight: 700; letter-spacing: -.01em; line-height: 26px; }
+  .lib-title .ico { width: 20px; height: 20px; }
+  .lib-kind { display: flex; flex-wrap: wrap; gap: 0 14px; }
+  .lib-model small, .lib-model .flag { font-size: var(--t-m); line-height: 20px; }
+  .lib-model small { color: var(--quiet); font-weight: 500; }
+
+  .lib-quick { display: flex; }
+  .lib-model .lib-quick { position: absolute; right: 0; top: calc(var(--pic) * .86 - 40px); }
+  .lib-quick .lib-tool { opacity: 0; }
+  .lib .lib-quick .lib-tool:hover:not(:disabled, [data-locked]) { background: var(--ink); color: var(--room); }
+  /* `:focus-visible`, nicht `:focus-within`: Nach Klick und Zurück oder dem Ziehen blieben sonst zwei Karten mit Knöpfen stehen. */
+  [data-instance]:is(:hover, :has(:focus-visible)) .lib-quick .lib-tool, .lib-quick .lib-tool[aria-expanded="true"] { opacity: 1; }
+  [data-instance]:is(:hover, :has(:focus-visible)) .lib-quick .lib-tool:is(:disabled, [data-locked]) { opacity: .5; }
+
+  .lib-mark { position: absolute; left: -10px; top: 0; width: 40px; height: 40px; display: grid; place-items: center; opacity: 0; }
+  .lib-mark[aria-checked="false"] .check { background: var(--room); }
+  .lib-mark[aria-checked="true"] .check { color: var(--room); }
+  [data-instance]:hover .lib-mark, .lib-mark:focus-visible, .lib[data-choosing] .lib-mark { opacity: 1; }
+  .lib[data-choosing] .lib-quick { display: none; }
+  .lib-model[data-chosen] { isolation: isolate; }
+  .lib-model[data-chosen]::before { content: ""; position: absolute; inset: 0 -12px -10px; z-index: -1; border-radius: var(--r); background: var(--tint); }
+  /* Der Fokusring liegt auf demselben Kasten wie die Auswahl, mit Luft um die Schrift. */
+  .lib-model .lib-open:focus-visible { outline: 0; }
+  .lib-model:has(.lib-open:focus-visible)::after { content: ""; position: absolute; inset: 0 -12px -10px; border: 3px solid var(--ink); border-radius: var(--r); pointer-events: none; }
+
+  /* Liste: vorn eine Spalte für das Häkchen, hinten eine für die Knöpfe. Die Spalten wachsen mit der Schrift; wird es eng, fallen erst die Inhalte weg, dann die Spielzeit. */
+  /* So breit wie die Leiste darüber; den Überschuss teilen sich die Spalten, der Name am meisten. */
+  .lib-sorted { container: lib-list / inline-size; --columns: 52px minmax(0, 3fr) minmax(8em, 1fr) minmax(6.5em, 1fr) minmax(8.5em, 1fr) minmax(4.5em, .5fr) 9em; }
+  .lib-sorted > .lib-group + .lib-group { margin-top: 28px; }
+  .lib-sorted .lib-group > header { margin-bottom: 0; }
+  .lib-heads, .lib-line .lib-open { padding: 0 80px 0 40px; display: grid; grid-template-columns: var(--columns); align-items: center; column-gap: 12px; white-space: nowrap; }
+  /* Gleiche Schriftgröße wie die Zeilen: In ihr rechnen die Abfragen unten, sonst fielen Spalten hier und dort verschieden weg. */
+  .lib-heads { position: sticky; top: 0; z-index: 2; height: 30px; font-weight: 600; color: var(--quiet); background: var(--room); container-type: scroll-state; }
+  /* Beim Rollen schließt sie eine Haarlinie ab, sonst läse man sie mit der Zeile darunter zusammen. */
+  .lib-heads::after { content: ""; position: absolute; inset: auto 0 0; height: 1px; }
+  @container scroll-state(stuck: top) { .lib-heads::after { background: var(--line); } }
+  .lib-line { min-height: 52px; gap: 0; }
+  .lib-line:hover, .lib-line[data-chosen] { background: var(--tint); }
+  .lib-line .lib-open { height: 52px; min-width: 0; flex: 1; color: var(--quiet); font-weight: 500; }
+  .lib-line .lib-open > span, .lib-heads span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .lib-line .lib-open::after { content: ""; position: absolute; inset: 0; }
+  .lib-line img { width: 52px; height: 46px; object-fit: contain; }
+  .lib-line .ico { width: 36px; height: 36px; margin: 0 8px; }
+  .lib-line .lib-title b { color: var(--ink); font-weight: 650; }
+  .lib-hours { text-align: right; }
+  .lib-state { justify-self: end; }
+  .lib-line .flag { display: flex; }
+  .lib-line .flag:not([data-tone]) { color: var(--ink); }
+  /* Die Zeile ist eine Trefferfläche: Ein Zustand mit eigenem Tooltip liegt darüber. */
+  .lib-line .lib-state [title] { position: relative; z-index: 1; }
+  .lib-line .lib-quick { position: absolute; right: 0; z-index: 1; }
+  .lib-line .lib-mark { left: 0; top: 6px; z-index: 1; }
+  /* Die Schwellen halten dem Namen rund 200 px frei. */
+  @container lib-list (max-width: 66em) {
+    .lib-heads, .lib-line .lib-open { grid-template-columns: 52px minmax(0, 1fr) 8em 8.5em 4.5em 9em; }
+    .lib-sorted .lib-contents { display: none; }
+  }
+  @container lib-list (max-width: 55em) {
+    .lib-heads, .lib-line .lib-open { grid-template-columns: 52px minmax(0, 1fr) 8em 8.5em 7em; }
+    .lib-sorted .lib-hours { display: none; }
+  }
+
+  /* Ziehen in eine andere Gruppe */
+  body[data-lib-dragging], body[data-lib-dragging] * { cursor: grabbing !important; }
+  body[data-lib-dragging] :is(.lib-tool, .lib-mark, .lib-group-more) { opacity: 0 !important; }
+  /* Eine Meldung läge sonst über „Neue Gruppe“ und finge das Ablegen ab. */
+  body[data-lib-dragging] [data-sonner-toaster] { visibility: hidden; }
+  [data-lifted] { opacity: .3; }
+  .lib-group[data-target]::before { content: ""; position: absolute; inset: 0 -12px -10px; border: 3px solid var(--ink); border-radius: var(--r); pointer-events: none; }
+  /* Das Gezogene schwebt über dem Zeiger und läuft unter „Neue Gruppe“ durch, damit man liest, worauf man zielt. */
+  .lib-ghost { position: fixed; left: 0; top: 0; z-index: 24; width: 160px; transform: translate(-50%, calc(-100% - 12px)); transition: transform var(--fast); text-align: center; pointer-events: none; }
+  .lib-ghost[data-over-new] { transform: translate(-50%, calc(-100% - 48px)); }
+  .lib-ghost img { width: 160px; display: block; }
+  .lib-ghost b { max-width: 220px; padding: 4px 10px; display: inline-block; overflow: hidden; border-radius: var(--r); background: var(--ink); color: var(--room); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+  .lib-newgroup { position: fixed; left: 50%; bottom: 24px; z-index: 25; width: 300px; height: 56px; translate: -50% 0; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r); background: var(--sheet); box-shadow: 0 0 0 1px var(--ink); font-weight: 650; }
+  .lib-newgroup[data-target] { background: var(--ink); color: var(--sheet); }
+
+  @media (max-width: 1240px) { .lib-bench { gap: 6px; } }
+  /* In Schriftgrößen gemessen: Große Schrift braucht die knappe Fassung schon in breiteren Fenstern. */
+  @container lib-bench (max-width: 80em) {
+    .lib-bench .btn { padding: 0 11px; }
+    .lib-bench .lib-reset { width: 40px; padding: 0; }
+    .lib-reset span { display: none; }
+  }
+  /* Sortierung und „Auswählen“ zeigen nur ihr Zeichen, sonst wäre ein gesuchtes Wort nicht zu lesen. */
+  @container lib-bench (max-width: 67em) {
+    .lib-sort > b, .lib-select span { display: none; }
+    .lib-select .icon { display: block; }
+    .lib-bench .lib-select { width: 40px; padding: 0; }
+    /* Hier braucht die Suche den Platz; zurück geht es über „Alle“ in den Filtern. */
+    .lib-bench .lib-reset { display: none; }
+  }
+  /* Große Schrift im kleinsten Fenster: Auch die Filter rücken zusammen, damit die Suche gefiltert lesbar bleibt. */
+  @container lib-bench (max-width: 50em) {
+    .lib-bench .pick { padding: 0 4px 0 8px; }
+    .lib-bench .lib-loader { width: calc(36px + 6.2em); }
+    .lib-bench .lib-version-pick { width: calc(36px + 7.2em); }
+  }
+}

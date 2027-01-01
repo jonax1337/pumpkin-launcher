@@ -2,7 +2,7 @@
 import type { OpenDialogOptions, SaveDialogOptions } from "@tauri-apps/plugin-dialog";
 
 /** Ordner, den der Mock statt eines Systemdialogs „wählt“: der Browser kennt keine Ordnerpfade. */
-export const MOCK_FOLDER = "C:\\Pumpkin Launcher\\Export";
+const MOCK_FOLDER = "C:\\Pumpkin Launcher\\Export";
 
 /**
  * Dateiauswahl des Browsers statt des Systemdialogs. Der „Pfad“ einer Datei ist ihre Blob-Adresse mit dem Namen

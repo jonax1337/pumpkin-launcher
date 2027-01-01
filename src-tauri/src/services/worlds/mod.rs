@@ -33,6 +33,8 @@ pub use transfer::{export_backups, import};
 /// `icon.png` ist im Spiel 64 × 64; größere Dateien zeigt die Liste nicht.
 const ICON_LIMIT: u64 = 256 * 1024;
 
+const TICKS_PER_DAY: u64 = 24_000;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum GameMode {
@@ -59,6 +61,8 @@ pub struct World {
     pub last_played: Option<u64>,
     pub game_mode: Option<GameMode>,
     pub hardcore: bool,
+    /// Tageszeit der Oberwelt in Ticks ab Sonnenaufgang (0..24000).
+    pub day_time: Option<u32>,
     /// Minecraft-Version, mit der die Welt zuletzt gespielt wurde.
     pub version: Option<String>,
     pub size_bytes: u64,
@@ -84,12 +88,31 @@ struct LevelData {
     #[serde(rename = "hardcore", default)]
     hardcore: bool,
     version: Option<LevelVersion>,
+    /// Nur bis vor 26.1; danach steht die Zeit in [`WorldClocksDat`].
+    day_time: Option<i64>,
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct LevelVersion {
     name: String,
+}
+
+/// `data/minecraft/world_clocks.dat` (ab 26.1): je Weltuhr die bisher gelaufenen Ticks.
+#[derive(Deserialize)]
+struct WorldClocksDat {
+    data: WorldClocks,
+}
+
+#[derive(Deserialize)]
+struct WorldClocks {
+    #[serde(rename = "minecraft:overworld")]
+    overworld: Option<WorldClock>,
+}
+
+#[derive(Deserialize)]
+struct WorldClock {
+    total_ticks: i64,
 }
 
 /// Welten der Instanz, zuletzt gespielte zuerst. Ordner ohne `level.dat` sind keine Welten.
@@ -146,7 +169,7 @@ pub async fn delete_and_forget_target(
 /// Eine Welt aus ihrem Ordner. Ist `level.dat` unlesbar, heißt sie wie der Ordner und lässt sich trotzdem
 /// sichern und löschen.
 fn read_world(dir: &Path, id: &str) -> World {
-    let level = read_level(&dir.join("level.dat")).map(|level: LevelDat| level.data).unwrap_or_else(|err| {
+    let level = read_nbt(&dir.join("level.dat")).map(|level: LevelDat| level.data).unwrap_or_else(|err| {
         tracing::warn!(world = %id, %err, "level.dat nicht lesbar");
         LevelData::default()
     });
@@ -156,6 +179,7 @@ fn read_world(dir: &Path, id: &str) -> World {
         last_played: level.last_played.and_then(|ms| u64::try_from(ms).ok()),
         game_mode: level.game_type.and_then(GameMode::from_id),
         hardcore: level.hardcore,
+        day_time: day_time(dir, level.day_time),
         version: level.version.map(|v| v.name),
         size_bytes: dir_size(dir),
         icon: icon(&dir.join("icon.png")),
@@ -163,8 +187,24 @@ fn read_world(dir: &Path, id: &str) -> World {
     }
 }
 
-/// `level.dat` ist gzip-komprimiertes NBT; `T` nimmt daraus, was es braucht.
-pub(super) fn read_level<T: DeserializeOwned>(path: &Path) -> AppResult<T> {
+/// Die Weltuhr, falls es sie gibt, sonst `DayTime` aus `level.dat`. Ist die Uhr unlesbar, bleibt die Zeit offen:
+/// ein `DayTime` daneben wäre veraltet.
+fn day_time(dir: &Path, level_day_time: Option<i64>) -> Option<u32> {
+    let clocks = dir.join("data/minecraft/world_clocks.dat");
+    let ticks = if clocks.is_file() {
+        read_nbt(&clocks).map(|dat: WorldClocksDat| dat.data.overworld.map(|clock| clock.total_ticks)).unwrap_or_else(|err| {
+            tracing::warn!(path = %clocks.display(), %err, "world_clocks.dat nicht lesbar");
+            None
+        })
+    } else {
+        level_day_time
+    };
+    let ticks = u64::try_from(ticks?).ok()?;
+    u32::try_from(ticks % TICKS_PER_DAY).ok()
+}
+
+/// `level.dat` und die Dateien unter `data/` sind gzip-komprimiertes NBT; `T` nimmt daraus, was es braucht.
+pub(super) fn read_nbt<T: DeserializeOwned>(path: &Path) -> AppResult<T> {
     let mut nbt = Vec::new();
     flate2::read::GzDecoder::new(fs::File::open(path)?).read_to_end(&mut nbt)?;
     Ok(fastnbt::from_bytes(&nbt)?)
@@ -192,7 +232,7 @@ fn dir_size(dir: &Path) -> u64 {
 
 #[cfg(test)]
 mod tests {
-    use super::fixtures::{level_dat, setup};
+    use super::fixtures::{level_dat, level_dat_at, setup, world_clocks};
     use super::*;
     use crate::models::{new_id, Instance, ModLoader, NewInstance};
     use crate::services::{progress::ignored, write_files};
@@ -214,6 +254,37 @@ mod tests {
         assert_eq!((worlds[2].name.as_str(), worlds[2].last_played, worlds[2].game_mode), ("Kaputt", None, None));
         assert!(list(&dirs, "leer").unwrap().is_empty());
         fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Tageszeit der einzigen Welt, deren Ordner genau `files` enthält.
+    fn listed_day_time(files: &[(&str, &[u8])]) -> Option<u32> {
+        let root = std::env::temp_dir().join(new_id());
+        let dirs = Dirs::new(&root);
+        write_files(&dirs.saves("i").join("Welt"), files);
+        let day_time = list(&dirs, "i").unwrap()[0].day_time;
+        fs::remove_dir_all(root).unwrap();
+        day_time
+    }
+
+    #[test]
+    fn day_time_is_the_tick_of_the_day_from_level_dat() {
+        // 3 volle Tage und 13000 Ticks sind Abend des vierten Tages.
+        for (saved, shown) in [(0, Some(0)), (23_999, Some(23_999)), (24_000, Some(0)), (85_000, Some(13_000)), (-1, None), (-24_000, None)] {
+            assert_eq!(listed_day_time(&[("level.dat", &level_dat_at(saved))]), shown, "{saved}");
+        }
+        assert_eq!(listed_day_time(&[("level.dat", &level_dat("Ohne", 1, 0, false))]), None);
+    }
+
+    #[test]
+    fn day_time_comes_from_the_world_clock_since_26_1() {
+        const CLOCKS: &str = "data/minecraft/world_clocks.dat";
+        let level = level_dat_at(1_000);
+        let with_clocks = |clocks: &[u8]| listed_day_time(&[("level.dat", &level), (CLOCKS, clocks)]);
+        // 42000 = 1 Tag + 18000 (Mitternacht); das stehen gebliebene `DayTime` zählt nicht.
+        assert_eq!(with_clocks(&world_clocks("minecraft:overworld", 42_000)), Some(18_000));
+        assert_eq!(with_clocks(&world_clocks("minecraft:overworld", -5)), None);
+        assert_eq!(with_clocks(&world_clocks("minecraft:the_end", 6_000)), None);
+        assert_eq!(with_clocks(b"kein gzip"), None);
     }
 
     #[test]

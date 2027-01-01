@@ -1,75 +1,87 @@
-import type { ReactNode, Ref } from "react";
-import { useSearchParams } from "react-router";
+import type { ComponentProps } from "react";
 import { SHORTCUT } from "@/app/shortcuts";
 import { useI18n } from "@/i18n";
-import { Button, SearchField, Select, Spacer, Toolbar } from "@/ui";
-import { newInstanceParams } from "@/lib/routes";
-import { ALL_LOADERS, LOADER_LABELS } from "@/lib/types";
-import type { LibraryFilters, Sort } from "./libraryModel";
+import { Button, ButtonLink, Icon, Menu, PickButton, SearchField, Segments, Tip, type MenuEntry } from "@/ui";
+import { newInstanceUrl } from "@/lib/routes";
+import { ALL_LOADERS, LOADER_LABELS, type ModLoader } from "@/lib/types";
+import { resetFilters, setFilters } from "./libraryStore";
+import { hasFilters, type LibraryFilters, type Sort } from "./libraryModel";
 
-/** Fenster bis einschließlich 1280 px: Auswahlfelder ohne Beschriftung, damit „Auswählen“ nicht allein umbricht. */
-const HIDE_LABEL = "le-1280:hidden";
+export type View = "models" | "list";
 
-/** „Neue Instanz“: öffnet den Dialog über die Adresse (derselbe Weg wie Strg+N). */
-export function NewInstanceButton() {
-  const { t } = useI18n();
-  const [, setParams] = useSearchParams();
+/** Einträge eines Filters: „alle“ zuerst, darunter die Werte, der gewählte mit Haken. */
+function choices<T extends string>(all: string, value: T | "all", options: [T, string][], choose: (value: T | "all") => void): MenuEntry[] {
+  const entry = (option: T | "all", text: string): MenuEntry => ({ id: option, text, checked: option === value, onSelect: () => choose(option) });
+  return [entry("all", all), "-", ...options.map(([option, text]) => entry(option, text))];
+}
+
+/** Auslöser der Sortierung: Im schmalen Fenster steht nur sein Zeichen da, den Rest sagt der Tooltip. */
+function SortButton({ label, current, ...props }: { label: string; current: string } & ComponentProps<"button">) {
   return (
-    <Button variant="primary" icon="plus" aria-keyshortcuts={SHORTCUT.newInstance} onClick={() => setParams(newInstanceParams(), { replace: true })}>
-      {t("components.newInstance.title")}
-    </Button>
+    <Tip label={label}>
+      <button type="button" className="pick lib-sort" aria-label={label} {...props}>
+        <Icon name="sort" size={18} />
+        <b className="ell font-semibold">{current}</b>
+        <Icon name="down" size={18} />
+      </button>
+    </Tip>
   );
 }
 
-/**
- * Suche, Filter, Sortierung und Auswahlmodus; die Leiste bricht bei Platzmangel um.
- * Im Auswahlmodus (`picking`) steht `bar` als zweite Leiste im selben Platz.
- */
-export function LibraryToolbar({ filters, onFilters, versions, sort, onSort, onPick, pickRef, picking, bar }: {
-  filters: LibraryFilters;
-  onFilters: (patch: Partial<LibraryFilters>) => void;
-  /** Minecraft-Versionen der Instanzen, aus denen der Filter wählen lässt. */
-  versions: string[];
-  sort: Sort;
-  onSort: (sort: Sort) => void;
-  /** Auswahlmodus starten. */
-  onPick: () => void;
-  pickRef: Ref<HTMLButtonElement>;
-  picking: boolean;
-  bar: ReactNode;
+/** Suche, Loader, Version, Sortierung, Ansicht, Auswählen und Neue Instanz. `resettable`: Gefiltert, und es gibt Treffer. */
+export function LibraryToolbar({ filters, versions, sort, onSort, view, onView, resettable, onChoose }: {
+  filters: LibraryFilters; versions: string[]; sort: Sort; onSort: (sort: Sort) => void; view: View; onView: (view: View) => void;
+  resettable: boolean; onChoose: () => void;
 }) {
   const { t } = useI18n();
+  const sorts: [Sort, string][] = [
+    ["recent", t("pages.instances.colLastPlayed")],
+    ["name", t("common.name")],
+    ["playtime", t("pages.instances.colPlaytime")],
+    ["created", t("pages.instances.sortCreated")],
+  ];
+  const sortLabel = sorts.find(([value]) => value === sort)![1];
+  const loaderName = (value: ModLoader) => (value === "vanilla" ? t("library.noLoader") : LOADER_LABELS[value]);
+  const loader = filters.loader === "all" ? t("library.allLoaders") : loaderName(filters.loader);
+  const version = filters.version === "all" ? t("library.allVersions") : filters.version;
   return (
-    <Toolbar search="m" searchWrap altActive={picking} alt={bar}>
-      <SearchField value={filters.query} onChange={(query) => onFilters({ query })} placeholder={t("pages.instances.searchPlaceholder")} />
-      <Select
-        label={t("components.common.loader")}
-        labelClassName={HIDE_LABEL}
-        value={filters.loader}
-        onChange={(loader) => onFilters({ loader: loader as LibraryFilters["loader"] })}
-        options={[{ value: "all", label: t("common.all") }, ...ALL_LOADERS.map((l) => ({ value: l, label: LOADER_LABELS[l] }))]}
+    <div className="lib-bench">
+      <SearchField className="lib-find" value={filters.query} onChange={(query) => setFilters({ query })} label={t("library.searchLabel")} placeholder={t("library.search")} />
+      <Menu
+        align="start"
+        items={choices(t("library.allLoaders"), filters.loader, ALL_LOADERS.map((value) => [value, loaderName(value)]), (value) => setFilters({ loader: value }))}
+        trigger={<PickButton className="lib-loader" value={loader} data-on={filters.loader !== "all" || undefined} />}
       />
-      <Select
-        label={t("common.version")}
-        labelClassName={HIDE_LABEL}
-        value={filters.version}
-        onChange={(version) => onFilters({ version })}
-        options={[{ value: "all", label: t("common.all") }, ...versions.map((v) => ({ value: v, label: v }))]}
+      <Menu
+        align="start"
+        items={choices(t("library.allVersions"), filters.version, versions.map((value) => [value, value]), (value) => setFilters({ version: value }))}
+        trigger={<PickButton className="lib-version-pick" value={version} data-on={filters.version !== "all" || undefined} />}
       />
-      <Select
-        label={t("pages.instances.sortLabel")}
-        labelClassName={HIDE_LABEL}
-        value={sort}
-        onChange={(value) => onSort(value as Sort)}
-        options={[
-          { value: "recent", label: t("pages.instances.colLastPlayed") },
-          { value: "name", label: t("common.name") },
-          { value: "created", label: t("pages.instances.sortCreated") },
-          { value: "playtime", label: t("pages.instances.colPlaytime") },
+      <Menu
+        align="start"
+        items={sorts.map(([value, text]) => ({ id: value, text, checked: value === sort, onSelect: () => onSort(value) }))}
+        trigger={<SortButton label={t("library.sortedBy", { sort: sortLabel })} current={sortLabel} />}
+      />
+      {/* Der Platz bleibt auch ohne Filter frei: Sonst wiche beim Tippen die Suche unter dem Zeiger. */}
+      <Tip label={t("pages.instances.resetSearch")}>
+        <Button className={resettable && hasFilters(filters) ? "lib-reset" : "lib-reset invisible"} icon="close" iconSize={18} aria-label={t("pages.instances.resetSearch")} onClick={resetFilters}>
+          <span>{t("library.reset")}</span>
+        </Button>
+      </Tip>
+      <span className="lib-push" />
+      <Segments
+        className="lib-views" label={t("library.view")} value={view} onChange={onView}
+        items={[
+          { value: "models", label: null, icon: "cube", ariaLabel: t("library.models") },
+          { value: "list", label: null, icon: "list", ariaLabel: t("pages.instances.viewList") },
         ]}
       />
-      <Spacer />
-      <Button ref={pickRef} icon="select" onClick={onPick}>{t("pages.instances.pick")}</Button>
-    </Toolbar>
+      <Tip label={t("pages.instances.pick")}>
+        <Button className="lib-select" icon="check" iconSize={18} aria-label={t("pages.instances.pick")} onClick={onChoose}>
+          <span>{t("pages.instances.pick")}</span>
+        </Button>
+      </Tip>
+      <ButtonLink look="strong" icon="plus" to={newInstanceUrl()} aria-keyshortcuts={SHORTCUT.newInstance}>{t("components.newInstance.title")}</ButtonLink>
+    </div>
   );
 }

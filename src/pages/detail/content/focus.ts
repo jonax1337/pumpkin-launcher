@@ -1,39 +1,24 @@
-/** Frames, die Fokus-Versuche auf ein noch unsichtbares Ziel warten (Platzhalter, Menüs). */
+/** Frames, die Fokus-Versuche auf ein noch unsichtbares Ziel warten (neue Zeilen, Menüs). */
 const FOCUS_RETRY_FRAMES = 60;
 
-/** Der Tabwechsel zu „Updates“ läuft als Navigation und kann ein paar Frames später sichtbar werden. */
-export const UPDATE_FOCUS_RETRY_FRAMES = 30;
-
-/** Ruft `attempt` je Frame auf, bis es gelingt (höchstens `tries` Mal); die Rückgabe bricht die weiteren Versuche ab. */
-export function retryPerFrame(attempt: () => boolean, tries: number) {
-  let frame = 0, failed = 0;
-  const go = () => {
-    if (!attempt() && ++failed < tries) frame = requestAnimationFrame(go);
-  };
-  frame = requestAnimationFrame(go);
-  return () => cancelAnimationFrame(frame);
-}
-
-/** Knopf in den Blick holen und fokussieren; `false`, solange er noch nicht sichtbar ist (für `retryPerFrame`). */
-export function revealAndFocus(button: HTMLElement | null) {
-  if (!button?.checkVisibility({ visibilityProperty: true } as CheckVisibilityOptions)) return false;
-  button.scrollIntoView({ block: "nearest" });
-  button.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
-  return true;
-}
-
 /**
- * Fokus setzen, sobald das Ziel sichtbar ist (Platzhalter erscheinen erst nach dem optimistischen Update,
- * Menüs geben den Fokus einen Takt später ab).
+ * Fokus setzen, sobald das Ziel sichtbar ist: Umsortierte Zeilen erscheinen erst nach dem optimistischen Update, Menüs geben den
+ * Fokus einen Takt später ab.
  */
 export function focusSoon(find: () => HTMLElement | null | undefined) {
-  const focusIfVisible = () => {
+  let failed = 0;
+  const attempt = () => {
     const el = find();
-    if (!el?.isConnected || !el.checkVisibility()) return false;
-    el.focus({ focusVisible: true } as FocusOptions);
-    return true;
+    if (el?.isConnected && el.checkVisibility()) el.focus({ focusVisible: true } as FocusOptions);
+    else if (++failed < FOCUS_RETRY_FRAMES) requestAnimationFrame(attempt);
   };
-  setTimeout(() => {
-    if (!focusIfVisible()) retryPerFrame(focusIfVisible, FOCUS_RETRY_FRAMES - 1);
-  }, 0);
+  setTimeout(attempt, 0);
+}
+
+/** Zeilen verschwinden gleich: Der Fokus geht zur nächsten nach der ersten von ihnen, die bleibt, sonst zur vorigen. */
+export function focusAfterRemoving(modIds: string[]) {
+  const rows = [...document.querySelectorAll<HTMLElement>(".content-row")];
+  const at = rows.findIndex((row) => modIds.includes(row.dataset.mod ?? ""));
+  const others = [...rows.slice(at + 1), ...rows.slice(0, Math.max(at, 0)).reverse()];
+  focusSoon(() => (rows[at]?.isConnected ? null : others.find((row) => row.isConnected)?.querySelector<HTMLElement>("[role=checkbox], .more")));
 }

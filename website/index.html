@@ -1,103 +1,182 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-room="village">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#070a11" />
+  <meta name="theme-color" content="#B9DDF0" />
   <meta name="description" content="Keep your Minecraft worlds and modded setups together. Browse Modrinth, CurseForge, FTB and Technic, or import a pack you already love. Download the Pumpkin Launcher beta." />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="en_US" />
-  <meta property="og:title" content="Pumpkin Launcher · One more adventure." />
+  <meta property="og:title" content="Pumpkin Launcher for Minecraft: Java Edition" />
   <meta property="og:description" content="A Minecraft: Java Edition launcher for your survival saves, ambitious builds and next modpack obsession. Available for Windows, macOS and Linux." />
-  <title>Pumpkin Launcher · One more adventure.</title>
+  <title>Pumpkin Launcher for Minecraft: Java Edition</title>
   <link rel="icon" type="image/svg+xml" href="./assets/brand/favicon.svg" />
   <link rel="stylesheet" href="./style.css" />
+  <!-- The journey's first picture, ahead of the lazy images; the calm version never asks for it. -->
+  <link rel="preload" as="image" href="./assets/models/model-day.webp" media="(min-width: 1000px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)" fetchpriority="high" />
   <script type="module" src="./main.js"></script>
 </head>
-<body class="marketing">
-  <span class="top-marker" aria-hidden="true"></span>
+<body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header" id="top" tabindex="-1">
-    <a class="brand" href="#top" aria-label="Pumpkin Launcher, back to top"><img src="./assets/brand/mark.svg" width="38" height="38" alt="" /><img class="brand-wordmark" src="./assets/brand/wordmark.svg" width="192" height="48" alt="Pumpkin Launcher" /></a>
-    <nav aria-label="Main navigation"><a href="#worlds">Your worlds</a><a href="#features">Features</a><a href="#download">Download</a><a href="#faq">FAQ</a></nav>
-    <a class="button button-small" href="#download"><span data-download-cta="short">Download</span> <span data-icon="download" aria-hidden="true"></span></a>
+    <a class="brand" href="#top" aria-label="Pumpkin, back to top"><img src="./assets/brand/mark.svg" width="36" height="36" alt="" />Pumpkin</a>
+    <nav aria-label="Main navigation"><a href="#layers">Setups</a><a href="#worlds">Worlds</a><a href="#library">Library</a><a href="#skins">Skins</a><a href="#faq">FAQ</a><a class="button" href="#download">Download</a></nav>
   </header>
   <main id="main" tabindex="-1">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-landscape"><img src="./assets/world-forest.png" width="640" height="360" alt="" fetchpriority="high" /></div>
-      <div class="hero-shade"></div>
-      <div class="hero-content wrap">
-        <p class="eyebrow"><span class="tiny-square" aria-hidden="true"></span> MINECRAFT: JAVA EDITION. VANILLA &amp; MODDED.</p>
-        <h1 id="hero-title"><span class="title-line"><span>ONE MORE</span></span><span class="title-line"><span class="copper">ADVENTURE.</span></span></h1>
-        <p class="hero-description">Your survival save. Your latest modpack. That build you keep coming back to. Keep them together in Pumpkin, with a separate setup for each.</p>
-        <div class="hero-actions"><a class="button" href="#download"><span data-icon="download" aria-hidden="true"></span> <span data-download-cta="full">Download the beta</span></a></div>
-      </div>
-      <div class="hero-bottom wrap"><span>VANILLA OR MODDED. YOUR CALL.</span><div><span>VANILLA</span><span>FABRIC</span><span>FORGE</span><span>NEOFORGE</span><span>QUILT</span></div><img src="./assets/brand/mark.svg" width="40" height="40" alt="Pumpkin Launcher Pumpkin Block logo" /></div>
-    </section>
-    <section class="worlds section" id="worlds" tabindex="-1" aria-labelledby="worlds-title">
-      <div class="wrap"><h2 id="worlds-title">WHAT ARE<br />WE <span class="outline-type">PLAYING?</span></h2><p class="section-description">Back to your survival base, or into a pack you've never tried?<br />Keep both ready for when the mood changes.</p></div>
-      <div class="world-grid wrap">
-        <article class="world-card world-vanilla"><img src="./assets/world-forest.png" width="640" height="360" alt="Pixel sunset over a pine forest" loading="lazy" /><div><span>VANILLA</span><h3>BACK TO<br />BASICS.</h3><p>Pick a Minecraft version and start a world.<br />No modpack required.</p></div></article>
-        <article class="world-card world-modded"><img src="./assets/world-nether.png" width="640" height="360" alt="Glowing pixel lava landscape in the Nether" loading="lazy" /><div><span>MODS &amp; MODPACKS</span><h3>GO OFF<br />SCRIPT.</h3><p>Build a custom mod list or dive into a ready-made pack. See where it takes you.</p></div></article>
-        <article class="world-card world-own"><img src="./assets/world-snow.png" width="640" height="360" alt="Snow-covered pixel mountains" loading="lazy" /><div><span>SEPARATE INSTANCES</span><h3>ROOM FOR<br />ONE MORE.</h3><p>Give every playthrough its own mods, game version and settings.</p></div></article>
-      </div>
-    </section>
-    <section class="details-section wrap section" id="features" tabindex="-1" aria-labelledby="details-title">
-      <div class="details-heading"><span data-icon="tasks" aria-hidden="true"></span><h2 id="details-title">YOUR MODS.<br /><span class="muted-type">YOUR RULES.</span></h2></div>
-      <div class="feature-list">
-        <article><span data-icon="folder" aria-hidden="true"></span><div><h3>SWITCH WORLDS, NOT SETTINGS.</h3><p>Keep a Fabric survival run next to a Forge modpack without mixing their files. Each instance has its own version, mods and settings, with support for Vanilla, Fabric, Forge, NeoForge and Quilt.</p></div></article>
-        <article><span data-icon="search" aria-hidden="true"></span><div><h3>BROWSE BEYOND ONE STORE.</h3><p>Explore Modrinth, CurseForge, Feed the Beast and Technic from the launcher. Find your next pack or add a new mod to the setup you're already playing.</p></div></article>
-        <article><span data-icon="download" aria-hidden="true"></span><div><h3>BRING A PACK YOU ALREADY LOVE.</h3><p>Have a .mrpack file saved? Import it as its own instance. No need to track down every mod again.</p></div></article>
-      </div>
-    </section>
-    <section class="download section" id="download" tabindex="-1" aria-labelledby="download-title">
-      <div class="wrap">
-        <div class="download-head">
-          <div><p class="eyebrow"><span class="tiny-square" aria-hidden="true"></span> PUMPKIN LAUNCHER · LATEST BETA</p><h2 id="download-title">LET'S <span class="copper">PLAY.</span></h2><p class="section-description">Pick your platform to download the latest beta. Installers are hosted on GitHub.</p></div>
-          <div class="brand-note"><img src="./assets/brand/mark.svg" width="48" height="48" alt="" /><p>Beta build.<br />Feedback welcome.</p></div>
+    <div class="journey">
+      <div class="stage"><div class="stage-view">
+        <div class="model" aria-hidden="true">
+          <img class="part shadow" src="./assets/models/model-shadow.webp" width="553" height="244" alt="" loading="lazy" />
+          <img class="part shadow-open" src="./assets/models/model-shadow-open.webp" width="650" height="228" alt="" loading="lazy" />
+          <div class="part layer low"><img src="./assets/models/model-low.webp" width="974" height="576" alt="" loading="lazy" /></div>
+          <div class="part layer mid"><img src="./assets/models/model-mid.webp" width="974" height="577" alt="" loading="lazy" /></div>
+          <div class="part layer top"><img src="./assets/models/model-top.webp" width="974" height="600" alt="" loading="lazy" /></div>
+          <div class="part layer things"><img src="./assets/models/model-things.webp" width="805" height="683" alt="" loading="lazy" /></div>
+          <img class="part closed" src="./assets/models/model-day.webp" width="1124" height="1018" alt="" loading="lazy" />
+          <img class="part evening" src="./assets/models/model-evening.webp" width="1750" height="898" alt="" loading="lazy" />
+          <img class="part night" src="./assets/models/model-night.webp" width="1387" height="1025" alt="" loading="lazy" />
         </div>
-        <div class="platform-grid" data-platform-grid>
-          <article class="platform-card" data-platform="windows" data-os-name="Windows" aria-labelledby="download-windows">
-            <div class="platform-banner"><img src="./assets/platform-windows.svg" width="640" height="256" alt="Pixel-art Windows 11 four-pane logo" loading="lazy" /></div>
-            <div class="platform-body">
-              <p class="platform-flag">RECOMMENDED FOR YOUR SYSTEM</p>
-              <h3 id="download-windows">Windows</h3>
-              <p class="platform-req">Windows 10 or 11, 64-bit</p>
-              <a class="button platform-button" href="https://github.com/jonax1337/pumpkin-launcher/releases/latest/download/Pumpkin.Launcher_x64-setup.exe" rel="noopener"><span class="platform-button-label"><span data-icon="download" aria-hidden="true"></span>Get for Windows</span><small>.exe · Installer</small></a>
-              <div class="platform-help-row"><span>Installation guide</span><button class="button button-small platform-help" type="button" data-install-guide="windows" aria-label="Open Windows installation guide" aria-haspopup="dialog" aria-controls="install-guide" hidden><span data-icon="info" aria-hidden="true"></span></button></div>
-            </div>
-          </article>
-          <article class="platform-card" data-platform="macos" data-os-name="macOS" aria-labelledby="download-macos">
-            <div class="platform-banner"><img src="./assets/platform-macos.svg" width="640" height="256" alt="Pixel-art Apple logo for macOS" loading="lazy" /></div>
-            <div class="platform-body">
-              <p class="platform-flag">RECOMMENDED FOR YOUR SYSTEM</p>
-              <h3 id="download-macos">macOS</h3>
-              <p class="platform-req">macOS, universal for Apple Silicon and Intel</p>
-              <a class="button platform-button" href="https://github.com/jonax1337/pumpkin-launcher/releases/latest/download/Pumpkin.Launcher_universal.dmg" rel="noopener"><span class="platform-button-label"><span data-icon="download" aria-hidden="true"></span>Get for macOS</span><small>.dmg · Universal</small></a>
-              <div class="platform-help-row"><span>Installation guide</span><button class="button button-small platform-help" type="button" data-install-guide="macos" aria-label="Open macOS installation guide" aria-haspopup="dialog" aria-controls="install-guide" hidden><span data-icon="info" aria-hidden="true"></span></button></div>
-            </div>
-          </article>
-          <article class="platform-card" data-platform="linux" data-os-name="Linux" aria-labelledby="download-linux">
-            <div class="platform-banner"><img src="./assets/platform-linux.svg" width="640" height="256" alt="Pixel-art penguin for Linux" loading="lazy" /></div>
-            <div class="platform-body">
-              <p class="platform-flag">RECOMMENDED FOR YOUR SYSTEM</p>
-              <h3 id="download-linux">Linux</h3>
-              <p class="platform-req">Linux x64 with WebKitGTK 4.1</p>
-              <a class="button platform-button" href="https://github.com/jonax1337/pumpkin-launcher/releases/latest/download/Pumpkin.Launcher_amd64.AppImage" rel="noopener"><span class="platform-button-label"><span data-icon="download" aria-hidden="true"></span>Get for Linux</span><small>.AppImage · Portable</small></a>
-              <a class="platform-alt" href="https://github.com/jonax1337/pumpkin-launcher/releases/latest/download/Pumpkin.Launcher_amd64.deb" rel="noopener">Or download the .deb <span aria-hidden="true">↗</span></a>
-              <div class="platform-help-row"><span>Installation guide</span><button class="button button-small platform-help" type="button" data-install-guide="linux" aria-label="Open Linux installation guide" aria-haspopup="dialog" aria-controls="install-guide" hidden><span data-icon="info" aria-hidden="true"></span></button></div>
-            </div>
-          </article>
+        <div class="sheet"></div>
+        <span class="visually-hidden" tabindex="-1" data-start-of="layers">Layers of a setup</span>
+        <nav class="layer-tabs" aria-label="Layers of a setup">
+          <a class="tab-things" href="#looks">Look</a>
+          <a class="tab-top" href="#mods">Mods</a>
+          <a class="tab-mid" href="#loader">Loader</a>
+          <a class="tab-low" href="#minecraft">Minecraft</a>
+        </nav>
+      </div></div>
+      <section class="hero" data-room="village" aria-labelledby="hero-title">
+        <img class="still day" src="./assets/models/model-day-shadow.webp" width="1385" height="1024" alt="A small block model of a village: a house with a red roof, a windmill, a pumpkin patch and a stream with a bridge" loading="lazy" />
+        <div class="hero-text">
+          <h1 id="hero-title">Pumpkin Launcher</h1>
+          <p>Your survival save, your latest modpack, that build you keep coming back to. Keep them together, with a separate setup for each.</p>
+          <a class="button block" href="#download"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4v8h5l-7 7-7-7h5zM4 19h16v3H4z"/></svg><span data-download-cta>Download the beta</span></a>
         </div>
-        <div class="download-foot">
-          <p class="download-help">Download not starting? <a href="https://github.com/jonax1337/pumpkin-launcher/releases" rel="noopener">View all releases on GitHub</a>.</p>
-          <p class="download-desktop" data-desktop-note>The launcher is a desktop application.</p>
-          <noscript><p class="download-help"><a href="https://github.com/jonax1337/pumpkin-launcher/blob/main/README.md#download-and-install" rel="noopener">Read the installation guides on GitHub</a>.</p></noscript>
+      </section>
+      <section class="layers" id="layers" data-room="village" tabindex="-1" aria-labelledby="layers-title">
+        <div class="passage intro">
+          <div>
+            <h2 id="layers-title">Every setup is a small model</h2>
+            <p>The launcher calls a setup an instance. Open one up and you find four layers: how it looks, the mods, the loader, and Minecraft itself.</p>
+          </div>
         </div>
+        <section class="passage" id="looks" data-layer="things" tabindex="-1" aria-labelledby="looks-title">
+          <img class="still" src="./assets/models/model-things.webp" width="805" height="683" alt="The top layer: house, windmill, trees, bridge and pumpkin patch" loading="lazy" />
+          <div>
+            <h3 id="looks-title">Look</h3>
+            <p>The part you see first. Add your own resource packs and shaders, whatever lies underneath.</p>
+            <dl>
+              <div><dt>Resource packs</dt><dd>Choose which ones are active.</dd></div>
+              <div><dt>Shaders</dt><dd>Save them on or off as part of a profile.</dd></div>
+            </dl>
+          </div>
+        </section>
+        <section class="passage" id="mods" data-layer="top" tabindex="-1" aria-labelledby="mods-title">
+          <img class="still" src="./assets/models/model-top.webp" width="974" height="600" alt="The second layer: grassy ground" loading="lazy" />
+          <div>
+            <h3 id="mods-title">Mods</h3>
+            <p>Explore Modrinth, CurseForge, Feed the Beast and Technic from the launcher. Find your next pack, or add a new mod to the setup you're already playing.</p>
+            <dl>
+              <div><dt>Profiles</dt><dd>Save which mods and shaders are on, and switch between sets.</dd></div>
+              <div><dt>Updates</dt><dd>Manage updates for what you added.</dd></div>
+            </dl>
+          </div>
+        </section>
+        <section class="passage" id="loader" data-layer="mid" tabindex="-1" aria-labelledby="loader-title">
+          <img class="still" src="./assets/models/model-mid.webp" width="974" height="577" alt="The third layer: earth" loading="lazy" />
+          <div>
+            <h3 id="loader-title">Loader</h3>
+            <p>Mods need a loader. Choose the one yours were made for, and Pumpkin installs it.</p>
+            <ul class="names"><li>Fabric</li><li>Forge</li><li>NeoForge</li><li>Quilt</li></ul>
+            <p>Playing Vanilla? Then you can do without this layer.</p>
+          </div>
+        </section>
+        <section class="passage" id="minecraft" data-layer="low" tabindex="-1" aria-labelledby="minecraft-title">
+          <img class="still" src="./assets/models/model-low.webp" width="974" height="576" alt="The bottom layer: stone" loading="lazy" />
+          <div>
+            <h3 id="minecraft-title">Minecraft</h3>
+            <p>Pick a version and start a world. Pumpkin downloads the game and the matching Java runtime for you.</p>
+            <dl>
+              <div><dt>Memory and Java</dt><dd>Set for each setup on its own.</dd></div>
+              <div><dt>Launch settings</dt><dd>For one setup, or for all of them.</dd></div>
+            </dl>
+          </div>
+        </section>
+      </section>
+      <section class="worlds" id="worlds" tabindex="-1" aria-labelledby="worlds-title">
+        <div class="passage" data-room="village">
+          <img class="still day" src="./assets/models/model-day-shadow.webp" width="1385" height="1024" alt="The model in daylight" loading="lazy" />
+          <div>
+            <h2 id="worlds-title">Straight back to your world</h2>
+            <p>On Minecraft 1.20 and newer, start the game right in the world you want. Servers and world datapacks are managed in the same place.</p>
+          </div>
+        </div>
+        <div class="passage" data-room="evening">
+          <img class="still dusk" src="./assets/models/model-evening.webp" width="1750" height="898" alt="The same model in the evening, with long shadows and lit windows" loading="lazy" />
+          <div>
+            <h3>Backed up before dark</h3>
+            <p>Back up a world whenever you like, or switch on automatic backups and stop thinking about it.</p>
+          </div>
+        </div>
+        <div class="passage" data-room="night">
+          <img class="still dark" src="./assets/models/model-night.webp" width="1387" height="1025" alt="The same model at night, light falling from the windows" loading="lazy" />
+          <div>
+            <h3>Restored next to the old one</h3>
+            <p>Restoring a backup creates a new world instead of overwriting the one you have. Modpack updates keep your worlds and your own changes, too.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+    <section class="library" id="library" data-room="islands" tabindex="-1" aria-labelledby="library-title">
+      <div class="library-text">
+        <h2 id="library-title">Room for one more</h2>
+        <p>Keep a Fabric survival run next to a Forge modpack without mixing their files. Every setup has its own worlds, mods and game version, and a landscape you recognize it by.</p>
+        <p>Already have a pack? Import a .mrpack file as its own setup, or bring setups over from Prism Launcher, MultiMC, the Modrinth App, the CurseForge App or ATLauncher.</p>
+      </div>
+      <fieldset class="landscapes">
+        <legend class="visually-hidden">Landscapes. Choosing one colors this page.</legend>
+        <label class="landscape village"><input type="radio" name="landscape" value="village" /><span class="landscape-model"><img src="./assets/models/landscape-village.webp" width="748" height="553" alt="" loading="lazy" /></span><span class="landscape-name">Village</span></label>
+        <label class="landscape coast"><input type="radio" name="landscape" value="coast" /><span class="landscape-model"><img src="./assets/models/landscape-coast.webp" width="833" height="560" alt="" loading="lazy" /></span><span class="landscape-name">Coast</span></label>
+        <label class="landscape factory"><input type="radio" name="landscape" value="factory" /><span class="landscape-model"><img src="./assets/models/landscape-factory.webp" width="698" height="610" alt="" loading="lazy" /></span><span class="landscape-name">Factory</span></label>
+        <label class="landscape islands"><input type="radio" name="landscape" value="islands" checked /><span class="landscape-model"><img src="./assets/models/landscape-islands.webp" width="785" height="556" alt="" loading="lazy" /></span><span class="landscape-name">Islands</span></label>
+        <label class="landscape jungle"><input type="radio" name="landscape" value="jungle" /><span class="landscape-model"><img src="./assets/models/landscape-jungle.webp" width="813" height="523" alt="" loading="lazy" /></span><span class="landscape-name">Jungle</span></label>
+        <label class="landscape snow"><input type="radio" name="landscape" value="snow" /><span class="landscape-model"><img src="./assets/models/landscape-snow.webp" width="762" height="537" alt="" loading="lazy" /></span><span class="landscape-name">Snow</span></label>
+        <label class="landscape canyon"><input type="radio" name="landscape" value="canyon" /><span class="landscape-model"><img src="./assets/models/landscape-canyon.webp" width="800" height="593" alt="" loading="lazy" /></span><span class="landscape-name">Canyon</span></label>
+      </fieldset>
+    </section>
+    <section class="skins" id="skins" data-room="jungle" tabindex="-1" aria-labelledby="skins-title">
+      <div class="skins-text">
+        <h2 id="skins-title">See your skin from every side</h2>
+        <p>Keep your skins and capes in one place and preview them in 3D before you wear them.</p>
+      </div>
+      <div class="figures" role="img" aria-label="Five block figures on small plinths. The one in front wears a straw hat and an orange cape.">
+        <img class="figure" src="./assets/models/skin-diver.webp" width="688" height="654" alt="" loading="lazy" />
+        <img class="figure" src="./assets/models/skin-beekeeper.webp" width="688" height="654" alt="" loading="lazy" />
+        <img class="figure" src="./assets/models/skin-snow-runner.webp" width="688" height="654" alt="" loading="lazy" />
+        <img class="figure" src="./assets/models/skin-night-watch.webp" width="688" height="654" alt="" loading="lazy" />
+        <div class="figure turning"><img src="./assets/models/skin-turn.webp" width="5872" height="1356" alt="" loading="lazy" /></div>
       </div>
     </section>
-    <section class="faq-section wrap section" id="faq" tabindex="-1" aria-labelledby="faq-title">
-      <div class="faq-heading"><p class="eyebrow">A FEW THINGS FIRST</p><h2 id="faq-title">GOOD TO<br /><span class="copper">KNOW.</span></h2><div class="brand-note"><img src="./assets/brand/mark.svg" width="48" height="48" alt="" /><p>Pumpkin Block.<br />Your worlds, one click.</p></div></div>
+    <!-- screens -->
+    <section class="screens" data-room="canyon" aria-labelledby="screens-title">
+      <div>
+        <h2 id="screens-title">And this is the launcher</h2>
+        <fieldset class="screen-choice">
+          <legend class="visually-hidden">Screens of the launcher</legend>
+          <label><input type="radio" name="screen" value="home" checked /><strong>Home</strong><span>One setup in front of you, the recent ones beside it.</span></label>
+          <label><input type="radio" name="screen" value="layers" /><strong>Layers</strong><span>A setup, opened into its layers.</span></label>
+          <label><input type="radio" name="screen" value="discover" /><strong>Discover</strong><span>Finding mods for the setup you're playing.</span></label>
+        </fieldset>
+      </div>
+      <div class="screen-frame">
+        <img class="screen-home" src="./public/launcher-home.webp" width="2880" height="1800" alt="Pumpkin Launcher start screen with one setup as a model, its name and the Play button" loading="lazy" />
+        <img class="screen-setup" src="./public/launcher-setup.webp" width="2880" height="1800" alt="An opened setup: the model in four layers on the left, its mods on the right" loading="lazy" />
+        <img class="screen-discover" src="./public/launcher-discover.webp" width="2880" height="1800" alt="Browsing mods for a setup in the launcher" loading="lazy" />
+      </div>
+    </section>
+    <!-- /screens -->
+    <section class="faq" id="faq" data-room="canyon" tabindex="-1" aria-labelledby="faq-title">
+      <h2 id="faq-title">Good to know</h2>
       <div class="faq-list">
         <details><summary>What does Pumpkin do?</summary><p>Pumpkin is an independent launcher for Minecraft: Java Edition. Use it to keep separate game setups, browse mods and modpacks, and launch the one you want to play.</p></details>
         <details><summary>Is it ready to use?</summary><p>The beta is available now. Get the Windows, Linux (AppImage or .deb) or macOS (.dmg) installer from the <a href="#download">download section</a>. Builds are hosted on GitHub and aren't code-signed yet, so Windows and macOS may warn you on first launch. Windows is the primary test platform; Linux and macOS builds haven't yet been tested on real devices. The source is on <a href="https://github.com/jonax1337/pumpkin-launcher" rel="noopener">GitHub</a> too.</p></details>
@@ -106,12 +185,59 @@
         <details><summary>Do I still need to own Minecraft?</summary><p>Yes. You'll need Minecraft: Java Edition to play. Pumpkin is an independent launcher, not a copy of the game or an official Mojang or Microsoft product.</p></details>
       </div>
     </section>
-    <section class="outro" aria-labelledby="start-title"><img class="outro-landscape" src="./assets/world-sea.png" width="640" height="360" alt="" loading="lazy" /><div class="outro-shade"></div><div class="outro-content wrap"><img class="outro-mark" src="./assets/brand/mark.svg" width="80" height="80" alt="Pumpkin Launcher Pumpkin Block logo" /><h2 id="start-title">GOT A<br /><span class="copper">WORLD</span><br />IN MIND?</h2><p>Download the beta, pick a version or a modpack,<br />and make yourself at home.</p><a href="#download" class="button"><span data-icon="download" aria-hidden="true"></span> DOWNLOAD PUMPKIN</a></div></section>
+    <section class="download" id="download" data-room="village" tabindex="-1" aria-labelledby="download-title">
+      <div class="download-text">
+        <h2 id="download-title">Pick your system</h2>
+        <p>Get the latest beta. Installers are hosted on GitHub, and feedback is welcome.</p>
+        <p class="download-desktop" data-desktop-note>The launcher is a desktop application.</p>
+        <img src="./assets/models/pumpkin.webp" width="722" height="623" alt="" loading="lazy" />
+      </div>
+      <div class="download-list">
+        <div data-platform-list>
+          <article class="platform" data-platform="windows" data-os-name="Windows" aria-labelledby="download-windows">
+            <div class="platform-name">
+              <h3 id="download-windows">Windows</h3>
+              <p>Windows 10 or 11, 64-bit</p>
+              <p class="platform-flag">This is your system</p>
+            </div>
+            <div class="platform-actions">
+              <a class="button platform-main" href="https://github.com/jonax1337/pumpkin-launcher/releases/latest/download/Pumpkin.Launcher_x64-setup.exe" rel="noopener"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4v8h5l-7 7-7-7h5zM4 19h16v3H4z"/></svg><span>Get for Windows<small>.exe installer</small></span></a>
+              <button class="link" type="button" data-install-guide="windows" aria-haspopup="dialog" aria-controls="install-guide" hidden>Installation guide<span class="visually-hidden"> for Windows</span></button>
+            </div>
+          </article>
+          <article class="platform" data-platform="macos" data-os-name="macOS" aria-labelledby="download-macos">
+            <div class="platform-name">
+              <h3 id="download-macos">macOS</h3>
+              <p>Universal for Apple Silicon and Intel</p>
+              <p class="platform-flag">This is your system</p>
+            </div>
+            <div class="platform-actions">
+              <a class="button platform-main" href="https://github.com/jonax1337/pumpkin-launcher/releases/latest/download/Pumpkin.Launcher_universal.dmg" rel="noopener"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4v8h5l-7 7-7-7h5zM4 19h16v3H4z"/></svg><span>Get for macOS<small>.dmg disk image</small></span></a>
+              <button class="link" type="button" data-install-guide="macos" aria-haspopup="dialog" aria-controls="install-guide" hidden>Installation guide<span class="visually-hidden"> for macOS</span></button>
+            </div>
+          </article>
+          <article class="platform" data-platform="linux" data-os-name="Linux" aria-labelledby="download-linux">
+            <div class="platform-name">
+              <h3 id="download-linux">Linux</h3>
+              <p>x64 with WebKitGTK 4.1</p>
+              <p class="platform-flag">This is your system</p>
+            </div>
+            <div class="platform-actions">
+              <a class="button platform-main" href="https://github.com/jonax1337/pumpkin-launcher/releases/latest/download/Pumpkin.Launcher_amd64.AppImage" rel="noopener"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4v8h5l-7 7-7-7h5zM4 19h16v3H4z"/></svg><span>Get for Linux<small>.AppImage, portable</small></span></a>
+              <a class="button" href="https://github.com/jonax1337/pumpkin-launcher/releases/latest/download/Pumpkin.Launcher_amd64.deb" rel="noopener"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4v8h5l-7 7-7-7h5zM4 19h16v3H4z"/></svg><span>Get the .deb<small>Debian and Ubuntu</small></span></a>
+              <button class="link" type="button" data-install-guide="linux" aria-haspopup="dialog" aria-controls="install-guide" hidden>Installation guide<span class="visually-hidden"> for Linux</span></button>
+            </div>
+          </article>
+        </div>
+        <p class="download-help">Download not starting? <a href="https://github.com/jonax1337/pumpkin-launcher/releases" rel="noopener">View all releases on GitHub</a>.</p>
+        <noscript><p class="download-help"><a href="https://github.com/jonax1337/pumpkin-launcher/blob/main/README.md#download-and-install" rel="noopener">Read the installation guides on GitHub</a>.</p></noscript>
+      </div>
+    </section>
   </main>
   <dialog id="install-guide" class="install-dialog" aria-labelledby="install-guide-title">
     <div class="install-dialog-head">
-      <div><p class="eyebrow">GET READY TO PLAY</p><h2 id="install-guide-title" tabindex="-1">Installation guide</h2></div>
-      <form method="dialog"><button class="button button-small dialog-close" type="submit" aria-label="Close installation guide"><span data-icon="close" aria-hidden="true"></span></button></form>
+      <h2 id="install-guide-title" tabindex="-1">Installation guide</h2>
+      <form method="dialog"><button class="dialog-close" type="submit" aria-label="Close installation guide"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.200 4 12 9.800 17.800 4 20 6.200 14.200 12 20 17.800 17.800 20 12 14.200 6.200 20 4 17.800 9.800 12 4 6.200z"/></svg></button></form>
     </div>
     <div class="install-dialog-content">
       <section class="install-guide-panel" data-guide-platform="windows" hidden>
@@ -119,7 +245,7 @@
         <ol class="install-steps">
           <li>Download <code>Pumpkin.Launcher_x64-setup.exe</code> using <strong>Get for Windows</strong>.</li>
           <li>Make sure <a href="https://developer.microsoft.com/en-us/microsoft-edge/webview2/#download-section" rel="noopener">Microsoft WebView2 Runtime</a> is installed. Pumpkin needs it to display the app.</li>
-          <li>Open the downloaded <code>.exe</code>. If SmartScreen shows <strong>Windows protected your PC</strong>, and you trust this repository's download, select <strong>More info → Run anyway</strong>.</li>
+          <li>Open the downloaded <code>.exe</code>. If SmartScreen shows <strong>Windows protected your PC</strong>, and you trust this repository's download, select <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
           <li>Follow the installer prompts. Pumpkin installs for your Windows user. When installation finishes, open Pumpkin Launcher.</li>
         </ol>
       </section>
@@ -128,7 +254,7 @@
         <ol class="install-steps">
           <li>Download <code>Pumpkin.Launcher_universal.dmg</code> using <strong>Get for macOS</strong>, then open the disk image.</li>
           <li>Drag <strong>Pumpkin Launcher</strong> to <strong>Applications</strong>. Open Applications and launch Pumpkin from there.</li>
-          <li>If macOS blocks opening, proceed only if you trust this repository's download. After trying to open the app, go to <strong>System Settings → Privacy &amp; Security</strong>, find the blocked-app message and choose <strong>Open Anyway</strong>. Authenticate if asked, then confirm <strong>Open</strong>. On older macOS versions where available, Control-click or right-click the app in Applications, choose <strong>Open</strong>, then confirm. Follow <a href="https://support.apple.com/en-us/102445" rel="noopener">Apple's app approval guidance</a>; do not disable system security protections.</li>
+          <li>If macOS blocks opening, proceed only if you trust this repository's download. After trying to open the app, go to <strong>System Settings</strong>, then <strong>Privacy &amp; Security</strong>, find the blocked-app message and choose <strong>Open Anyway</strong>. Authenticate if asked, then confirm <strong>Open</strong>. On older macOS versions where available, Control-click or right-click the app in Applications, choose <strong>Open</strong>, then confirm. Follow <a href="https://support.apple.com/en-us/102445" rel="noopener">Apple's app approval guidance</a>; do not disable system security protections.</li>
           <li>On Apple Silicon, Minecraft versions through <strong>1.18.2</strong> need <strong>Rosetta 2</strong>. Install it when macOS prompts before playing those versions.</li>
         </ol>
       </section>
@@ -152,15 +278,18 @@
         <h3 id="install-first-launch">Your first launch</h3>
         <ol class="install-steps">
           <li>Choose <strong>Sign in with Microsoft</strong>. Use an account that owns <strong>Minecraft: Java Edition</strong>; Bedrock alone is not enough. Complete sign-in in your browser, or choose <strong>Use a code instead</strong>.</li>
-          <li>At <strong>How do you want to start?</strong>, choose <strong>Plain Minecraft → Create and play</strong>. Pumpkin downloads the required game files and matching Java runtime automatically; no separate Java or Minecraft installation is needed.</li>
-          <li>Next time, select your setup in the library and press <strong>Play</strong>. If you already completed onboarding, use <strong>Library → New instance → Custom instance</strong>, explicitly set <strong>Loader</strong> to <strong>Vanilla</strong>, then choose <strong>Create</strong> and <strong>Play</strong>.</li>
+          <li>At <strong>Where do you start?</strong>, choose <strong>Plain Minecraft</strong>, then <strong>Create and play</strong>. Pumpkin downloads the required game files and matching Java runtime automatically; no separate Java or Minecraft installation is needed.</li>
+          <li>Next time your setup is waiting on <strong>Home</strong>. Press <strong>Play</strong>. To add another one without mods, open <strong>New instance</strong>, pick the <strong>Loader</strong> layer, choose <strong>No loader</strong>, then <strong>Create and play</strong>.</li>
         </ol>
         <p class="guide-note">If your account has no Minecraft profile yet, open the official Minecraft Launcher once to choose a player name, then return to Pumpkin.</p>
         <p>Still having startup or sign-in trouble? Ask in <a href="https://github.com/jonax1337/pumpkin-launcher/discussions" rel="noopener">GitHub Discussions</a> and include your operating system and the error message. Never share passwords or sign-in codes.</p>
       </section>
     </div>
   </dialog>
-  <footer class="site-footer wrap"><div class="footer-top"><a class="brand" href="#top" aria-label="Pumpkin Launcher, back to top"><img src="./assets/brand/mark.svg" width="34" height="34" alt="" /><img class="brand-wordmark" src="./assets/brand/wordmark.svg" width="192" height="48" alt="Pumpkin Launcher" /></a><p>An independent launcher. A soft spot for pumpkins.</p><a href="#faq">GOT QUESTIONS? ↗</a></div><div class="footer-bottom"><span>© 2026 Pumpkin Launcher</span><p>Not an official Minecraft product. Not affiliated with Mojang or Microsoft.</p><nav class="footer-legal" aria-label="Legal"><a href="./privacy/">Privacy policy</a><a href="./legal-notice/">Legal notice</a></nav></div></footer>
-  <a class="button button-small back-to-top" href="#top" aria-label="Back to top" title="Back to top" hidden><span data-icon="arrow-up" aria-hidden="true"></span></a>
+  <footer class="site-footer">
+    <p>© 2026 Pumpkin Launcher</p>
+    <p>Not an official Minecraft product. Not affiliated with Mojang or Microsoft.</p>
+    <nav aria-label="Legal"><a href="https://github.com/jonax1337/pumpkin-launcher" rel="noopener">GitHub</a><a href="./privacy/">Privacy policy</a><a href="./legal-notice/">Legal notice</a></nav>
+  </footer>
 </body>
 </html>

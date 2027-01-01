@@ -23,6 +23,9 @@ use std::path::Path;
 use tauri::{Emitter, Manager};
 use tracing_subscriber::EnvFilter;
 
+/// Farbe des leeren Fensters bei dunklem System; die helle steht in tauri.conf.json, beide auch in index.html.
+const NIGHT_ROOM: tauri::window::Color = tauri::window::Color(0x13, 0x22, 0x2F, 0xFF);
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tracing_subscriber::fmt()
@@ -103,11 +106,14 @@ pub fn run() {
             services::argfile::sweep_stale(&state.dirs);
             app.manage(services::shortcut_key::ShortcutKey::in_dir(&state.dirs.root));
             app.manage(state);
-            let window_icon = tauri::image::Image::from_bytes(include_bytes!("../icons/128x128.png"))?;
+            let window_icon = tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))?;
             for window in &windows {
-                tauri::WebviewWindowBuilder::from_config(app, window)?
+                let window = tauri::WebviewWindowBuilder::from_config(app, window)?
                     .icon(window_icon.clone())?
                     .build()?;
+                if window.theme()? == tauri::Theme::Dark {
+                    window.set_background_color(Some(NIGHT_ROOM))?;
+                }
             }
             let notices = app.state::<state::AppState>().startup_notices.clone();
             if !notices.is_empty() {

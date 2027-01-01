@@ -22,13 +22,14 @@ static_assert(offsetof(exec_flags_t, plugin_api_version) == 28);
 
 namespace {
 constexpr UINT_PTR subclass_id = 1;
-constexpr COLORREF background = RGB(16, 21, 33);
-constexpr COLORREF surface = RGB(32, 40, 56);
-constexpr COLORREF foreground = RGB(244, 238, 230);
-constexpr COLORREF muted = RGB(160, 168, 184);
-constexpr COLORREF accent = RGB(227, 152, 96);
-constexpr COLORREF pressed = RGB(197, 120, 67);
-constexpr COLORREF border = RGB(80, 92, 112);
+// Day colors of the village landscape: ink on a flat room, inputs on the lighter sheet. Orange stays with the artwork.
+constexpr COLORREF room = RGB(185, 221, 240);
+constexpr COLORREF sheet = RGB(240, 248, 252);
+constexpr COLORREF ink = RGB(20, 58, 38);
+constexpr COLORREF ink_pressed = RGB(42, 79, 63);
+constexpr COLORREF muted = RGB(94, 131, 129);
+constexpr COLORREF tint = RGB(157, 193, 206);
+constexpr COLORREF tint_pressed = RGB(136, 172, 179);
 
 enum class Kind { other, dialog, button, edit, listbox, listview, progress, separator };
 struct Window {
@@ -38,7 +39,6 @@ struct Window {
     LONG_PTR original_extended_style;
     bool owner_draw;
     bool default_button;
-    bool heading{};
     HFONT original_font{};
     HFONT themed_font{};
     ~Window() { if (themed_font) DeleteObject(themed_font); }
@@ -85,11 +85,11 @@ bool is_high_contrast() noexcept {
         || (settings.dwFlags & HCF_HIGHCONTRASTON) != 0;
 }
 
-COLORREF page_color() noexcept { return high_contrast ? GetSysColor(COLOR_BTNFACE) : background; }
-COLORREF input_color() noexcept { return high_contrast ? GetSysColor(COLOR_WINDOW) : surface; }
-COLORREF text_color() noexcept { return high_contrast ? GetSysColor(COLOR_BTNTEXT) : foreground; }
+COLORREF page_color() noexcept { return high_contrast ? GetSysColor(COLOR_BTNFACE) : room; }
+COLORREF input_color() noexcept { return high_contrast ? GetSysColor(COLOR_WINDOW) : sheet; }
+COLORREF text_color() noexcept { return high_contrast ? GetSysColor(COLOR_BTNTEXT) : ink; }
 COLORREF disabled_color() noexcept { return high_contrast ? GetSysColor(COLOR_GRAYTEXT) : muted; }
-COLORREF edge_color() noexcept { return high_contrast ? GetSysColor(COLOR_WINDOWTEXT) : border; }
+COLORREF edge_color() noexcept { return high_contrast ? GetSysColor(COLOR_WINDOWTEXT) : tint_pressed; }
 
 HBRUSH color_brush(HDC dc, COLORREF color) noexcept {
     SetDCBrushColor(dc, color);
@@ -138,16 +138,15 @@ HFONT themed_font(Window& window, HFONT source) noexcept {
     if (!source || !GetObjectW(source, sizeof(font), &font)) return source;
     wchar_t class_name[32]{};
     GetClassNameW(window.handle, class_name, static_cast<int>(std::size(class_name)));
-    // MUI title controls: 1201 welcome/finish title, 1037 page header title. Big Shoulders is narrow,
-    // so it is enlarged relative to the NSIS font (already DPI-scaled) to keep the heading dominant.
+    // MUI title controls: 1201 welcome/finish title, 1037 page header title, enlarged relative to
+    // the NSIS font (already DPI-scaled) as far as their fixed heights allow.
     // nsDialogs numbers custom-page controls from 1200, so 1201 only counts when MUI made it bold.
     const int id = GetDlgCtrlID(window.handle);
     const bool is_static = lstrcmpiW(class_name, L"Static") == 0;
     const bool welcome_title = id == 1201 && font.lfWeight >= FW_BOLD;
     const bool heading = is_static && (welcome_title || id == 1037);
-    window.heading = heading;
-    if (heading) font.lfHeight = MulDiv(font.lfHeight, id == 1201 ? 2 : 3, id == 1201 ? 1 : 2);
-    lstrcpynW(font.lfFaceName, heading ? L"Big Shoulders Display" : L"Hanken Grotesk", LF_FACESIZE);
+    if (heading) font.lfHeight = MulDiv(font.lfHeight, id == 1201 ? 6 : 5, 4);
+    lstrcpynW(font.lfFaceName, heading ? L"Pumpkin Sans Display" : L"Pumpkin Sans", LF_FACESIZE);
     const auto replacement = CreateFontIndirectW(&font);
     if (!replacement) return source;
     const auto previous = window.themed_font;
@@ -157,13 +156,6 @@ HFONT themed_font(Window& window, HFONT source) noexcept {
     SendMessageW(window.handle, WM_SETFONT, reinterpret_cast<WPARAM>(replacement), FALSE);
     if (previous) DeleteObject(previous);
     return replacement;
-}
-
-void uppercase_heading(HWND handle, const wchar_t* text) noexcept {
-    wchar_t caption[1024]{};
-    lstrcpynW(caption, text ? text : L"", static_cast<int>(std::size(caption)));
-    CharUpperBuffW(caption, lstrlenW(caption));
-    SetWindowTextW(handle, caption);
 }
 
 Window* window_state(HWND handle) noexcept {
@@ -216,7 +208,7 @@ void draw_focus(HDC dc, HWND handle, RECT rectangle) noexcept {
     if (GetFocus() != handle || (SendMessageW(handle, WM_QUERYUISTATE, 0, 0) & UISF_HIDEFOCUS)) return;
     const int inset = scaled(handle, dc, 3);
     InflateRect(&rectangle, -inset, -inset);
-    SetTextColor(dc, high_contrast ? GetSysColor(COLOR_WINDOWTEXT) : foreground);
+    SetTextColor(dc, high_contrast ? GetSysColor(COLOR_WINDOWTEXT) : ink);
     SetBkColor(dc, page_color());
     DrawFocusRect(dc, &rectangle);
 }
@@ -228,12 +220,13 @@ void draw_pushbutton(const DRAWITEMSTRUCT& item, const Window& window) noexcept 
     const bool primary = GetDlgCtrlID(item.hwndItem) == IDOK;
     const bool down = (item.itemState & ODS_SELECTED) != 0;
     const COLORREF face = high_contrast ? GetSysColor(COLOR_BTNFACE)
-        : disabled ? surface : primary ? (down ? pressed : accent) : (down ? border : surface);
+        : disabled ? tint : primary ? (down ? ink_pressed : ink) : (down ? tint_pressed : tint);
     fill(item.hDC, item.rcItem, face);
-    FrameRect(item.hDC, &item.rcItem, color_brush(item.hDC,
-        window.default_button && !disabled ? (high_contrast ? GetSysColor(COLOR_HIGHLIGHT) : accent) : edge_color()));
+    const bool marked = window.default_button && !disabled;
+    if (high_contrast || marked) FrameRect(item.hDC, &item.rcItem, color_brush(item.hDC,
+        !high_contrast ? ink : marked ? GetSysColor(COLOR_HIGHLIGHT) : edge_color()));
     prepare_text(item.hDC, item.hwndItem);
-    if (!high_contrast && primary && !disabled) SetTextColor(item.hDC, background);
+    if (!high_contrast && primary && !disabled) SetTextColor(item.hDC, room);
     RECT text = item.rcItem;
     if (down) {
         const int offset = scaled(item.hwndItem, item.hDC, 1);
@@ -259,10 +252,10 @@ void draw_choice(HDC dc, const Window& window, RECT rectangle) noexcept {
     const int y = rectangle.top + (rectangle.bottom - rectangle.top - size) / 2;
     RECT mark{x, y, x + size, y + size};
     const bool enabled = IsWindowEnabled(window.handle) != FALSE;
-    const COLORREF ink = enabled ? (high_contrast ? GetSysColor(COLOR_WINDOWTEXT) : accent) : disabled_color();
+    const COLORREF line = enabled ? (high_contrast ? GetSysColor(COLOR_WINDOWTEXT) : ink) : disabled_color();
     SelectObject(dc, GetStockObject(DC_PEN));
     SelectObject(dc, color_brush(dc, input_color()));
-    SetDCPenColor(dc, ink);
+    SetDCPenColor(dc, line);
     const auto type = window.original_style & BS_TYPEMASK;
     const bool radio = type == BS_RADIOBUTTON || type == BS_AUTORADIOBUTTON;
     if (radio) Ellipse(dc, mark.left, mark.top, mark.right, mark.bottom);
@@ -271,12 +264,12 @@ void draw_choice(HDC dc, const Window& window, RECT rectangle) noexcept {
     if (checked != BST_UNCHECKED) {
         const int inset = scaled(window.handle, dc, 3);
         InflateRect(&mark, -inset, -inset);
-        SelectObject(dc, color_brush(dc, ink));
+        SelectObject(dc, color_brush(dc, line));
         if (radio) Ellipse(dc, mark.left, mark.top, mark.right, mark.bottom);
         else if (checked == BST_INDETERMINATE) {
             mark.top = y + size / 2 - 1;
             mark.bottom = mark.top + scaled(window.handle, dc, 2);
-            fill(dc, mark, ink);
+            fill(dc, mark, line);
         } else {
             const POINT points[]{{x + size / 5, y + size / 2},
                 {x + size * 2 / 5, y + size * 4 / 5}, {x + size * 4 / 5, y + size / 5}};
@@ -325,7 +318,9 @@ void draw_artwork(HDC dc, const Artwork& art, const RECT& bounds) noexcept {
         fitted_height = height;
         fitted_width = MulDiv(height, art.dimensions.bmWidth, art.dimensions.bmHeight);
     }
-    SetStretchBltMode(dc, COLORONCOLOR);
+    // The artwork is stored at twice its size; averaging keeps slanted edges and letters smooth.
+    SetStretchBltMode(dc, HALFTONE);
+    SetBrushOrgEx(dc, 0, 0, nullptr);
     StretchBlt(dc, bounds.left + (width - fitted_width) / 2, bounds.top + (height - fitted_height) / 2,
         fitted_width, fitted_height, art.dc, 0, 0,
         art.dimensions.bmWidth, art.dimensions.bmHeight, SRCCOPY);
@@ -366,11 +361,11 @@ void apply_colors(Window& window) noexcept {
     }
     if (window.kind == Kind::progress) {
         SendMessageW(handle, PBM_SETBKCOLOR, 0, input_color());
-        SendMessageW(handle, PBM_SETBARCOLOR, 0, high_contrast ? GetSysColor(COLOR_HIGHLIGHT) : accent);
+        SendMessageW(handle, PBM_SETBARCOLOR, 0, high_contrast ? GetSysColor(COLOR_HIGHLIGHT) : ink);
     } else if (window.kind == Kind::listview) {
         ListView_SetBkColor(handle, input_color());
         ListView_SetTextBkColor(handle, input_color());
-        ListView_SetTextColor(handle, high_contrast ? GetSysColor(COLOR_WINDOWTEXT) : foreground);
+        ListView_SetTextColor(handle, high_contrast ? GetSysColor(COLOR_WINDOWTEXT) : ink);
     } else if (window.kind == Kind::edit) {
         // Rich-edit license controls do not use WM_CTLCOLOREDIT for their background.
         wchar_t name[64]{};
@@ -380,18 +375,16 @@ void apply_colors(Window& window) noexcept {
             CHARFORMAT2W format{};
             format.cbSize = sizeof(format);
             format.dwMask = CFM_COLOR;
-            format.crTextColor = high_contrast ? GetSysColor(COLOR_WINDOWTEXT) : foreground;
+            format.crTextColor = high_contrast ? GetSysColor(COLOR_WINDOWTEXT) : ink;
             SendMessageW(handle, EM_SETCHARFORMAT, SCF_ALL, reinterpret_cast<LPARAM>(&format));
         }
     }
 }
 
 void update_caption() noexcept {
-    const BOOL dark = !high_contrast;
     // Documented Windows 11 attributes; older Windows may reject them without affecting installation.
-    DwmSetWindowAttribute(root, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
-    const COLORREF caption = high_contrast ? DWMWA_COLOR_DEFAULT : background;
-    const COLORREF text = high_contrast ? DWMWA_COLOR_DEFAULT : foreground;
+    const COLORREF caption = high_contrast ? DWMWA_COLOR_DEFAULT : room;
+    const COLORREF text = high_contrast ? DWMWA_COLOR_DEFAULT : ink;
     DwmSetWindowAttribute(root, DWMWA_CAPTION_COLOR, &caption, sizeof(caption));
     DwmSetWindowAttribute(root, DWMWA_TEXT_COLOR, &text, sizeof(text));
 }
@@ -424,13 +417,6 @@ LRESULT CALLBACK window_proc(HWND handle, UINT message, WPARAM wparam, LPARAM lp
     }
     if (message == WM_SETFONT)
         wparam = reinterpret_cast<WPARAM>(themed_font(window, reinterpret_cast<HFONT>(wparam)));
-    if (message == WM_SETTEXT && window.heading) {
-        wchar_t caption[1024]{};
-        lstrcpynW(caption, lparam ? reinterpret_cast<const wchar_t*>(lparam) : L"",
-            static_cast<int>(std::size(caption)));
-        CharUpperBuffW(caption, lstrlenW(caption));
-        return DefSubclassProc(handle, message, wparam, reinterpret_cast<LPARAM>(caption));
-    }
     if (message >= WM_CTLCOLORMSGBOX && message <= WM_CTLCOLORSTATIC)
         return control_colors(reinterpret_cast<HWND>(lparam), message, reinterpret_cast<HDC>(wparam));
     if (message == WM_ERASEBKGND && window.kind == Kind::dialog) {
@@ -520,11 +506,6 @@ bool attach_window(HWND handle) {
     }
     apply_colors(*window);
     themed_font(*window, reinterpret_cast<HFONT>(SendMessageW(handle, WM_GETFONT, 0, 0)));
-    if (window->heading) {
-        wchar_t caption[1024]{};
-        GetWindowTextW(handle, caption, static_cast<int>(std::size(caption)));
-        uppercase_heading(handle, caption);
-    }
     return true;
 }
 

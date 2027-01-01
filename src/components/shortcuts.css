@@ -1,0 +1,6 @@
+/* Zeilen der Kürzel-Übersicht in zwei Spalten: flacher als die Listenzeile, damit alle in das kleinste Fenster passen. */
+@layer components {
+  .shortcuts-list { columns: 2 320px; column-gap: 40px; }
+  .shortcuts-row { min-height: 40px; padding: 4px 0; break-inside: avoid; }
+  .shortcuts-row dd { margin: 0; font-weight: 700; white-space: nowrap; }
+}

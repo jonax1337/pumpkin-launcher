@@ -2,32 +2,24 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { t } from "@/i18n";
 import { api } from "@/lib/api";
-import { pixelSignature } from "@/lib/pixelSignature";
-import type { Cape, LibrarySkin, SkinVariant } from "@/lib/types";
+import { queryClient } from "@/lib/queryClient";
+import type { LibrarySkin, SkinVariant } from "@/lib/types";
 import { skinKeys } from "./queryKeys";
 import { SKIN_PROFILE_STALE_MS } from "./staleTimes";
 
+const libraryQuery = { queryKey: skinKeys.library, queryFn: api.skinLibrary };
+
 export function useSkinLibrary() {
-  return useQuery({ queryKey: skinKeys.library, queryFn: api.skinLibrary });
+  return useQuery(libraryQuery);
 }
 
-/** Textur eines Bibliotheks-Skins; die ID ist ihr SHA-1, die Datei ändert sich also nie. */
-export function useSkinTexture(id: string) {
-  return useQuery({ queryKey: skinKeys.texture(id), queryFn: () => api.skinTexture(id), staleTime: Infinity }).data;
-}
+/** Bild eines Skins. Die ID ist der SHA-1 der Datei: Es ändert sich nie. */
+export const textureQuery = (id: string) => ({ queryKey: skinKeys.texture(id), queryFn: () => api.skinTexture(id), staleTime: Infinity });
 
-/**
- * Pixel-Fingerabdruck einer Textur: so erkennt die Seite, welcher Skin der Bibliothek gerade getragen wird, obwohl
- * Minecraft die Datei neu packt. `key` benennt die Textur (ändert sich nie), `src` ist ihre Adresse.
- */
-export function useSkinSignature(key: string | undefined, src: string | undefined) {
-  return useQuery({
-    queryKey: skinKeys.signature(key ?? ""),
-    queryFn: () => pixelSignature(src!),
-    enabled: key != null && src != null,
-    staleTime: Infinity,
-    retry: false,
-  }).data;
+/** Liest die Bibliothek samt Bildern schon, wenn jemand auf „Skins“ zeigt. */
+export async function prefetchSkinLibrary() {
+  await queryClient.prefetchQuery(libraryQuery);
+  queryClient.getQueryData<LibrarySkin[]>(skinKeys.library)?.forEach(({ id }) => void queryClient.prefetchQuery(textureQuery(id)));
 }
 
 /** Aktueller Skin und Umhänge eines Microsoft-Kontos; ohne Konto keine Anfrage. */
@@ -41,11 +33,14 @@ export function useSkinProfile(accountId: string | null) {
   });
 }
 
-function useLibraryChange<V, R>(change: (v: V) => Promise<R>, done?: (result: R) => string) {
+/** `first` läuft, bevor die Bibliothek neu lädt. `ownError`: Wer aufruft, zeigt den Fehler selbst. */
+function useLibraryChange<V, R>(change: (v: V) => Promise<R>, done?: (result: R) => string, first?: (result: R) => void, ownError = false) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: change,
+    meta: { ownErrorToast: ownError },
     onSuccess: (result) => {
+      first?.(result);
       if (done) toast.success(done(result));
       return qc.invalidateQueries({ queryKey: skinKeys.library, exact: true });
     },
@@ -56,15 +51,16 @@ const inLibrary = (skin: LibrarySkin) => t("hooks.skin.inLibrary", { name: skin.
 
 export const useAddSkin = () => useLibraryChange(api.skinAdd, inLibrary);
 
-export const useAddPlayerSkin = () => useLibraryChange(api.skinAddPlayer, inLibrary);
+/** Der Fehler gehört unter das Namensfeld des Dialogs, nicht in eine Meldung daneben. */
+export const useAddPlayerSkin = () => useLibraryChange(api.skinAddPlayer, inLibrary, undefined, true);
 
 export const useUpdateSkin = () =>
   useLibraryChange(({ id, name, variant }: { id: string; name: string; variant: SkinVariant }) => api.skinUpdate(id, name, variant));
 
 export const useDeleteSkin = () => useLibraryChange(api.skinDelete);
 
-export const useSaveActiveSkin = () =>
-  useLibraryChange(({ accountId, name }: { accountId: string; name: string }) => api.skinSaveActive(accountId, name), inLibrary);
+export const useSaveActiveSkin = (first?: (skin: LibrarySkin) => void) =>
+  useLibraryChange(({ accountId, name }: { accountId: string; name: string }) => api.skinSaveActive(accountId, name), inLibrary, first);
 
 /** Änderung am Profil bei Minecraft; danach zeigt die Seite den neuen Stand des Kontos. */
 function useProfileChange<V extends { accountId: string }>(change: (v: V) => Promise<void>, done: (v: V) => string) {
@@ -78,17 +74,6 @@ function useProfileChange<V extends { accountId: string }>(change: (v: V) => Pro
   });
 }
 
-export const useUploadSkin = () =>
-  useProfileChange(
-    ({ accountId, skin }: { accountId: string; skin: LibrarySkin }) => api.skinUpload(accountId, skin.id),
-    ({ skin }) => t("hooks.skin.nowWearing", { name: skin.name }),
-  );
-
 export const useResetSkin = () =>
   useProfileChange(({ accountId }: { accountId: string }) => api.skinReset(accountId), () => t("hooks.skin.wearingDefault"));
 
-export const useSetCape = () =>
-  useProfileChange(
-    ({ accountId, cape }: { accountId: string; cape: Cape | null }) => api.skinCape(accountId, cape?.id ?? null),
-    ({ cape }) => (cape ? t("hooks.skin.nowWearingCape", { name: cape.alias }) : t("hooks.skin.capeRemoved")),
-  );

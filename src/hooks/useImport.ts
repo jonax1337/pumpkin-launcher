@@ -1,15 +1,13 @@
 import { useState } from "react";
-import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { t } from "@/i18n";
 import { api } from "@/lib/api";
 import { isCancelled } from "@/lib/errors";
-import { squareIcon } from "@/lib/image";
 import { MINUTE } from "@/lib/time";
 import type { ForeignInstance, Instance } from "@/lib/types";
 import { useFreshImports } from "@/store/freshImports";
 import { useContentInstall, withTarget } from "./useContent";
-import { instanceSaved } from "./useInstances";
 import { importKeys } from "./queryKeys";
 
 /** Instanzen anderer Launcher an den Standardorten; die Suche liest nur die Platte. */
@@ -70,26 +68,20 @@ const importTask = ({ source, name }: ForeignChoice) =>
     { cancellable: true, doneLabel: t("hooks.import.instanceTaskDone", { name }) },
   );
 
-/** Das eigene Icon der fremden Instanz wird das Icon der neuen: quadratisch und klein wie jedes eigene Bild. */
-async function adoptIcon(qc: QueryClient, instance: Instance, icon: string) {
-  const image = new Image();
-  image.src = icon;
-  await image.decode();
-  instanceSaved(qc, await api.setInstanceIcon(instance.id, { type: "image", src: await squareIcon(image) }));
-}
-
 /**
  * Importiert Instanzen nacheinander (die Oberfläche führt nur einen Inhalts-Vorgang zur Zeit aus); jede erscheint mit Fortschritt
  * im Aufgaben-Menü. Wird eine abgebrochen, im Dialog oder im Aufgaben-Menü, entfällt der Rest. `run` liefert die
- * angelegten Instanzen und merkt sie für die Bibliothek vor, die sie hervorhebt.
+ * angelegten Instanzen und merkt sie für die Bibliothek vor, die sie hervorhebt; `taken` sind die Ordner, die schon fertig sind.
  */
 export function useImportInstances() {
   const install = useContentInstall();
   const qc = useQueryClient();
   const [running, setRunning] = useState(false);
+  const [taken, setTaken] = useState<string[]>([]);
 
   async function run(choices: ForeignChoice[]): Promise<Instance[]> {
     setRunning(true);
+    setTaken([]);
     const created: Instance[] = [];
     try {
       for (const choice of choices) {
@@ -97,8 +89,7 @@ export function useImportInstances() {
           const instance = await install.mutateAsync(importTask(choice));
           if (!instance) continue;
           created.push(instance);
-          // Ein Icon, das sich nicht lesen lässt, lässt die Instanz beim automatischen Icon; der Import selbst ist geglückt.
-          if (choice.source.icon) void adoptIcon(qc, instance, choice.source.icon).catch((err) => console.warn("Icon nicht übernommen", err));
+          setTaken((paths) => [...paths, choice.source.path]);
         } catch (err) {
           // Andere Fehler meldet der zentrale Toast und das Aufgaben-Menü; die übrigen Instanzen laufen weiter.
           if (isCancelled(err)) break;
@@ -112,5 +103,5 @@ export function useImportInstances() {
     return created;
   }
 
-  return { run, running };
+  return { run, running, taken };
 }

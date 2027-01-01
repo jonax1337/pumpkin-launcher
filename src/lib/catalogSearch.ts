@@ -7,7 +7,7 @@ import {
   ALL_SOURCES, defaultSort, SOURCES, sourcesFor, type CatalogHit, type SearchOffsets, type SearchPage, type Source, type SourceChoice,
 } from "./content-types";
 
-export type SearchRequest = Omit<SearchOptions, "offset">;
+type SearchRequest = Omit<SearchOptions, "offset">;
 
 /** Filter, die eine Quelle nicht kennt, fallen für sie weg (Technic: weder Version noch Loader noch Sortierung). */
 function requestFor(source: Source, { mc, loader, category, index, ...rest }: SearchRequest): SearchRequest {

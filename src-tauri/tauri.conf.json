@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Pumpkin Launcher",
   "mainBinaryName": "pumpkin-launcher",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "identifier": "dev.laux.launcher",
   "build": {
     "beforeDevCommand": "pnpm dev",
@@ -16,11 +16,11 @@
         "title": "Pumpkin Launcher",
         "width": 1100,
         "height": 700,
-        "minWidth": 800,
-        "minHeight": 600,
+        "minWidth": 980,
+        "minHeight": 620,
         "decorations": false,
-        "zoomHotkeysEnabled": true,
-        "backgroundColor": "#070A11"
+        "zoomHotkeysEnabled": false,
+        "backgroundColor": "#B9DDF0"
       }
     ],
     "security": {
@@ -48,8 +48,7 @@
     "publisher": "Jonas Laux",
     "createUpdaterArtifacts": true,
     "resources": {
-      "installer/theme/fonts/HankenGrotesk-OFL.txt": "licenses/HankenGrotesk-OFL.txt",
-      "installer/theme/fonts/BigShouldersDisplay-OFL.txt": "licenses/BigShouldersDisplay-OFL.txt"
+      "installer/theme/fonts/MonaSans-OFL.txt": "licenses/MonaSans-OFL.txt"
     },
     "targets": [
       "nsis",

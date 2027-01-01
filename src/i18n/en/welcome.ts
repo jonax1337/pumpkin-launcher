@@ -1,0 +1,32 @@
+import type { Dict } from "../types.ts";
+
+/** Erster Start. */
+export const welcome = {
+  "welcome.who": "Who’s playing?",
+  "welcome.needAccount": "You need a Microsoft account that owns Minecraft: Java Edition.",
+  "welcome.playerName": "Play with a player name",
+  "welcome.otherName": "Different player name",
+  "welcome.pickStart": "Where do you start?",
+  "welcome.faster.text": "With Sodium, runs smoother",
+  "welcome.faster.facts": "Minecraft with Fabric",
+  "welcome.vanilla.title": "Plain Minecraft",
+  "welcome.vanilla.text": "The game as Mojang ships it",
+  "welcome.modpack.title": "A modpack",
+  "welcome.modpack.text": "Ready-made collections of mods",
+  "welcome.modpack.facts": "From Modrinth, CurseForge, FTB and Technic",
+  "welcome.file.title": "A file",
+  "welcome.file.text": "A modpack you already have",
+  "welcome.file.facts": "As mrpack or zip",
+  "welcome.file.action": "Choose file",
+  "welcome.launcher.name": "From {launcher}",
+  "welcome.launcher.anyName": "From another launcher",
+  "welcome.launcher.found.one": "1 instance found",
+  "welcome.launcher.found.other": "{n} instances found",
+  "welcome.launcher.none": "Prism, ATLauncher, Modrinth App, CurseForge",
+  "welcome.launcher.facts": "Everything stays as it is in {launcher}",
+  "welcome.launcher.anyFacts": "Everything stays as it is in the other launcher",
+  "welcome.launcher.action": "Bring over",
+  "welcome.offlineSignIn": "No connection. Signing in needs the internet.",
+  "welcome.offlineCreate": "No connection. Creating needs the internet.",
+  "welcome.versionsError": "The version list won’t load.",
+} satisfies Dict;

@@ -1,25 +1,38 @@
-.announcements-status { margin: 0; color: var(--fg-2); font-size: calc(13px * var(--tz)); line-height: 1.5; }
-/* Leere Statuszeile bleibt für Vorleser da, liegt aber nicht im Seitenfluss (sonst ein leerer Abstand) */
-.announcements-fetch-status:empty { position: absolute; }
-/* Leiste: Kopf, Beitragsliste und Nachladen als bündige Abschnitte der Platte */
-.announcements-rail { padding: 0; }
-.announcements-rail-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
-.announcements-rail-header { display: grid; gap: 8px; justify-items: start; padding: var(--pg-pad); border-bottom: var(--px) solid var(--line); }
-.announcements-rail-footer { padding: var(--pg-pad); }
-/* Lesefläche: Platte des Kits, Titel mit hartem Schatten */
-.announcements-preview, .announcement-article { min-width: 0; padding: var(--pg-pad); }
-.announcements-eyebrow { margin: 0 0 14px; color: var(--acc-hi); font: var(--hd-card)/1.2 var(--f-px); text-transform: uppercase; letter-spacing: .04em; }
-.announcements-excerpt { max-width: 80ch; margin: 16px 0 0; color: var(--fg-2); line-height: 1.6; }
-.announcement-article-header { padding-bottom: 20px; border-bottom: var(--px) solid var(--line); }
-.announcement-article-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
-.announcement-meta { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 14px; color: var(--fg-2); font-size: calc(13px * var(--tz)); overflow-wrap: anywhere; }
-.announcement-article .desc { max-width: 80ch; min-width: 0; margin-top: 24px; }
-.announcements-page .desc a[href]:focus-visible,
-.announcements-page .desc summary:focus-visible { outline: var(--px) solid var(--focus); outline-offset: 3px; }
-@media (max-width: 960px) {
-  .announcements-rail-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-}
-@media (forced-colors: active) {
-  .announcements-page .desc a[href]:focus-visible,
-  .announcements-page .desc summary:focus-visible { outline-color: Highlight; }
+/* Neuigkeiten: die Beiträge links im Raum, einer rechts im Bogen. */
+@layer components {
+  .column.news-column { padding-right: 0; padding-bottom: 0; }
+  .news-tools { display: flex; justify-content: space-between; gap: 8px; padding: 0 20px 12px 0; }
+  .column.news-column nav { margin: 0 0 0 -14px; padding: 0 8px 24px 0; overflow: auto; scrollbar-gutter: stable; scroll-padding-block: 8px; }
+  .column.news-column nav button { width: 100%; min-height: 60px; margin: 0; padding: 10px 14px; text-align: left; }
+  /* Der Rahmen liegt innen: Außen schnitte ihn die Bildlaufbox ab. */
+  .column.news-column nav button:focus-visible { outline-offset: -3px; }
+  .column.news-column nav .news-row { min-height: 44px; }
+  .news-more-error { padding: 0 14px 6px; }
+  .news-column b { display: block; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+  .news-column :is([data-unread], [aria-current]) b { font-weight: 750; }
+  .news-column small { display: flex; align-items: center; gap: 12px; margin-top: 3px; font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
+  .news-column [aria-current] small { color: var(--ink); }
+  .news-column em { display: flex; align-items: center; gap: 6px; font-style: normal; font-weight: 700; color: var(--ink); }
+  .news-column em::before { content: ""; width: 8px; height: 8px; background: var(--ink); }
+
+  .news-article { max-width: 680px; padding: 24px 0 32px; font-size: var(--t-l); line-height: 1.6; -webkit-user-select: text; user-select: text; }
+  .news-article > h1 { margin-bottom: 20px; font-size: var(--t-name-s); font-weight: 800; font-stretch: 112%; letter-spacing: -.025em; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+  .news-article > h1 + .sub { margin: -8px 0 20px; }
+  .news-article .prose { font-size: var(--t-l); line-height: 1.6; }
+  .news-article .prose :is(h1, h2) { margin-top: 32px; font-size: var(--t-xl); }
+  .news-article .prose > :first-child { margin-top: 0; }
+  .news-article .prose > :is(h1, h2, h3, h4) + * { margin-top: 8px; }
+  .news-article .prose > p + p { margin-top: 16px; }
+  .news-article .prose ul { padding: 0; list-style: none; }
+  .news-article .prose ul > li { position: relative; margin-top: 6px; padding-left: 20px; }
+  .news-article .prose ul > li::before { content: ""; position: absolute; left: 0; top: 11px; width: 7px; height: 7px; background: var(--ink); }
+  .news-article [data-badges] { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  /* Bild eines fremden Hosts, das erst auf Klick lädt */
+  .news-article [data-remote-image] { display: inline-block; max-width: 100%; padding: 8px 12px; border-radius: var(--r); background: var(--tint); font-size: var(--t-s); font-weight: 600; cursor: pointer; }
+  .news-article [data-remote-image]:hover { background: var(--tint2); }
+  .news-article footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 32px; font-size: var(--t-m); line-height: 1.35; }
+
+  .sheet.news-full { width: 100%; }
+  .news-full .scroll { padding-left: var(--edge); }
+  .news-full .empty > .icon { margin-bottom: 12px; }
 }

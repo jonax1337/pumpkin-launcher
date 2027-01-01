@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { defaultExportRequest } from "@/components/ExportDialog";
 import { enqueueContent, mustWait } from "@/hooks/contentQueue";
 import { instanceKeys } from "@/hooks/queryKeys";
-import { startContentInstall, withTarget } from "@/hooks/useContent";
+import { startContentInstall, stopIfCancelled, withTarget } from "@/hooks/useContent";
 import { useI18n } from "@/i18n";
 import { api } from "@/lib/api";
 import { revealLocalPath } from "@/lib/links";
@@ -26,11 +26,17 @@ async function forEachInOrder(ids: string[], action: (id: string) => Promise<unk
   if (firstError) throw firstError;
 }
 
-/** Mehreren Instanzen auf einmal eine Gruppe geben (`null` = aus der Gruppe nehmen). */
+/** Eine Instanz und die Gruppe, die sie bekommen soll (`null` = keine). */
+type GroupAssignment = { id: string; group: string | null };
+
+/** Mehreren Instanzen auf einmal ihre Gruppe geben; je Instanz eine eigene, damit sich eine Änderung zurücknehmen lässt. */
 export function useAssignGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ ids, group }: { ids: string[]; group: string | null }) => forEachInOrder(ids, (id) => api.setInstanceGroup(id, group)),
+    mutationFn: (assignments: GroupAssignment[]) => {
+      const groups = new Map(assignments.map(({ id, group }) => [id, group]));
+      return forEachInOrder([...groups.keys()], (id) => api.setInstanceGroup(id, groups.get(id) ?? null));
+    },
     onSettled: () => qc.invalidateQueries({ queryKey: instanceKeys.all }),
   });
 }
@@ -66,6 +72,7 @@ export function useExportMany() {
       "export:selection",
       async (operationId) => {
         for (const [index, instance] of instances.entries()) {
+          stopIfCancelled();
           const entries = await api.exportEntries(instance.id);
           await api.exportInstance(instance.id, defaultExportRequest(instance, entries), paths[index], operationId);
         }
@@ -84,6 +91,6 @@ export function useExportMany() {
         action: { label: t("components.instance.revealInFolder"), onClick: () => revealLocalPath(paths[paths.length - 1]) },
       });
     if (mustWait()) toast(t("components.pack.queuedToast", { name: label }));
-    enqueueContent({ target: "export:selection", label, start: () => startContentInstall(run, reportDone) });
+    enqueueContent({ target: "export:selection", label, instanceIds: run.instanceIds, start: () => startContentInstall(run, reportDone) });
   };
 }

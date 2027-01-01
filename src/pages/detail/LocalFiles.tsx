@@ -1,8 +1,11 @@
 import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { useBackgroundTask } from "@/hooks/useBackgroundTask";
-import { useContentState } from "@/store/contentState";
+import { startBackgroundTask } from "@/hooks/startBackgroundTask";
+import { startContentInstall, withTarget } from "@/hooks/useContent";
+import { instanceKeys } from "@/hooks/queryKeys";
+import { useUpdateMods } from "@/hooks/useInstances";
 import { useFileDrop } from "@/hooks/useFileDrop";
 import { api } from "@/lib/api";
 import { fileName } from "@/lib/format";
@@ -10,6 +13,7 @@ import { isMrpack } from "@/lib/mods";
 import { newInstanceUrl } from "@/lib/routes";
 import { toastError } from "@/lib/toast";
 import { t, useI18n } from "@/i18n";
+import { toastUndo } from "@/ui";
 import type { Instance, FileCheck, LocalFile, Mod } from "@/lib/types";
 import { rejectedFileToast } from "./dropFiles";
 import type { Ask, DropzoneState } from "./LocalFilesDropzone";
@@ -56,23 +60,19 @@ function classify(checks: FileCheck[]): Ask {
 }
 
 /**
- * Eigene Dateien in den Inhalten einer Instanz: aufs Fenster ziehen (solange `active`), „Datei hinzufügen…“ (`pick`, nur
- * in der App) und „Mit Modrinth abgleichen“. `dropzone` gehört an `LocalFilesDropzone` in einem `relative`-Container.
+ * Eigene Dateien in den Inhalten einer Instanz: aufs Fenster ziehen, „Datei hinzufügen“ (`pick`, nur in der App) und
+ * „Mit Modrinth abgleichen“. `dropzone` gehört an `LocalFilesDropzone`.
  */
-export function useLocalFiles(instance: Instance, active: boolean) {
+export function useLocalFiles(instance: Instance) {
   const { t } = useI18n();
-  const background = useBackgroundTask();
   const navigate = useNavigate();
+  const qc = useQueryClient();
+  const save = useUpdateMods(instance.id);
   const [ask, setAsk] = useState<Ask | null>(null);
   // Während der Rückfrage würde ein weiterer Ablage-Vorgang die offenen Dateien ersetzen.
-  const dragging = useFileDrop(active && !ask, (paths) => void take(paths).catch(toastError));
+  const dragging = useFileDrop(!ask, (paths) => void take(paths).catch(toastError));
 
   async function take(paths: string[]) {
-    // Sonst verwirft `useContentInstall` die Dateien kommentarlos.
-    if (useContentState.getState().active) {
-      toast.error(t("detail.files.waitCurrentJob"));
-      return;
-    }
     announceModpack(paths, navigate);
     const files = contentFiles(paths);
     if (!files.length) return;
@@ -83,17 +83,33 @@ export function useLocalFiles(instance: Instance, active: boolean) {
 
   function add(files: LocalFile[]) {
     if (!files.length) return;
-    const before = instance.mods.length;
+    let known = new Set<string>();
     const single = files.length === 1 ? fileName(files[0].path) : null;
-    background.run({
-      key: "files",
-      instanceId: instance.id,
-      label: single ? t("detail.files.addOneLabel", { file: single }) : t("detail.files.addManyLabel", { n: files.length }),
-      doneLabel: single ? t("detail.files.addOneDone", { file: single }) : t("detail.files.addedMany", { n: files.length }),
-      task: (op) => api.addLocalFiles(instance.id, files, op),
-      // Das Backend hängt neue Einträge hinten an.
-      onDone: (result) => toast.success(addedText(result.mods.slice(before))),
+    const run = withTarget(
+      "files",
+      async (operation) => {
+        // Erst jetzt lesen: Vorgänge davor in der Warteschlange haben die Instanz vielleicht geändert.
+        known = new Set((await api.getInstance(instance.id)).mods.map((m) => m.id));
+        return api.addLocalFiles(instance.id, files, operation);
+      },
+      single ? t("detail.files.addOneLabel", { file: single }) : t("detail.files.addManyLabel", { n: files.length }),
+      { doneLabel: single ? t("detail.files.addOneDone", { file: single }) : t("detail.files.addedMany", { n: files.length }), instanceIds: [instance.id] },
+    );
+    void startContentInstall(run, async (result) => {
+      const added = result.mods.filter((m) => !known.has(m.id));
+      if (!added.length) return;
+      // Bei laufendem Spiel lässt die Instanz keine Änderung zu, auch kein Zurücknehmen.
+      const { running } = await api.instanceStatus(instance.id);
+      if (running) toast(addedText(added));
+      else toastUndo(addedText(added), () => takeBack(added));
     });
+  }
+
+  function takeBack(added: Mod[]) {
+    const gone = new Set(added.map((m) => m.id));
+    // Aktueller Stand: seit dem Hinzufügen kann sich etwas geändert haben.
+    const current = qc.getQueryData<Instance>(instanceKeys.detail(instance.id)) ?? instance;
+    save.mutate({ ...current, mods: current.mods.filter((m) => !gone.has(m.id)) });
   }
 
   async function pick() {
@@ -102,7 +118,7 @@ export function useLocalFiles(instance: Instance, active: boolean) {
   }
 
   function identify(m: Mod) {
-    background.run({
+    startBackgroundTask({
       key: `identify:${m.id}`,
       instanceId: instance.id,
       label: t("detail.files.matchLabel", { name: m.name }),

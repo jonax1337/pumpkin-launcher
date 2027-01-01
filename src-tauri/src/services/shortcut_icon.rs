@@ -1,5 +1,5 @@
-//! Das Icon einer Instanz für ihre Desktop-Verknüpfung. Gezeichnet wird es von der Oberfläche (eigenes Bild,
-//! Modpack-Icon oder Pixel-Icon); hier wird das PNG geprüft und je nach System als `.ico` (Windows) oder `.png`
+//! Das Icon einer Instanz für ihre Desktop-Verknüpfung. Gezeichnet wird es von der Oberfläche (die
+//! Landschaft der Instanz); hier wird das PNG geprüft und je nach System als `.ico` (Windows) oder `.png`
 //! (Linux, macOS) im Datenordner des Launchers abgelegt. Dort liegt es dauerhaft, denn die Verknüpfung verweist darauf.
 use std::fs;
 use std::path::{Path, PathBuf};

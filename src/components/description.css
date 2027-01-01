@@ -1,0 +1,15 @@
+/* Was über die Klasse `prose` des Kits hinaus in fremden Beschreibungen vorkommt (Description). */
+@layer components {
+  .description > :first-child { margin-top: 0; }
+  .description :is(h5, h6) { font-weight: 700; }
+  /* Tailwinds Grundstil setzt Bilder als Block; im Fließtext stehen Abzeichen nebeneinander. */
+  .description img { display: inline-block; vertical-align: middle; }
+  .description blockquote { margin-inline: 0; padding-left: 14px; box-shadow: inset 3px 0 0 var(--line); color: var(--quiet); }
+  .description blockquote > * + * { margin-top: 8px; }
+  .description table { display: block; overflow-x: auto; }
+  .description summary { cursor: pointer; font-weight: 600; }
+  .description [data-badges] { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+  /* Bild eines fremden Hosts, das erst auf Klick lädt */
+  .description [data-remote-image] { display: inline-block; max-width: 100%; padding: 8px 12px; border-radius: var(--r); background: var(--tint); font-size: var(--t-s); font-weight: 600; cursor: pointer; }
+  .description [data-remote-image]:hover { background: var(--tint2); }
+}

@@ -1,0 +1,35 @@
+import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { skinKeys } from "@/hooks/queryKeys";
+import { textureQuery } from "@/hooks/useSkins";
+import { pixelSignature } from "@/lib/pixelSignature";
+import type { LibrarySkin, SkinProfile } from "@/lib/types";
+import { libraryOrder, type LibraryEntry, type WornSkin } from "./skinLooks";
+
+/**
+ * Der Fingerabdruck des getragenen Skins. Nach einem Wechsel gilt der alte, bis der neue gelesen ist, sonst verschwände die Figur kurz;
+ * ein Bild, das sich nicht lesen lässt, zählt nicht mehr als „lädt“.
+ */
+export function useWornSkin(skin: SkinProfile["skin"] | undefined): { worn: WornSkin | undefined; reading: boolean } {
+  const url = skin?.url;
+  const signature = useQuery({
+    queryKey: skinKeys.signature(url ?? ""), queryFn: () => pixelSignature(url!), enabled: url !== undefined,
+    staleTime: Infinity, retry: false, placeholderData: keepPreviousData,
+  });
+  return { worn: skin && signature.data ? { signature: signature.data, variant: skin.variant } : undefined, reading: signature.isLoading };
+}
+
+/** Die Bibliothek in ihrer Reihenfolge (`libraryOrder`), mit Texturen und Fingerabdrücken (Schlüssel aus hooks/queryKeys). */
+export function useLibraryEntries(library: LibrarySkin[] | undefined, appended: readonly string[]): { entries: LibraryEntry[]; reading: boolean } {
+  const skins = libraryOrder(library ?? [], appended);
+  const textures = useQueries({ queries: skins.map((skin) => textureQuery(skin.id)) });
+  const signatures = useQueries({
+    queries: skins.map((skin, i) => ({
+      queryKey: skinKeys.signature(skin.id), queryFn: () => pixelSignature(textures[i].data!), enabled: textures[i].data !== undefined,
+      staleTime: Infinity, retry: false,
+    })),
+  });
+  return {
+    entries: skins.map((skin, i) => ({ skin, src: textures[i].data, signature: signatures[i].data })),
+    reading: [...textures, ...signatures].some((query) => query.isLoading),
+  };
+}

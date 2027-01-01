@@ -15,9 +15,6 @@ export const deepLinks: typeof deDeepLinks = {
   "deepLinks.shortcut.created": "Shortcut for “{name}” created",
   "deepLinks.shortcut.createdHint": "A double click starts the instance without asking.",
 
-  "deepLinks.settings.sectionTitle": "Links",
-  "deepLinks.settings.label": "Open Modrinth and CurseForge links in Pumpkin",
-  "deepLinks.settings.hint": "Pumpkin Launcher then opens the install links of Modrinth and CurseForge. This replaces the setting of other programs, such as the Modrinth app and the CurseForge app. To undo it, switch it off again; another program only gets the links back once it registers them again itself.",
   "deepLinks.settings.enabledToast": "Modrinth and CurseForge links now open in Pumpkin Launcher",
   "deepLinks.settings.disabledToast": "Modrinth and CurseForge links belong to the other programs again",
 };

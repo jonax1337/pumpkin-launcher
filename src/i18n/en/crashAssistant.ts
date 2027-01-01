@@ -4,51 +4,51 @@ import { crashAssistant as deCrashAssistant } from "../de/crashAssistant.ts";
 export const crashAssistant: typeof deCrashAssistant = {
   "crashAssistant.heading": "What happened?",
   "crashAssistant.loadFailed": "Analyzing the crash failed.",
-  "crashAssistant.evidence": "Excerpt from the report",
-  "crashAssistant.more": "More findings ({n})",
+  "crashAssistant.report": "View log",
+  "crashAssistant.spot": "Show line",
+  "crashAssistant.spotAria": "Show this line in the log",
+  "crashAssistant.more.one": "{n} more finding",
+  "crashAssistant.more.other": "{n} more findings",
+  "crashAssistant.exitCode": "Exit code {code}",
   "crashAssistant.severity.error": "Cause found",
   "crashAssistant.severity.warning": "Probable",
   "crashAssistant.severity.info": "Note",
 
-  "crashAssistant.outOfMemory.title": "Minecraft ran out of memory",
-  "crashAssistant.outOfMemory.body": "The game’s memory was full. It had {current}; with {suggested} it has more room.",
+  "crashAssistant.outOfMemory.title": "Not enough memory",
+  "crashAssistant.outOfMemory.body": "The game’s memory was full, it is set to {current}.",
   "crashAssistant.outOfMemoryAtLimit.body":
-    "This PC cannot give the instance more than {limit}, and it already has {current}. Remove mods, lower the render distance or close other programs.",
+    "This PC has no more than {limit} to give, and it is set to {current}. Remove mods, lower the render distance or close other programs.",
   "crashAssistant.javaVersion.title": "Wrong Java version",
-  "crashAssistant.javaVersion.body":
-    "The game or a mod needs Java {javaMajor} or newer but ran with an older version. Pumpkin Launcher normally picks the right Java itself; a custom Java path overrides that.",
-  "crashAssistant.javaVersionUnknown.body":
-    "The game or a mod was built for a newer Java than the one it ran with. Pumpkin Launcher normally picks the right Java itself; a custom Java path overrides that.",
-  "crashAssistant.missingDependency.title": "A mod needs another mod",
-  "crashAssistant.missingDependency.body":
-    "Missing: {dependencies}. Search for the missing mod or switch off the mod that needs it.",
+  "crashAssistant.javaVersion.body": "Java {javaMajor} or newer is needed. A custom Java path overrides the launcher’s choice.",
+  "crashAssistant.javaVersionUnknown.body": "A newer Java is needed. A custom Java path overrides the launcher’s choice.",
+  "crashAssistant.missingDependency.title": "A mod is missing",
+  "crashAssistant.missingDependency.body": "Missing: {dependencies}. Add it, or turn off the mod that needs it.",
   "crashAssistant.mixinFailure.title": "A mod does not fit the game",
-  "crashAssistant.mixinFailure.body":
-    "A mod could not hook into Minecraft. It usually does not match the Minecraft version or clashes with another mod. Update it or switch it off.",
-  "crashAssistant.duplicateMods.title": "A mod is installed twice",
-  "crashAssistant.duplicateMods.body": "The same mod is in two files. Switch one of them off.",
-  "crashAssistant.graphicsDriver.title": "The graphics driver does not support OpenGL",
-  "crashAssistant.graphicsDriver.body":
-    "Minecraft could not open a window because the graphics driver does not provide OpenGL. Update your graphics card driver (Intel, AMD or NVIDIA) and restart. Minecraft often does not start at all over Remote Desktop or in a virtual machine.",
-  "crashAssistant.portInUse.title": "A network port is already in use",
-  "crashAssistant.portInUse.body":
-    "Minecraft tried to open a port that another program already uses, often a second Minecraft or a server. Close the other program or choose another port.",
-  "crashAssistant.gameFiles.title": "Game files are damaged or missing",
-  "crashAssistant.gameFiles.body":
-    "A file of Minecraft or its libraries cannot be read. Repair downloads it again; worlds and mods are kept.",
-  "crashAssistant.suspectMods.title": "These mods may be the cause",
-  "crashAssistant.suspectMods.body":
-    "Probably: {mods}. This is a hint, not a verdict: switch them off one at a time and try again.",
+  "crashAssistant.mixinFailure.body": "It could not hook into Minecraft. Update it or turn it off.",
+  "crashAssistant.duplicateMods.title": "A mod is there twice",
+  "crashAssistant.duplicateMods.body": "The same mod sits in two files. Turn one of them off.",
+  "crashAssistant.graphicsDriver.title": "Graphics driver without OpenGL",
+  "crashAssistant.graphicsDriver.body": "Update your graphics card driver. Over Remote Desktop or in a virtual machine Minecraft often does not start at all.",
+  "crashAssistant.portInUse.title": "Network port in use",
+  "crashAssistant.portInUse.body": "Another program already uses it, often a second Minecraft or a server. Close it or pick another port.",
+  "crashAssistant.gameFiles.title": "Game files are damaged",
+  "crashAssistant.gameFiles.body": "A file of Minecraft or its libraries cannot be read. Repairing downloads it again, worlds and mods stay.",
+  "crashAssistant.suspectMods.title": "A mod is suspected",
+  "crashAssistant.suspectMods.body": "Candidates: {mods}. Turn them off one at a time and try again.",
+
+  "crashAssistant.start.memory": "Play with {memory}",
+  "crashAssistant.start.java": "Play with the right Java",
+  "crashAssistant.start.repair": "Repair and play",
 
   "crashAssistant.action.raiseMemory": "Raise to {memory}",
   "crashAssistant.action.useManagedJava": "Remove custom Java",
-  "crashAssistant.action.installDependency": "Search for “{query}”",
-  "crashAssistant.action.disableMod": "Switch off {name}",
+  "crashAssistant.action.installDependency": "Find “{query}”",
+  "crashAssistant.action.disableMod": "Turn off {name}",
   "crashAssistant.action.openUrl": "Open help page",
   "crashAssistant.action.reinstallGameFiles": "Repair game files",
 
   "crashAssistant.done.raiseMemory": "Memory set to {memory}",
   "crashAssistant.done.useManagedJava": "Custom Java path removed",
-  "crashAssistant.done.disableMod": "{name} switched off",
+  "crashAssistant.done.disableMod": "{name} turned off",
   "crashAssistant.modGone": "This mod is no longer in the instance.",
 };

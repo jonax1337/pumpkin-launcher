@@ -1,0 +1,27 @@
+{
+  "mark": {
+    "r": {
+      "top": ["#FFC352", "#FFB43C", "#FCA22B", "#F18E1C", "#C9640F"],
+      "left": ["#FFA034", "#FA8F20", "#F07F14", "#E06D0C", "#AF4A07"],
+      "right": ["#EA7C14", "#DC6D0D", "#CB5E08", "#B95006", "#873403"]
+    },
+    "s": { "top": ["#93BA55", "#82A848"], "left": ["#6D9741", "#5E8538"], "right": ["#4D7231", "#416228"] },
+    "f": { "top": ["#FFDB8C"], "left": ["#F6BE62"], "right": ["#D99540"] },
+    "g": { "top": ["#FFE48A", "#FFCF52"], "left": ["#FFE07A", "#FFC83C"], "right": ["#FFD25A", "#F2AE28"] }
+  },
+  "play": { "face": "#FF8220", "edge": "#B94D02", "ink": "#2A1200" },
+  "landscapes": {
+    "village": { "day": ["#B9DDF0", "#143A26"], "night": ["#13222F", "#DCEBE2"] },
+    "factory": { "day": ["#D3DCC8", "#3A2413"], "night": ["#231C14", "#F1E6D2"] },
+    "islands": { "day": ["#EBCBEA", "#43195A"], "night": ["#271530", "#F2DFF5"] },
+    "jungle": { "day": ["#A6D6C2", "#07382C"], "night": ["#0B2620", "#D3EEE3"] },
+    "canyon": { "day": ["#CFCDF0", "#3B1538"], "night": ["#241630", "#F0E0F2"] },
+    "snow": { "day": ["#CBDDF3", "#16305A"], "night": ["#141E36", "#DCE7FA"] },
+    "coast": { "day": ["#A8E2E3", "#06414D"], "night": ["#0A2830", "#D0F0F2"] },
+    "nether": { "day": ["#F6C2B9", "#4A1217"], "night": ["#2C1110", "#F5E1DE"] },
+    "end": { "day": ["#DCE1AA", "#301F52"], "night": ["#1B1C08", "#E9EAD3"] },
+    "cave": { "day": ["#CBCED2", "#232A42"], "night": ["#1A1C20", "#E1E5EA"] },
+    "desert": { "day": ["#F4DCB5", "#492515"], "night": ["#2D1B06", "#F2E6D2"] },
+    "mushroom": { "day": ["#F3C2D1", "#461834"], "night": ["#2A101B", "#F3DEE5"] }
+  }
+}

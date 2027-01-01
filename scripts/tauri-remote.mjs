@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 
-// Fernsteuerung (z. B. DWService) überträgt jede Bildänderung. Die Pixel-Szenen ändern das Bild etwa 12-mal pro Sekunde
-// und legen die Verbindung lahm. Das Flag lässt WebView2 „reduzierte Bewegung“ melden, dann stehen die Szenen still.
+// Fernsteuerung (z. B. DWService) überträgt jede Bildänderung. Die bewegte Bühne ändert das Bild ständig
+// und legen die Verbindung lahm. Das Flag lässt WebView2 „reduzierte Bewegung“ melden, dann steht die Bühne still.
 const reducedMotion = '--force-prefers-reduced-motion';
 const browserArgs = [process.env.WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS, reducedMotion].filter(Boolean).join(' ');
 

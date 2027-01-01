@@ -4,55 +4,53 @@ import type { ModUpdate } from "@/lib/content-types";
 import { openPage, projectUrl } from "@/lib/links";
 import type { Mod } from "@/lib/types";
 
-/** Was das Menü einer Zeile auslöst; `locked` sperrt, solange ein Vorgang läuft, `onReveal` fehlt, wo es keinen Dateimanager gibt. */
-export type ContentMenuActions = {
+/** Was das Menü eines Inhalts auslöst. */
+type ContentMenuActions = {
   update: ModUpdate | undefined;
+  /** Die Instanz lässt gerade keine Änderung zu. */
   locked: boolean;
+  /** Es läuft schon ein Vorgang; ein zweiter kann nicht starten. */
+  jobRunning: boolean;
   onUpdate: () => void;
   onPickVersion: () => void;
   onTogglePin: () => void;
+  /** Fehlt, wo es keinen Dateimanager gibt. */
   onReveal: (() => void) | undefined;
+  onDiscover: () => void;
   onIdentify: () => void;
   onRemove: () => void;
 };
 
-/** Einträge, die nur für Modrinth-Inhalte gelten: Update, Version wählen, Festhalten. */
-function modrinthEntries(mod: Mod, { update, locked, onUpdate, onPickVersion, onTogglePin }: ContentMenuActions): MenuEntry[] {
+/** Update, Version wählen und Festhalten gibt es nur für Inhalte von Modrinth, den Abgleich nur für eigene Dateien. */
+function versionEntries(mod: Mod, { update, locked, jobRunning, onUpdate, onPickVersion, onTogglePin, onIdentify }: ContentMenuActions): MenuEntry[] {
+  const disabled = locked || jobRunning;
+  if (mod.source.type === "local") return [{ id: "identify", text: t("detail.content.matchOnModrinth"), icon: "search", disabled, onSelect: onIdentify }];
+  if (mod.source.type !== "modrinth") return [];
   return [
-    ...(update
-      ? [{
-          id: "up",
-          text: t("detail.content.updateVersionTo", { version: update.versionNumber }),
-          icon: "update" as const,
-          disabled: locked,
-          onSelect: onUpdate,
-        }]
-      : []),
-    { id: "version", text: t("detail.content.pickVersion"), icon: "swap", disabled: locked, onSelect: onPickVersion },
-    { id: "pin", text: t(mod.pinned ? "detail.content.unpin" : "detail.content.pin"), icon: "pin", onSelect: onTogglePin },
+    ...(update ? [{ id: "up", text: t("detail.content.updateVersionTo", { version: update.versionNumber }), icon: "update" as const, disabled, onSelect: onUpdate }] : []),
+    { id: "version", text: t("build.row.pickVersion"), icon: "backup", disabled, onSelect: onPickVersion },
+    { id: "pin", text: t(mod.pinned ? "detail.content.unpin" : "build.row.pin"), icon: "pin", disabled: locked, onSelect: onTogglePin },
   ];
 }
 
-/**
- * Einträge des „…“-Menüs eines Inhalts: Update, Version wählen und Festhalten (Modrinth), Abgleich mit Modrinth
- * (eigene Dateien), Im Ordner zeigen, Webseite, Entfernen. Reine Funktion, deshalb Modul-`t`.
- */
-export function contentMenuEntries(mod: Mod, actions: ContentMenuActions): MenuEntry[] {
+function placeEntries(mod: Mod, { onReveal, onDiscover }: ContentMenuActions): MenuEntry[] {
   const web = projectUrl(mod.source);
-  const own = mod.source.type === "local";
-  const sourceEntries = mod.source.type === "modrinth" ? modrinthEntries(mod, actions) : [];
-  const entries: MenuEntry[] = [
-    ...sourceEntries,
-    ...(own ? [{ id: "identify", text: t("detail.content.matchOnModrinth"), icon: "search" as const, disabled: actions.locked, onSelect: actions.onIdentify }] : []),
-    ...(actions.onReveal ? [{ id: "reveal", text: t("detail.content.revealInFolder"), icon: "folder" as const, onSelect: actions.onReveal }] : []),
+  return [
+    ...(onReveal ? [{ id: "reveal", text: t("detail.content.revealInFolder"), icon: "folder" as const, onSelect: onReveal }] : []),
     ...(web
-      ? [{
-          id: "web",
-          text: t(mod.source.type === "curseforge" ? "detail.content.viewOnCurseForge" : "detail.content.viewOnModrinth"),
-          icon: "external" as const,
-          onSelect: () => openPage(web),
-        }]
+      ? [
+          { id: "discover", text: t("build.row.discover"), icon: "discover" as const, onSelect: onDiscover },
+          {
+            id: "web", icon: "link" as const, onSelect: () => openPage(web),
+            text: t(mod.source.type === "curseforge" ? "detail.content.viewOnCurseForge" : "detail.content.viewOnModrinth"),
+          },
+        ]
       : []),
   ];
-  return [...entries, ...(entries.length ? ["-" as const] : []), { id: "rm", text: t("common.remove"), icon: "trash", bad: true, onSelect: actions.onRemove }];
+}
+
+/** Menü eines Inhalts, am Knopf der Zeile und per Rechtsklick. Reine Funktion, deshalb Modul-`t`. */
+export function contentMenuEntries(mod: Mod, actions: ContentMenuActions): MenuEntry[] {
+  const remove: MenuEntry = { id: "remove", text: t("common.remove"), icon: "trash", bad: true, disabled: actions.locked, onSelect: actions.onRemove };
+  return [versionEntries(mod, actions), placeEntries(mod, actions), [remove]].filter((group) => group.length).flatMap((group, i) => (i ? ["-" as const, ...group] : group));
 }

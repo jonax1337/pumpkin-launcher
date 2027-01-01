@@ -1,0 +1,28 @@
+/* Große Bildansicht (ImageViewer): deckt das Fenster samt Titelleiste, Menüs und Tooltips liegen darüber. */
+@layer components {
+  .viewer { position: fixed; inset: 0; z-index: 55; display: flex; flex-direction: column; background: var(--room); }
+  .viewer header { height: 72px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 24px 0 var(--edge); }
+  .viewer-title { flex: 1; min-width: 0; }
+  /* Die Faktenzeile darf in den Abstand zu den Zoomknöpfen reichen: So passt sie auch im kleinsten Fenster. */
+  .viewer-title p { margin-right: -8px; font-size: var(--t-s); font-weight: 500; color: var(--quiet); }
+  .viewer-title span + span { margin-left: 12px; }
+  .viewer-zoom { display: flex; align-items: center; margin-right: 8px; }
+  .viewer-zoom output { width: 52px; text-align: center; font-weight: 600; }
+  .viewer-zoom .seg { margin-left: 8px; }
+  .viewer-zoom .seg button[aria-pressed="true"] { background: var(--ink); color: var(--sheet); }
+  .viewer [aria-disabled="true"] { opacity: .5; cursor: default; }
+  .viewer .btn[aria-disabled="true"]:hover { background: none; }
+  .viewer-plate { position: relative; flex: 1; min-height: 0; margin: 0 88px 32px; overflow: hidden; touch-action: none; }
+  .viewer-plate img { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; border-radius: var(--r); }
+  .viewer-plate p { position: absolute; inset: 0; display: grid; place-content: center; font-weight: 600; }
+  .viewer-plate[data-zoomed] { cursor: grab; }
+  .viewer-plate[data-zoomed]:active { cursor: grabbing; }
+  .viewer-step { position: absolute; top: 50%; width: 56px; height: 88px; margin-top: -28px; display: grid; place-items: center; border-radius: var(--r); }
+  .viewer .viewer-step[aria-disabled="true"] { opacity: .3; }
+  .viewer-step:not([aria-disabled="true"]):hover { background: var(--tint); }
+  .viewer-step.left { left: 16px; }
+  .viewer-step.right { right: 16px; }
+  /* Der Dialog sperrt Zeiger außerhalb; „Rückgängig“ in einer Meldung muss trotzdem gehen. */
+  body:has(.viewer) [data-sonner-toaster] { pointer-events: auto; }
+  @media (forced-colors: active) { .viewer-zoom .seg button[aria-pressed="true"] { background: Highlight; color: HighlightText; forced-color-adjust: none; } }
+}

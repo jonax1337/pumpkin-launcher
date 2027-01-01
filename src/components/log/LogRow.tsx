@@ -1,40 +1,40 @@
-import { memo, type ReactNode } from "react";
+import { Fragment, memo, type ReactNode } from "react";
+import { useI18n } from "@/i18n";
+import { Icon } from "@/ui";
 import { cn } from "@/lib/utils";
-import type { LogLine } from "@/store/game";
+import type { LogEntry } from "./logModel";
 
-/** Zeitstempel am Zeilenanfang („[12:34:56]“, auch „[6:22:12 PM]“): wird gedimmt, der Rest der Zeile trägt die Farbe des Schweregrads. */
-const TIMESTAMP = /^(\[\d{1,2}:\d{2}:\d{2}(?: [AP]M)?\])(.*)$/s;
+/** Klassennamen brechen an ihren Punkten und vor der Klammer. */
+const BREAKS = /(?<=\.)(?=\w)|(?=\()/;
+const breakable = (text: string): ReactNode => text.split(BREAKS).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>);
+const whole = (text: string): ReactNode => text;
 
-/** Text mit Treffern der Suche: `split` mit Gruppe liefert Text und Treffer im Wechsel, ungerade Stellen sind Treffer. */
-function marked(text: string, highlight: RegExp | null): ReactNode {
-  if (!highlight) return text;
-  return text.split(highlight).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
+/** Text mit markierten Treffern; `render` setzt die Teile dazwischen. */
+function marked(text: string, highlight: RegExp | null, render: (part: string) => ReactNode = whole): ReactNode {
+  if (!highlight) return render(text);
+  return text.split(highlight).map((part, i) => (i % 2 ? <mark key={i}>{render(part)}</mark> : <Fragment key={i}>{render(part)}</Fragment>));
 }
 
-/** Thread und Stufe nach dem Zeitstempel („ [Render thread/WARN]:“): wird in der Info-Zeile gedimmt, in Warnung/Fehler trägt es die Farbe der Zeile. */
-const LEVEL = /^(\s*\[[^\]\n]+\/[A-Z]+\]:?)(.*)$/s;
+type LogRowProps = { entry: LogEntry; highlight: RegExp | null; found: boolean };
 
-/** Rest einer Zeile ohne Zeitstempel: Stufe gedimmt (`lv`), dann der Text. */
-function body(text: string, highlight: RegExp | null): ReactNode {
-  const level = LEVEL.exec(text);
-  if (!level) return marked(text, highlight);
-  return (
-    <>
-      <span className="lv">{marked(level[1], highlight)}</span>
-      {marked(level[2], highlight)}
-    </>
-  );
-}
+/** Ein Eintrag wird aus seinen Zeilen neu gerechnet, ändert sich aber nur, wenn welche dazukommen. */
+const unchanged = (a: LogRowProps, b: LogRowProps) =>
+  a.entry.id === b.entry.id && a.entry.trace.length === b.entry.trace.length && a.highlight === b.highlight && a.found === b.found;
 
-/** Eine Zeile der Ausgabe; `highlight` (mit einer Gruppe) markiert die Treffer der Suche. */
-export const LogRow = memo(function LogRow({ line, highlight }: { line: LogLine; highlight: RegExp | null }) {
-  const className = cn("ln", line.tone === "warn" && "w", line.tone === "error" && "e");
-  const stamp = TIMESTAMP.exec(line.line);
-  if (!stamp) return <span className={className}>{body(line.line, highlight)}</span>;
+export const LogRow = memo(function LogRow({ entry, highlight, found }: LogRowProps) {
+  const { t } = useI18n();
   return (
-    <span className={className}>
-      <span className="ts">{marked(stamp[1], highlight)}</span>
-      {body(stamp[2], highlight)}
-    </span>
+    <li data-id={entry.id} data-level={entry.level} className={cn(found && "found")}>
+      <time>{entry.time}</time>
+      <i>
+        {entry.level !== "info" && (
+          <span role="img" aria-label={t(entry.level === "warn" ? "log.warning" : "common.error")}><Icon name={entry.level} size={16} /></span>
+        )}
+      </i>
+      <p>
+        {marked(entry.text, highlight)}
+        {entry.trace.map((line, i) => <span key={i}>{marked(line, highlight, breakable)}</span>)}
+      </p>
+    </li>
   );
-});
+}, unchanged);

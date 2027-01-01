@@ -1,40 +1,20 @@
-import { useState } from "react";
 import { useI18n } from "@/i18n";
-import { isValidPlayerName } from "@/store/settings";
-import { Field, Input } from "@/ui";
+import { LabeledField, TextField } from "@/ui";
 
-/** Längster Spielername, den Minecraft annimmt. */
-const MAX_PLAYER_NAME = 16;
-
-/**
- * Fehler zum Spielernamen erst zeigen, wenn er etwas bedeutet: nach Verlassen des Felds oder ab 3 Zeichen.
- * Unerlaubte Zeichen sofort (die werden auch mit mehr Tippen nicht richtig).
- */
-function showNameError(name: string, touched: boolean) {
-  if (!name || isValidPlayerName(name)) return false;
-  return touched || name.length >= 3 || /[^A-Za-z0-9_]/.test(name);
-}
+/** Warum der Name nicht geht: schon vorhanden oder gegen die Regeln von Minecraft. */
+type PlayerNameProblem = "taken" | "short" | "long" | "chars";
 
 /**
- * Eingabefeld für den Spielernamen (Onboarding, Dialog „Spielername hinzufügen“). Der Fehler erscheint erst, wenn er etwas
- * bedeutet (`showNameError`) und ersetzt den Hilfetext `help` an derselben Stelle. `reserveLines`: Platz für Hilfe bzw. Fehler.
+ * Feld für den Spielernamen (Dialog „Spielername hinzufügen“, erster Start). Wann geprüft wird, entscheidet, wer es einsetzt:
+ * `problem` ersetzt den Hinweis `help` an derselben Stelle.
  */
-export function PlayerNameField({ value, onChange, help, reserveLines }: {
-  value: string; onChange: (name: string) => void; help: string; reserveLines?: 1 | 2;
+export function PlayerNameField({ value, onChange, help, problem }: {
+  value: string; onChange: (name: string) => void; help?: string; problem?: PlayerNameProblem | null;
 }) {
   const { t } = useI18n();
-  const [touched, setTouched] = useState(false);
-  const invalid = showNameError(value, touched);
   return (
-    <Field label={t("components.playerName.label")} reserveLines={reserveLines} help={help} error={invalid && t("components.playerName.invalid")}>
-      <Input
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={() => setTouched(true)}
-        maxLength={MAX_PLAYER_NAME}
-        placeholder={t("components.playerName.placeholder")}
-        autoFocus
-      />
-    </Field>
+    <LabeledField label={t("accounts.name.label")} hint={help ?? t("accounts.name.hint")} error={problem && t(`accounts.name.${problem}`)}>
+      {(field) => <TextField {...field} value={value} onChange={(e) => onChange(e.target.value)} />}
+    </LabeledField>
   );
 }

@@ -3,32 +3,9 @@ import { t } from "@/i18n";
 import type { Backend } from "./backend";
 import { pickedName, readPicked } from "./mock-files";
 import { canvas2d, clone, wait } from "./mock-util";
+import { paintSkin, standardSkin, type Look } from "./paintSkin";
 import { DAY } from "./time";
 import type { Cape, LibrarySkin, SkinProfile, SkinVariant } from "./types";
-
-type Look = { skin: string; hair: string; eyes: string; shirt: string; pants: string };
-
-/** Einfache Skin-Textur (64×64): Gliedmaßen einfarbig, dazu Haare, Augen und Hände. */
-function paintSkin(look: Look): string {
-  const [ctx, canvas] = canvas2d(64, 64);
-  const fill = (color: string, x: number, y: number, w: number, h: number) => {
-    ctx.fillStyle = color;
-    ctx.fillRect(x, y, w, h);
-  };
-  fill(look.skin, 0, 0, 32, 16);
-  fill(look.hair, 8, 0, 16, 8);
-  fill(look.hair, 0, 8, 32, 2);
-  fill(look.eyes, 9, 12, 2, 1);
-  fill(look.eyes, 13, 12, 2, 1);
-  fill(look.shirt, 16, 16, 24, 16);
-  fill(look.shirt, 40, 16, 16, 16);
-  fill(look.shirt, 32, 48, 16, 16);
-  fill(look.skin, 40, 28, 16, 4);
-  fill(look.skin, 32, 60, 16, 4);
-  fill(look.pants, 0, 16, 16, 16);
-  fill(look.pants, 16, 48, 16, 16);
-  return canvas.toDataURL();
-}
 
 /** Umhang (64×32): Grundfarbe über Außen- und Innenseite, dazu ein Zeichen in der Mitte der Außenseite (Pixel 1,1 bis 11,17). */
 function paintCape(color: string, marks: [color: string, x: number, y: number, w: number, h: number][]): string {
@@ -62,8 +39,7 @@ export function createSkinMock() {
     textures.set(`mock-skin-${i}`, paintSkin(look));
     return { id: `mock-skin-${i}`, name, variant, addedAt: Date.now() - days * DAY };
   });
-  const defaultLook: Look = { skin: "#E0A882", hair: "#3B2A1E", eyes: "#3E5A9A", shirt: "#5C9DB3", pants: "#5F5888" };
-  const defaultSkin = { url: paintSkin(defaultLook), variant: "classic" as const };
+  const defaultSkin = { url: standardSkin(), variant: "classic" as const };
   let skin: SkinProfile["skin"] = defaultSkin;
   const capes: Cape[] = [
     {

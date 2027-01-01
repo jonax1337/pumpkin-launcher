@@ -5,6 +5,7 @@ export const format = {
   "format.today": "Heute",
   "format.yesterday": "Gestern",
   "format.neverPlayed": "Noch nie gespielt",
+  "format.justNow": "gerade eben",
   "format.underAMinute": "unter 1 Min.",
   "format.minutes": "{n} Min.",
   "format.hours": "{n} Std.",

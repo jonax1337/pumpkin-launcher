@@ -1,71 +1,47 @@
-import { Actions, Button, CardGrid, FormRow, FormSection, Menu, Input, ThumbCard } from "@/ui";
-import { IconPicker } from "@/components/IconPicker";
-import { InstanceIcon } from "@/components/InstanceIcon";
 import { NAME_MAX_LENGTH, useGroupMenu } from "@/components/instance";
+import { LandscapePicker } from "@/components/LandscapePicker";
+import { useSetScene } from "@/hooks/useInstances";
 import { useI18n } from "@/i18n";
+import { Menu, Option, PickButton, TextField } from "@/ui";
 import { blurOnEnter } from "@/lib/dom";
 import type { Instance } from "@/lib/types";
-import { BIOME_KEYS } from "@/pixel/scene";
-import { useSetIcon, useSetScene } from "@/hooks/useInstances";
-import { useLook } from "@/store/look";
-import type { InstanceForm } from "./useInstanceForm";
+import { landscapeFor, sceneOf } from "@/store/look";
+import { useSaveInstance } from "./useSaveInstance";
+import { useTextDraft } from "./useTextDraft";
 
-/** Name, Gruppe, Icon und Szene (Biom) der Instanz. */
-export function GeneralSection({ instance, form, locked }: { instance: Instance; form: InstanceForm; locked: boolean }) {
+/** Name, Gruppe und Landschaft. Die Landschaft ändert sich auch, während das Spiel läuft. */
+export function GeneralSection({ instance, locked }: { instance: Instance; locked: boolean }) {
   const { t } = useI18n();
-  const look = useLook(instance.id);
-  const setIcon = useSetIcon(instance.id);
+  const save = useSaveInstance(instance);
   const setScene = useSetScene(instance.id);
   const groupItems = useGroupMenu(instance);
-  const groupText = instance.group ?? t("detail.settings.noGroup");
+  const name = useTextDraft(instance.name, (text) => {
+    const next = text.trim();
+    if (next && next !== instance.name) save({ name: next });
+  });
+  const group = instance.group ?? t("instanceSettings.noGroup");
   return (
-    <FormSection plate title={t("detail.settings.generalSection")}>
-      <FormRow label={t("common.name")} htmlFor="inst-name">
-        <Input
-          id="inst-name"
-          value={form.name}
-          disabled={locked}
+    <>
+      <Option label={t("common.name")}>
+        <TextField
+          className="setup-name"
+          aria-label={t("common.name")}
+          value={name.value}
           maxLength={NAME_MAX_LENGTH}
-          onChange={(e) => form.setName(e.target.value)}
-          onBlur={form.saveName}
+          disabled={locked}
+          onChange={(e) => name.setValue(e.target.value)}
           onKeyDown={blurOnEnter}
+          // Ohne Namen geht es nicht: das leere Feld zeigt wieder den gespeicherten.
+          onBlur={() => (name.value.trim() ? name.flush() : name.setValue(instance.name))}
         />
-      </FormRow>
-      <FormRow label={t("components.instance.group")} hint={t("detail.settings.groupHint")}>
-        <Actions>
-          <Menu
-            align="start"
-            items={groupItems}
-            trigger={
-              <Button iconEnd="chev-down" disabled={locked} aria-label={t("detail.settings.groupAria", { name: groupText })}>
-                {groupText}
-              </Button>
-            }
-          />
-        </Actions>
-      </FormRow>
-      <FormRow label={t("components.icon.label")} hint={t("components.icon.hint")} wide>
-        <IconPicker
-          key={instance.id}
-          value={instance.icon}
-          onChange={(next) => setIcon.mutate(next)}
-          preview={<InstanceIcon instance={instance} bio={look.bio} />}
-        />
-      </FormRow>
-      <FormRow label={t("detail.settings.lookLabel")} hint={t("detail.settings.lookHint")} wide>
-        {/* Name sichtbar unter der Miniatur (dunkle Szenen wie die Höhle sind klein kaum zu erkennen) */}
-        <CardGrid variant="thumb" role="group" aria-label={t("detail.settings.sceneAria")}>
-          {BIOME_KEYS.map((biome) => (
-            <ThumbCard
-              key={biome}
-              look={{ bio: biome, seed: look.seed }}
-              title={t(`ui.biome.${biome}`)}
-              pressed={look.bio === biome}
-              hit={{ onClick: () => setScene.mutate({ biome, seed: look.seed }) }}
-            />
-          ))}
-        </CardGrid>
-      </FormRow>
-    </FormSection>
+      </Option>
+      <Option label={t("components.instance.group")}>
+        <Menu items={groupItems} trigger={<PickButton disabled={locked} value={<><span className="sr">{t("components.instance.group")}: </span>{group}</>} />} />
+      </Option>
+      <div className="setup-block">
+        <b>{t("instanceSettings.landscape")}</b>
+        <LandscapePicker label={t("instanceSettings.landscape")} value={landscapeFor(instance)} onChange={(landscape) => setScene.mutate(sceneOf(landscape))} />
+      </div>
+    </>
   );
 }

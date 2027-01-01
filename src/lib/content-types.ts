@@ -1,5 +1,5 @@
 // Modrinth-Katalog bleibt snake_case; Instanzen und Events sind camelCase.
-export interface ContentHit {
+interface ContentHit {
   project_id: string; slug: string; title: string; description: string;
   icon_url: string | null; project_type: string; downloads: number; author: string; categories: string[];
 }
@@ -12,7 +12,11 @@ export const defaultSort = (query: string): SearchIndex => (query ? "relevance" 
 export interface ProjectRef { id: string; title: string }
 export interface ContentSearch { hits: ContentHit[]; total_hits: number; offset: number; limit: number }
 /** Ein Bild der Projektseite (Modrinth-Galerie). */
-export interface GalleryImage { url: string; featured: boolean; title: string | null; description: string | null }
+export interface GalleryImage {
+  url: string; featured: boolean; title: string | null; description: string | null;
+  /** Das Bild in voller Größe; `url` ist bei Modrinth nur eine verkleinerte Fassung. */
+  raw_url?: string | null;
+}
 export interface ContentProject {
   id: string; slug: string; title: string; description: string; body: string;
   icon_url: string | null; project_type: string; client_side: string; server_side: string;
@@ -23,7 +27,7 @@ export interface ContentProject {
 
 /** Katalog-Quellen: Modrinth plus die Anbieter ohne API-Key (Backend: `services::providers`). */
 export type Source = "modrinth" | "ftb" | "technic" | "curseforge";
-export interface SourceInfo {
+interface SourceInfo {
   label: string;
   types: CatalogType[];
   /** Pumpkin Launcher kann Packs dieser Quelle selbst installieren. */
@@ -71,8 +75,6 @@ export interface BlockedFile { projectId: number; fileId: number; name: string; 
 export interface ContentBlocked { operationId: string; instanceId: string; items: BlockedFile[] }
 /** Schlüssel eines Projekts in `Mod.requiredBy` und „Schon drin“: Modrinth-ID oder `cf-<Nummer>`. */
 export const projectKey = (source: Source, id: string) => (source === "curseforge" ? `cf-${id}` : id);
-/** Schlüssel für „Schon in Instanz“: Modrinth-IDs bleiben, Anbieter bekommen ein Präfix. */
-export const installedKey = (source: Source, id: string) => (source === "modrinth" ? id : `${source}:${id}`);
 export interface ContentVersion {
   id: string; project_id: string; name: string; version_number: string;
   game_versions: string[]; loaders: string[]; version_type: "release" | "beta" | "alpha";

@@ -1,73 +1,45 @@
-import { useState } from "react";
-import { Dialog, DialogActions, Field, Hint, Select, Skel } from "@/ui";
 import { Description } from "@/components/Description";
-import { useI18n } from "@/i18n";
 import { useVersions } from "@/hooks/useInstances";
 import { installedPackVersion, usePackChangelog, usePackUpdate, type PackStatus } from "@/hooks/usePackUpdate";
+import { useI18n } from "@/i18n";
+import { Dialog, DialogActions, Flag, Skel } from "@/ui";
 import type { ContentVersion } from "@/lib/content-types";
 import { LOADER_LABELS, type Instance, type ModLoader } from "@/lib/types";
 
-const CONFIRM_BUTTON = "w-[150px]";
-const CHANGELOG_SKELETON = "h-40";
-
-const loaderLabel = (loader: string | undefined) => LOADER_LABELS[loader as ModLoader] ?? loader ?? "";
-
-/** Wahl einer Pack-Version mit Änderungsprotokoll; das Update selbst läuft danach im Aufgaben-Menü. */
-export function PackUpdateDialog({ instance, status, onClose }: { instance: Instance; status: PackStatus; onClose: () => void }) {
+/** Rückfrage vor dem Wechsel der Pack-Version, mit dem Änderungsprotokoll; das Update selbst läuft danach in den Aufgaben. */
+export function PackUpdateDialog({ instance, status, versionId, onClose }: { instance: Instance; status: PackStatus; versionId: string; onClose: () => void }) {
   const { t } = useI18n();
-  const installedId = installedPackVersion(instance.modpack);
-  const [picked, setPicked] = useState(status.latest?.id ?? status.versions[0]?.id ?? "");
   const update = usePackUpdate(instance);
-  const version = status.versions.find((v) => v.id === picked);
+  const version = status.versions.find((v) => v.id === versionId);
   const at = (id: string | null) => status.versions.findIndex((v) => v.id === id);
+  const installed = installedPackVersion(instance.modpack);
   // Neueste zuerst: weiter vorn als die installierte heißt neuer; ist die installierte unbekannt, gilt jede als Update.
-  const newer = at(installedId) < 0 || at(picked) < at(installedId);
-  const suffix = (v: ContentVersion) =>
-    v.id === installedId ? t("detail.pack.installedSuffix") : v.version_type !== "release" ? t("components.version.prereleaseSuffix") : "";
-  const options = status.versions.map((v) => ({
-    value: v.id,
-    label: [v.version_number, v.game_versions[0]].filter(Boolean).join(" · ") + suffix(v),
-  }));
+  const newer = at(installed) < 0 || at(versionId) < at(installed);
+  const name = status.name ?? instance.name;
 
   function confirm() {
-    update.start({ type: "version", versionId: picked });
+    update.start({ type: "version", versionId });
     onClose();
   }
 
   return (
     <Dialog
       open
+      width={640}
       onOpenChange={(open) => !open && onClose()}
-      title={t("detail.pack.dialogTitle")}
-      sub={status.name ?? instance.name}
-      height="l"
-      footer={
-        <DialogActions
-          cancel={t("common.cancel")}
-          confirm={{
-            label: newer ? t("detail.pack.apply") : t("detail.pack.switch"),
-            className: CONFIRM_BUTTON,
-            disabled: !version || picked === installedId || update.isPending,
-            onClick: confirm,
-          }}
-        />
-      }
+      title={t(newer ? "instanceSettings.pack.updateTitle" : "instanceSettings.pack.switchTitle", { name })}
+      footer={<DialogActions confirm={t(newer ? "detail.pack.apply" : "detail.pack.switch")} disabled={!version || update.isPending} onConfirm={confirm} />}
     >
-      <Field label={t("detail.pack.versionLabel")} help={picked === installedId ? t("detail.pack.installed") : undefined} reserveLines={1}>
-        <Select value={picked} onChange={setPicked} options={options} />
-      </Field>
-      <div className="st-notes">
-        {version && <GameChange instance={instance} version={version} />}
-        <Hint>{t("detail.pack.safety")}</Hint>
-      </div>
-      <Field label={t("detail.pack.changelog")} group>
-        <Changelog instanceId={instance.id} versionId={picked} />
-      </Field>
+      <p>{t("instanceSettings.pack.fromTo", { from: status.version ?? t("detail.pack.unknownVersion"), to: version?.version_number ?? "" })}</p>
+      {version && <GameChange instance={instance} version={version} />}
+      <p className="sub mt-2">{t("detail.pack.safety")}</p>
+      <h3 className="setup-changelog">{t("detail.pack.changelog")}</h3>
+      <Changelog instanceId={instance.id} versionId={versionId} />
     </Dialog>
   );
 }
 
-/** Hinweis, wenn die gewählte Version Minecraft oder den Loader wechselt; bei einer älteren Minecraft-Version als Warnung. */
+/** Warnung, wenn die gewählte Version Minecraft oder den Loader wechselt. */
 function GameChange({ instance, version }: { instance: Instance; version: ContentVersion }) {
   const { t } = useI18n();
   const releases = useVersions().data ?? [];
@@ -78,18 +50,20 @@ function GameChange({ instance, version }: { instance: Instance; version: Conten
   const position = (id: string) => releases.findIndex((v) => v.id === id);
   const older = position(instance.minecraftVersion) >= 0 && position(to) > position(instance.minecraftVersion);
   return (
-    <Hint tone="warn">
-      {t("detail.pack.gameChange", { to, loader: loaderLabel(loader), from: instance.minecraftVersion })}
-      {older && ` ${t("detail.pack.olderGame")}`}
-    </Hint>
+    <p className="mt-2">
+      <Flag tone="warn" icon="warn">
+        {t("detail.pack.gameChange", { to, loader: LOADER_LABELS[loader as ModLoader] ?? loader ?? "", from: instance.minecraftVersion })}
+        {older && ` ${t("detail.pack.olderGame")}`}
+      </Flag>
+    </p>
   );
 }
 
 function Changelog({ instanceId, versionId }: { instanceId: string; versionId: string }) {
   const { t } = useI18n();
-  const changelog = usePackChangelog(instanceId, versionId || null);
-  if (changelog.isPending) return <Skel className={CHANGELOG_SKELETON} />;
-  if (changelog.error) return <Hint tone="bad">{t("detail.pack.changelogError")}</Hint>;
-  if (!changelog.data) return <Hint>{t("detail.pack.noChangelog")}</Hint>;
+  const changelog = usePackChangelog(instanceId, versionId);
+  if (changelog.isPending) return <Skel className="h-40" />;
+  if (changelog.error) return <p><Flag tone="bad" icon="error">{t("detail.pack.changelogError")}</Flag></p>;
+  if (!changelog.data) return <p className="sub">{t("detail.pack.noChangelog")}</p>;
   return <Description body={changelog.data} />;
 }

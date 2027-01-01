@@ -19,7 +19,10 @@ export const queryClient = new QueryClient({
       else toast.error(err.message);
     },
   }),
+  // Alle Antworten kommen vom Backend auf diesem Rechner, und das meiste davon geht ohne Netz. TanStack Query hielte sonst nach dem
+  // Verlust der Verbindung alles an, auch Spielen und Löschen; was Netz braucht, scheitert so mit seinem eigenen Grund.
   defaultOptions: {
-    queries: { staleTime: DEFAULT_STALE_MS, refetchOnWindowFocus: false, retry: 1 },
+    queries: { staleTime: DEFAULT_STALE_MS, refetchOnWindowFocus: false, refetchOnReconnect: true, retry: 1, networkMode: "always" },
+    mutations: { networkMode: "always" },
   },
 });

@@ -13,7 +13,7 @@ export const mock: typeof deMock = {
   "mock.world.notFound": "World “{id}” not found",
   "mock.backup.notFound": "Backup “{id}” not found",
   "mock.backup.none": "This instance has no backups yet",
-  "mock.datapack.notFound": "Datapack “{id}” not found",
+  "mock.datapack.notFound": "Data pack “{id}” not found",
   "mock.server.invalidAddress": "Enter a server address like play.example.net or play.example.net:25565",
   "mock.server.notListed": "Server “{address}” not found",
   "mock.server.unreachable": "The server can’t be reached",

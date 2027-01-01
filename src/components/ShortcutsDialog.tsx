@@ -1,47 +1,54 @@
 import { create } from "zustand";
 import { TABS } from "@/app/mainTabs";
-import { HELP_KEY, SEARCH_KEY, SHORTCUT, shortcutLabel } from "@/app/shortcuts";
+import { HELP_KEY, MOD, SEARCH_KEY, SHORTCUT, shortcutLabel, withMod } from "@/app/shortcuts";
 import { useI18n } from "@/i18n";
-import { platform } from "@/lib/platform";
-import { Dialog, DialogActions, ShortcutList, type ShortcutRow } from "@/ui";
+import { Dialog, DialogClose } from "@/ui";
+import "./shortcuts.css";
 
 const useShortcutHelp = create<{ open: boolean }>(() => ({ open: false }));
 
-/** Öffnet die Übersicht der Tastaturkürzel (Taste "?", Einstellungen › Über). */
+/** Öffnet die Übersicht der Tastaturkürzel (Taste "?", Suche, Einstellungen › Über). */
 export const showShortcuts = () => useShortcutHelp.setState({ open: true });
 
-type Row = { label: string; keys: string[] };
-
-/** Übersicht aller Kürzel; Texte und Tasten kommen aus derselben Tabelle wie Tooltips und `aria-keyshortcuts`. */
+/** Übersicht aller Kürzel; die Tasten kommen aus derselben Quelle wie Tooltips und `aria-keyshortcuts`. */
 export function ShortcutsDialog() {
   const { t } = useI18n();
   const open = useShortcutHelp((s) => s.open);
-  /** Jede Taste einer Kombination ist eine eigene Kappe (Strg + K). */
-  const toRows = (rows: Row[]): ShortcutRow[] =>
-    rows.map(({ label, keys }) => ({ label, combos: keys.map((key) => shortcutLabel(key, t).split("+")) }));
-  const general: Row[] = [
-    { label: t("palette.shortcut"), keys: [SHORTCUT.palette] },
-    { label: t("ui.shortcut.settings"), keys: [SHORTCUT.settings] },
-    { label: t("ui.shortcut.newInstance"), keys: [SHORTCUT.newInstance] },
-    { label: t("ui.shortcut.play"), keys: [SHORTCUT.play] },
-    { label: t("ui.shortcut.search"), keys: [SHORTCUT.search, SEARCH_KEY] },
-    { label: t("ui.shortcut.help"), keys: [HELP_KEY] },
+  const keys = (shortcut: string) => shortcutLabel(shortcut, t).replaceAll("+", " ");
+  const mod = shortcutLabel(MOD, t);
+  const rows: [label: string, keys: string][] = [
+    [t("palette.shortcuts.search"), keys(SHORTCUT.palette)],
+    [t("palette.shortcuts.second"), keys(SHORTCUT.play)],
+    [t("palette.shortcuts.play"), keys(SHORTCUT.play)],
+    [TABS.map((tab) => t(tab.key)).join(", "), t("palette.shortcuts.range", { first: keys(TABS[0].shortcut), last: TABS.length })],
+    [t("palette.shortcuts.settings"), keys(SHORTCUT.settings)],
+    [t("palette.shortcuts.newInstance"), keys(SHORTCUT.newInstance)],
+    [t("palette.shortcuts.pageSearch"), t("palette.shortcuts.either", { first: keys(SHORTCUT.search), second: SEARCH_KEY })],
+    [t("palette.shortcuts.undo"), keys(withMod("Z"))],
+    [t("palette.shortcuts.textSize"), `${mod} +, ${mod} −, ${mod} 0`],
+    [t("palette.shortcuts.selectAll"), keys(withMod("A"))],
+    [t("palette.shortcuts.delete"), t("palette.key.delete")],
+    [t("palette.shortcuts.homeSwitch"), t("palette.shortcuts.arrows")],
+    [t("palette.shortcuts.homeOpen"), t("palette.key.enter")],
+    [t("palette.shortcuts.back"), t("palette.shortcuts.escape")],
+    [t("palette.shortcuts.help"), HELP_KEY],
   ];
-  const areas: Row[] = TABS.map((tab) => ({ label: t("ui.shortcut.goTo", { name: t(tab.key) }), keys: [tab.shortcut] }));
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => useShortcutHelp.setState({ open: next })}
       title={t("ui.shortcut.title")}
-      size="l"
-      footer={<DialogActions cancel={t("common.close")} />}
+      width={880}
+      footer={<DialogClose autoFocus>{t("common.close")}</DialogClose>}
     >
-      <div className="grid grid-cols-2 items-start gap-6 le-720:grid-cols-1">
-        <ShortcutList title={t("ui.shortcut.groupGeneral")} rows={toRows(general)} />
-        <ShortcutList title={t("ui.shortcut.groupAreas")} rows={toRows(areas)} />
-      </div>
-      <p className="help mt-4">{t("ui.shortcut.tabHint")}</p>
-      {platform === "windows" && <p className="help mt-2">{t("ui.shortcut.windowHint")}</p>}
+      <dl className="shortcuts-list">
+        {rows.map(([label, combo]) => (
+          <div key={label} className="row shortcuts-row">
+            <dt className="main">{label}</dt>
+            <dd>{combo}</dd>
+          </div>
+        ))}
+      </dl>
     </Dialog>
   );
 }

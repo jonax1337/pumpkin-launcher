@@ -1,7 +1,6 @@
 // Backend-Vertrag (serde camelCase). Zeiten = Unix-Millisekunden.
 import { t } from "../i18n/core.ts";
-import type { GlyphName, GlyphPalette } from "../pixel/icons.tsx";
-import type { Biome } from "../pixel/sceneConfig.ts";
+import type { Landscape } from "../stage/landscapes.ts";
 
 export type ModLoader = "vanilla" | "fabric" | "quilt" | "forge" | "neoforge";
 export type ModSource =
@@ -32,7 +31,7 @@ export interface Mod {
 export type ModKind = "mod" | "resourcepack" | "shader";
 
 /** Größe und Änderungsdatum (Unix-ms) der Datei eines Inhalts. */
-export interface FileFacts {
+interface FileFacts {
   modId: string;
   sizeBytes: number;
   modifiedMs: number;
@@ -42,7 +41,7 @@ export interface FileFacts {
  * Hinweis aus den Metadaten einer Mod-Datei; `subject` je Art: `missingDependency` die ID der fehlenden Mod,
  * `duplicate` die anderen Dateien derselben Mod, `wrongLoader` die Loader der Datei, `wrongMinecraft` ihre Bedingung.
  */
-export type IssueKind = "missingDependency" | "duplicate" | "wrongLoader" | "wrongMinecraft";
+type IssueKind = "missingDependency" | "duplicate" | "wrongLoader" | "wrongMinecraft";
 export interface ContentIssue {
   modId: string;
   kind: IssueKind;
@@ -196,12 +195,12 @@ export interface LaunchSettings {
   postExit: string;
 }
 
-/** Vom Nutzer gewähltes Icon einer Instanz: ein Pixel-Icon oder ein eigenes Bild (quadratisch, als Datenadresse). */
-export type IconChoice = { type: "glyph"; glyph: GlyphName; palette: GlyphPalette } | { type: "image"; src: string };
+/** Icon, das frühere Versionen und der Import aus anderen Launchern je Instanz speichern. Die Oberfläche zeigt nur das Bild importierter Instanzen; das Feld reist mit Sicherung und Export mit. */
+export type IconChoice = { type: "glyph"; glyph: string; palette: string } | { type: "image"; src: string };
 
-/** Gewählte Szene einer Instanz: Biom und Variante des Aufbaus. */
+/** Gewählte Landschaft einer Instanz; `seed` nutzten nur frühere Versionen. */
 export interface InstanceScene {
-  biome: Biome;
+  biome: Landscape;
   seed: number;
 }
 
@@ -241,7 +240,7 @@ export interface Instance {
   notes: string;
   /** Instanzordner im anderen Launcher, aus dem die Instanz importiert wurde. */
   importedFrom: string | null;
-  /** Eigenes Icon; null = automatisch (Icon des Modpacks, sonst Pixel-Icon aus der ID). */
+  /** Gespeichertes Icon; was davon zu sehen ist, entscheidet `lib/packImage.ts`. */
   icon: IconChoice | null;
   /** Gewählte Szene; null = aus der ID abgeleitet. */
   scene: InstanceScene | null;
@@ -312,7 +311,7 @@ export const LOADER_LABELS: Record<ModLoader, string> = {
 
 // ---------- Import aus anderen Launchern ----------
 
-export type ForeignLauncher = "prism" | "modrinth" | "curseforge" | "atlauncher";
+type ForeignLauncher = "prism" | "modrinth" | "curseforge" | "atlauncher";
 
 /** Feste Reihenfolge der Gruppen im Import. */
 export const FOREIGN_LAUNCHERS: ForeignLauncher[] = ["prism", "modrinth", "curseforge", "atlauncher"];
@@ -328,7 +327,7 @@ export const FOREIGN_LAUNCHER_LABELS: Record<ForeignLauncher, string> = {
 export type NotAdopted = "preLaunchCommand" | "postExitCommand" | "wrapperCommand" | "javaPath" | "jvmArgs";
 
 /** Was der Import aus dem Spielordner mitnimmt. */
-export interface ForeignContents {
+interface ForeignContents {
   sizeBytes: number;
   mods: number;
   worlds: number;
@@ -549,6 +548,8 @@ export interface World {
   lastPlayed: number | null;
   gameMode: GameMode | null;
   hardcore: boolean;
+  /** Tageszeit der Oberwelt in Minecraft-Ticks ab Sonnenaufgang (0..23999); 6000 ist Mittag, 18000 Mitternacht. */
+  dayTime: number | null;
   /** Minecraft-Version, mit der die Welt zuletzt gespielt wurde. */
   version: string | null;
   sizeBytes: number;

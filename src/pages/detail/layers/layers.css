@@ -1,0 +1,20 @@
+@layer components {
+  .layer-scroll > .layer-loaders { padding-top: 8px; }
+  .layer-loaders .row.choice { gap: 16px; min-height: 64px; padding-block: 8px; }
+  .layer-loaders .row.choice small { display: block; white-space: normal; }
+  .layer-loaders .row.choice:is(:disabled, [data-locked]) { opacity: 1; }
+  .layer-loaders .row.choice:is(:disabled, [data-locked]) b { color: var(--quiet); font-weight: 500; }
+  .layer-loaders .row.choice:is(:disabled, [data-locked]) .check { opacity: .35; }
+  .layer-names { line-height: 1.45; }
+  .layer-line { padding-top: 10px; }
+  .layer-reason { flex: 1; font-weight: 550; }
+  .layer-args { display: block; max-width: 360px; overflow-wrap: anywhere; }
+
+  /* Der Dialog behält seine Oberkante, während er wächst. */
+  .dialog.layer-change { top: 14vh; max-height: calc(86vh - 40px); transform: translateX(-50%); }
+  .layer-previews { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 40px; font-weight: 600; }
+  .layer-versions { display: block; height: min(16em, 40vh); overflow: auto; margin: 0 -12px; padding: 0 12px; border: solid var(--line); border-width: 1px 0; }
+  .layer-versions .row { gap: 16px; }
+  .layer-versions .row:focus-visible { outline-offset: -3px; }
+  .layer-version { width: 92px; flex: none; }
+}

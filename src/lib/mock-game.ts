@@ -1,5 +1,5 @@
 // Nur im Browser-Dev-Modus dynamisch geladen (siehe api.ts); im Release-Build nicht enthalten.
-import { currentLanguage, t } from "@/i18n";
+import { t } from "@/i18n";
 import type { Backend } from "./backend";
 import { MOCK_VERSIONS } from "./mock-data";
 import { clone, findInstance, wait, type MockContext } from "./mock-util";
@@ -101,7 +101,7 @@ export function createGameMock({ db, emit }: MockContext) {
       if (!db.installed.has(instanceId)) throw new Error(t("hooks.api.versionNotInstalled", { version: inst.minecraftVersion }));
       if (db.running.has(instanceId)) throw new Error(t("hooks.api.alreadyRunning"));
       const log = (line: string, stream: "stdout" | "stderr" = "stdout") =>
-        emit("instance-log", { instanceId, stream, line: `[${new Date().toLocaleTimeString(currentLanguage())}] ${line}` });
+        emit("instance-log", { instanceId, stream, line: `[${new Date().toTimeString().slice(0, 8)}] ${line}` });
       log(`[main/INFO]: Setting user: ${username}`);
       if (quickPlay) {
         log(`[main/INFO]: Quick Play: ${quickPlayTarget(quickPlay)}`);

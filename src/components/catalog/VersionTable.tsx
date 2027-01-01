@@ -1,93 +1,73 @@
-import { Fragment, useState, type ReactNode } from "react";
-import { useI18n } from "@/i18n";
-import { Button, Chip, IconButton, Table, Td, Th, Tr } from "@/ui";
+import { useId, useState, type ReactNode } from "react";
 import { Description } from "@/components/Description";
+import { useI18n } from "@/i18n";
+import { Flag, Icon, TextButton } from "@/ui";
 import type { ContentVersion } from "@/lib/content-types";
-import { formatDate } from "@/lib/format";
-import { versionLoadersOrVanilla, versionTypeName } from "./labels";
+import { relativeTime } from "@/lib/format";
+import { mcSpan } from "./catalogModel";
+import { versionLoaders, versionTypeName } from "./labels";
+import "./catalog.css";
 
-/** So viele Versionen zeigt die Tabelle zuerst, „Mehr anzeigen“ legt je Klick so viele dazu. */
-const FIRST_ROWS = 10;
+/** So viele Versionen stehen zuerst da, jeder Klick legt weitere dazu. */
+const FIRST_ROWS = 4;
 const MORE_ROWS = 20;
 
-/** Die jüngste Minecraft-Version der Version, bei mehreren mit der Zahl der weiteren („1.21.4 +3“). */
-const minecraftOf = ({ game_versions: games }: ContentVersion) => (games.length > 1 ? `${games.at(-1)} +${games.length - 1}` : (games[0] ?? "–"));
-
-const publishedOn = ({ date_published: published }: ContentVersion) => (published ? formatDate(Date.parse(published)) : "–");
-
-/** Beta und Alpha sind Vorabversionen und fallen auf; ein Release ist der Normalfall. */
-const typeTone = (version: ContentVersion) => (version.version_type === "release" ? undefined : "warn");
-
-/** Spalten, die in schmalen Containern (unter 600 px) entfallen: Loader und Datum. */
-const OPTIONAL = "@max-[600px]:hidden";
-
-/**
- * Alle Versionen eines Projekts als Tabelle: Nummer, Art (Release, Beta, Alpha), Minecraft, Loader, Datum und, wo der
- * Anbieter sie mitliefert, die Änderungen zum Aufklappen. `action` ist die Aktion je Version (z. B. „Anlegen“).
- */
-export function VersionTable({ versions, action }: { versions: ContentVersion[]; action?: (version: ContentVersion) => ReactNode }) {
+function useVersionInfo({ game_versions: games, ...version }: ContentVersion): string {
   const { t } = useI18n();
-  const [limit, setLimit] = useState(FIRST_ROWS);
-  const [openLog, setOpenLog] = useState<string | null>(null);
-  const columns = action ? 6 : 5;
+  const span = mcSpan(games);
+  const versions = !span ? "" : span.from === span.to ? span.to : t("discover.project.range", span);
+  const loaders = versionLoaders({ game_versions: games, ...version });
+  return loaders ? t("discover.project.versionInfo", { versions, loaders }) : t("discover.project.versionInfoPlain", { versions });
+}
+
+function VersionRow({ version, open, installed, onToggle, action }: { version: ContentVersion; open: boolean; installed: boolean; onToggle: () => void; action?: ReactNode }) {
+  const { t } = useI18n();
+  const bodyId = useId();
+  const info = useVersionInfo(version);
   return (
-    <>
-      <Table>
-        <caption className="sr">{t("components.detail.allVersions")}</caption>
-        <thead>
-          <tr>
-            <Th>{t("common.version")}</Th>
-            <Th>{t("components.detail.colType")}</Th>
-            <Th>Minecraft</Th>
-            <Th className={OPTIONAL}>{t("components.common.loader")}</Th>
-            <Th className={OPTIONAL}>{t("components.detail.colDate")}</Th>
-            <Th><span className="sr">{t("components.detail.colActions")}</span></Th>
-          </tr>
-        </thead>
-        <tbody>
-          {versions.slice(0, limit).map((v) => {
-            const logId = `vlog-${v.id}`;
-            const logOpen = openLog === v.id;
-            return (
-              <Fragment key={v.id}>
-                <Tr>
-                  <Td>
-                    <b className="block font-bold text-(color:--fg)">{v.version_number}</b>
-                    {v.name !== v.version_number && <span className="block max-w-[40ch] truncate text-ctl-s text-(color:--fg-3)">{v.name}</span>}
-                  </Td>
-                  <Td><Chip size="s" tone={typeTone(v)}>{versionTypeName(v)}</Chip></Td>
-                  <Td>{minecraftOf(v)}</Td>
-                  <Td className={OPTIONAL}>{versionLoadersOrVanilla(v)}</Td>
-                  <Td className={OPTIONAL}>{publishedOn(v)}</Td>
-                  <Td className="pr-0 text-right whitespace-nowrap [&>*]:align-middle">
-                    {v.changelog?.trim() && (
-                      <IconButton
-                        size="s"
-                        icon={logOpen ? "chev-up" : "chev-down"}
-                        label={t("components.detail.changelogOf", { version: v.version_number })}
-                        aria-expanded={logOpen}
-                        aria-controls={logId}
-                        onClick={() => setOpenLog(logOpen ? null : v.id)}
-                      />
-                    )}
-                    {action?.(v)}
-                  </Td>
-                </Tr>
-                {logOpen && v.changelog && (
-                  <Tr sub id={logId}>
-                    <Td colSpan={columns} className="p-0 pb-3.5"><Description body={v.changelog} className="mt-3.5 max-w-none min-w-0" /></Td>
-                  </Tr>
-                )}
-              </Fragment>
-            );
-          })}
-        </tbody>
-      </Table>
-      {versions.length > limit && (
-        <div className="morebar">
-          <Button onClick={() => setLimit(limit + MORE_ROWS)}>{t("components.detail.moreVersions", { n: versions.length - limit })}</Button>
+    <div className="disc-version">
+      <button type="button" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={onToggle}>
+        <span className="main">
+          <span className="disc-version-name">
+            <b>{version.version_number}</b>
+            {version.version_type !== "release" && <Flag>{versionTypeName(version)}</Flag>}
+            {version.date_published && <small>{relativeTime(Date.parse(version.date_published))}</small>}
+          </span>
+          <small>{info}</small>
+        </span>
+        {installed && <Flag icon="check">{t("discover.project.installed")}</Flag>}
+        <Icon name={open ? "up" : "down"} size={18} />
+      </button>
+      {open && (
+        <div id={bodyId} className="disc-version-body">
+          {version.changelog?.trim() ? <Description body={version.changelog} /> : <p className="sub">{t("discover.project.noChangelog")}</p>}
+          {action}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Versionen eines Projekts, neueste zuerst; aufgeklappt mit Änderungen und `action` (z. B. „Diese anlegen“).
+ * `isInstalled` kennzeichnet die, die schon in der Instanz ist.
+ */
+export function VersionTable({ versions, action, isInstalled }: {
+  versions: ContentVersion[]; action?: (version: ContentVersion) => ReactNode; isInstalled?: (version: ContentVersion) => boolean;
+}) {
+  const { t } = useI18n();
+  const [limit, setLimit] = useState(FIRST_ROWS);
+  const [open, setOpen] = useState<string | null>(versions[0]?.id ?? null);
+  const rest = versions.length - limit;
+  return (
+    <>
+      {versions.slice(0, limit).map((version) => (
+        <VersionRow
+          key={version.id} version={version} open={version.id === open} installed={!!isInstalled?.(version)}
+          onToggle={() => setOpen(version.id === open ? null : version.id)} action={action?.(version)}
+        />
+      ))}
+      {rest > 0 && <TextButton className="disc-more" onClick={() => setLimit(limit + MORE_ROWS)}>{t("discover.project.moreVersions", { n: Math.min(rest, MORE_ROWS) })}</TextButton>}
     </>
   );
 }
