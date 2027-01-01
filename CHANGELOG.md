@@ -4,7 +4,7 @@ Last updated: 2027-01-01.
 
 For installation and a first game, start with the [launcher guide](README.md#download-and-install).
 
-## Unreleased
+## 0.8.0 — 2027-01-01
 
 ### A new interface
 
@@ -44,6 +44,10 @@ For installation and a first game, start with the [launcher guide](README.md#dow
 - With the keyboard, focus stays where you are when a button starts working or an entry disappears.
 - Mods of a new instance show up in its list one by one while they download.
 - Without an internet connection, **Play** says when an instance still has to be downloaded.
+
+### Security
+
+- Update `cookie`, `serde_json`, `url` and `trash` to address RUSTSEC-2026-0543, -0592, -0594, -0649, -0650 and -0659.
 
 ## 0.7.0 — 2026-11-12
 
