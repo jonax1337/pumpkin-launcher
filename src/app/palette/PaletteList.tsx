@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEvent } from "react";
-import { Thumb } from "@/components/Thumb";
+import { InstanceThumb } from "@/components/InstanceThumb";
 import { useServerStatus } from "@/hooks/useWorlds";
 import { useI18n } from "@/i18n";
 import { Icon } from "@/ui";
@@ -61,7 +61,7 @@ function PaletteOption({ id, item, active, onActivate, onRun }: {
       onPointerMove={() => !active && onActivate(item)}
       onClick={() => onRun(item, item.first)}
     >
-      {"landscape" in item.art ? <Thumb landscape={item.art.landscape} /> : <i><Icon name={item.art.icon} size={22} /></i>}
+      {"instance" in item.art ? <InstanceThumb instance={item.art.instance} /> : <i><Icon name={item.art.icon} size={22} /></i>}
       <div className="finder-name">
         <b>{item.name}</b>
         {(item.server || item.detail) && <small>{item.server ? <ServerDetail {...item.server} /> : item.detail}</small>}

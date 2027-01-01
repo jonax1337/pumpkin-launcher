@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Popover } from "radix-ui";
 import { matchPath, useNavigate } from "react-router";
 import { dropManualDownloads, markManualPageOpened, restoreManualDownloads, useManualDownloads, useTasksPanel, type ManualEntry } from "@/components/ManualDownloads";
-import { Thumb } from "@/components/Thumb";
+import { InstanceThumb } from "@/components/InstanceThumb";
 import { dequeueContent } from "@/hooks/contentQueue";
 import { cancelContent } from "@/hooks/useContent";
 import { useInstances } from "@/hooks/useInstances";
@@ -19,7 +19,6 @@ import { installStepLabel, type Instance, type InstallProgress } from "@/lib/typ
 import type { QueuedContent } from "@/store/contentQueue";
 import type { useContentState } from "@/store/contentState";
 import { useGame } from "@/store/game";
-import { landscapeFor } from "@/store/look";
 import { askStop } from "@/store/stopAsk";
 import { useTasks, type DoneTask } from "@/store/tasks";
 import "./TasksButton.css";
@@ -30,7 +29,7 @@ const percent = (share: number | null) => (share === null ? undefined : Math.rou
 /** Bild der Instanz, um die es geht; kennt die Aufgabe keine, ein Symbol für ihre Art. */
 function TaskIcon({ instanceId, fallback }: { instanceId?: string; fallback: IconName }) {
   const instance = useInstances().data?.find((i) => i.id === instanceId);
-  if (instance) return <Thumb landscape={landscapeFor(instance)} className="ico object-contain" />;
+  if (instance) return <InstanceThumb instance={instance} className="ico object-contain" />;
   return <span className="ico blank"><Icon name={fallback} /></span>;
 }
 

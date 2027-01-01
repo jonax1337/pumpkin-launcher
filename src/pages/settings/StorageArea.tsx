@@ -4,6 +4,7 @@ import { sheetWidth } from "@/app/Screen";
 import { loaderLine } from "@/components/common";
 import { DoneButton, useDone } from "@/components/DoneButton";
 import { ErrorBox } from "@/components/ErrorBox";
+import { InstanceThumb } from "@/components/InstanceThumb";
 import { Thumb } from "@/components/Thumb";
 import { useInstances } from "@/hooks/useInstances";
 import { useClearCache } from "@/hooks/useStorage";
@@ -105,7 +106,7 @@ function UsageList({ usage, most, onShow }: { usage: InstanceUsage; most: number
           onFocus={() => onShow(instance.id)}
           onClick={() => navigate(instanceUrl(instance.id))}
         >
-          <Thumb landscape={landscapeFor(instance)} />
+          <InstanceThumb instance={instance} />
           <span className="main">
             <b>{instance.name}</b>
             <Bar bytes={bytes} most={most} />

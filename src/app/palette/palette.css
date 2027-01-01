@@ -17,6 +17,7 @@
   .finder-row[aria-disabled] b { font-weight: 500; color: var(--quiet); }
   .finder-row > :is(img, i) { width: 44px; height: 40px; object-fit: contain; flex: none; }
   .finder-row > i { display: grid; place-items: center; }
+  .finder-row > .ico { width: 36px; height: 36px; margin: 0 4px; }
   .finder-name { flex: 1; min-width: 0; }
   .finder-name :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .finder-name b { font-weight: 650; }

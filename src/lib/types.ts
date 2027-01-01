@@ -195,7 +195,7 @@ export interface LaunchSettings {
   postExit: string;
 }
 
-/** Icon, das frühere Versionen je Instanz speicherten. Die Oberfläche zeigt nur noch die Landschaft; das Feld reist mit Sicherung und Export mit. */
+/** Icon, das frühere Versionen und der Import aus anderen Launchern je Instanz speichern. Die Oberfläche zeigt nur das Bild importierter Instanzen; das Feld reist mit Sicherung und Export mit. */
 export type IconChoice = { type: "glyph"; glyph: string; palette: string } | { type: "image"; src: string };
 
 /** Gewählte Landschaft einer Instanz; `seed` nutzten nur frühere Versionen. */
@@ -240,7 +240,7 @@ export interface Instance {
   notes: string;
   /** Instanzordner im anderen Launcher, aus dem die Instanz importiert wurde. */
   importedFrom: string | null;
-  /** Eigenes Icon; null = automatisch (Icon des Modpacks, sonst Pixel-Icon aus der ID). */
+  /** Gespeichertes Icon; was davon zu sehen ist, entscheidet `lib/packImage.ts`. */
   icon: IconChoice | null;
   /** Gewählte Szene; null = aus der ID abgeleitet. */
   scene: InstanceScene | null;

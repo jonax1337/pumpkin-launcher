@@ -5,7 +5,6 @@ import { settingsUrl, type InstanceTab } from "@/lib/routes";
 import type { Instance, QuickPlay, Server, World } from "@/lib/types";
 import { SECTIONS } from "@/pages/settings/areas";
 import { SETTINGS } from "@/pages/settings/entries";
-import { landscapeFor } from "@/store/look";
 import { TABS } from "../mainTabs";
 import type { PaletteItem } from "./paletteModel";
 
@@ -54,7 +53,7 @@ export function instanceItem(instance: Instance, actions: InstanceActions): Pale
     name: instance.name,
     detail: blockedBy ?? loaderLine(instance),
     keywords: [instance.group ?? "", ...words(running ? "palette.kw.stop" : "palette.kw.play")],
-    art: { landscape: landscapeFor(instance) },
+    art: { instance },
     played: !!instance.lastPlayedAt,
     first: blockedBy ? undefined : start,
     second: { verb: t("home.manage"), run: () => actions.open(instance) },
@@ -89,7 +88,7 @@ export function worldItem(instance: Instance, world: World, startsIntoWorlds: bo
     name: world.name,
     detail: blocked ?? t("palette.worldIn", { name: instance.name }),
     keywords: [world.id, instance.name, ...resumeWords(instance, target)],
-    art: { landscape: landscapeFor(instance) },
+    art: { instance },
     first: blocked ? undefined : { verb: t("common.play"), run: () => actions.play(instance, target) },
     second: { verb: t("palette.verb.showWorlds"), run: () => actions.open(instance, "worlds") },
   };

@@ -6,6 +6,7 @@ import { useInstallPercent } from "@/components/play/installPercent";
 import { useInstanceJobState } from "@/components/play/instanceJob";
 import { usePhase } from "@/components/play/phase";
 import { usePlayAction } from "@/components/play/usePlayAction";
+import { InstanceThumb, PackImage } from "@/components/InstanceThumb";
 import { Thumb } from "@/components/Thumb";
 import { useCurrentUpdates } from "@/hooks/useContent";
 import { prefetchContentAnalysis } from "@/hooks/useContentAnalysis";
@@ -116,7 +117,8 @@ export function InstanceEntry({ instance, list, selection, lifted, showCreated }
 
   function onClick(event: MouseEvent<HTMLElement>) {
     if (!selection.choosing && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-      const picture = event.currentTarget.querySelector("img");
+      // Nur aus dem Bild der Landschaft kann das Modell herausfliegen, nicht aus dem des Modpacks.
+      const picture = event.currentTarget.querySelector("img:not(.ico)");
       if (picture) depart(landscape, poseInPicture(picture.getBoundingClientRect()));
       return;
     }
@@ -128,8 +130,8 @@ export function InstanceEntry({ instance, list, selection, lifted, showCreated }
     <ContextMenu items={items}>
       <div className={list ? "row lib-line" : "lib-model"} data-instance={instance.id} data-chosen={chosen || undefined} data-lifted={lifted || undefined}>
         <Link ref={link} className="lib-open" to={instanceUrl(instance.id)} title={instance.name} draggable={false} onPointerEnter={() => prefetchContentAnalysis(instance)} onClick={onClick}>
-          <Thumb landscape={landscape} />
-          <span className="lib-title"><b>{instance.name}</b></span>
+          {list ? <InstanceThumb instance={instance} /> : <Thumb landscape={landscape} />}
+          <span className="lib-title">{!list && <PackImage instance={instance} />}<b>{instance.name}</b></span>
           {list ? (
             <Line instance={instance} showCreated={showCreated} />
           ) : (

@@ -6,12 +6,12 @@ import { t as translate } from "@/i18n/core";
 import { api } from "@/lib/api";
 import { catalogApi } from "@/lib/catalogApi";
 import { countsLine } from "@/lib/format";
+import { packProject } from "@/lib/packImage";
 import { queryClient } from "@/lib/queryClient";
 import type { ContentVersion, Source } from "@/lib/content-types";
 import type { Instance, ModpackOrigin, PackTarget, PackUpdateOutcome } from "@/lib/types";
 import { startBackgroundTask } from "./startBackgroundTask";
 import { useContentPending } from "./useContent";
-import { packProject } from "./usePackIconUrl";
 import { lifecycleKeys } from "./queryKeys";
 import { CATALOG_STALE_MS } from "./staleTimes";
 

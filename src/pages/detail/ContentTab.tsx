@@ -2,12 +2,13 @@ import { useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { CrashAssistant } from "@/components/crash/CrashAssistant";
 import { useCrashFix } from "@/components/crash/useCrashFix";
+import { PackImage } from "@/components/InstanceThumb";
 import { usePhase, type Phase } from "@/components/play/phase";
 import { useContentPending } from "@/hooks/useContent";
 import { useOnline } from "@/hooks/useOnline";
 import { packUpdateKey, usePackStatus } from "@/hooks/usePackUpdate";
 import { useI18n, type TKey } from "@/i18n";
-import { Button, Note } from "@/ui";
+import { Button, Icon, Note } from "@/ui";
 import { instanceParams } from "@/lib/routes";
 import type { Instance } from "@/lib/types";
 import type { Layer } from "@/stage/landscapes";
@@ -104,7 +105,7 @@ function PackNote({ instance, locked }: { instance: Instance; locked: boolean })
   return (
     <>
       <Note
-        icon="package" className="content-from-pack" aria-busy={loading}
+        picture={<PackImage instance={instance} fallback={<Icon name="package" />} />} className="content-from-pack" aria-busy={loading}
         actions={online && latest && <Button disabled={pending || locked} onClick={() => setUpdateTo(latest.id)}>{t("detail.pack.updateTo", { version: latest.version_number })}</Button>}
       >
         <b>{!loading && [pack.name ?? t("detail.pack.section"), version].filter(Boolean).join(" ")}</b>

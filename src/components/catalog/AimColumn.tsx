@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { DropdownMenu as DM } from "radix-ui";
 import { useNavigate } from "react-router";
-import { Thumb } from "@/components/Thumb";
 import { loaderLine } from "@/components/common";
+import { InstanceThumb } from "@/components/InstanceThumb";
 import { useInstances } from "@/hooks/useInstances";
 import { worldsQuery } from "@/hooks/useWorlds";
 import { useI18n } from "@/i18n";
@@ -14,7 +14,6 @@ import { formatCount } from "@/lib/format";
 import { instanceUrl, newInstanceUrl } from "@/lib/routes";
 import type { Instance, World } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { landscapeFor } from "@/store/look";
 import { CATALOG_TYPES, type CatalogAddress } from "./address";
 import { TYPE_ICONS, typeLabel } from "./labels";
 import { searchFilters, type SearchScope } from "./search";
@@ -46,7 +45,7 @@ function AimMenu({ open, onOpenChange, trigger }: { open: boolean; onOpenChange:
                 <span className="check"><Icon name="check" size={16} /></span>
               </DM.CheckboxItem>
               <DM.Item className="menu-item" onSelect={() => aim([id])}>
-                <Thumb landscape={landscapeFor(instance)} />
+                <InstanceThumb instance={instance} />
                 <span className="ell">{name}</span>
                 <span className="end">{loaderLine(instance)}</span>
               </DM.Item>

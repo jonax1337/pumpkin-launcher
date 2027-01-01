@@ -1,5 +1,5 @@
 import type { IconName } from "@/ui";
-import type { Landscape } from "@/stage/landscapes";
+import type { Instance } from "@/lib/types";
 
 /** Gruppen der Treffer in fester Reihenfolge: erst, was man spielt, dann, was man einrichtet. */
 const GROUP_ORDER = ["instances", "worlds", "actions", "areas", "settings"] as const;
@@ -21,7 +21,7 @@ export interface PaletteItem {
   detail?: string;
   /** Suchbegriffe, die nicht zu lesen sind. */
   keywords?: string[];
-  art: { landscape: Landscape } | { icon: IconName };
+  art: { instance: Instance } | { icon: IconName };
   first?: PaletteAction;
   second?: PaletteAction;
   /** Schon einmal gespielte Instanz: steht bei leerem Feld da. */

@@ -1,6 +1,6 @@
 # Diorama design reference
 
-Last updated: 2026-12-31.
+Last updated: 2027-01-01.
 
 Diorama is Pumpkin Launcher's interface. Every instance is a small block model standing in a room of one color. The model is the picture, the navigation inside an instance and the loading indicator at once; everything around it stays flat and quiet. This document explains the look and its reasons. The components and their API are described in [`src/ui/README.md`](../../src/ui/README.md), and the current styles are authoritative.
 
@@ -20,6 +20,7 @@ To see it, follow the [development setup](../../CONTRIBUTING.md#development-setu
 | The twelve landscapes, their materials and shared props | `src/stage/landscapes/`, listed in `src/stage/landscapes.ts` |
 | Pixel patterns of the blocks | `src/stage/tiles.ts` |
 | Which landscape an instance has | `src/store/look.ts` |
+| Which modpack picture an instance has | `src/lib/packImage.ts`, shown by `src/components/InstanceThumb.tsx` |
 | Preview images of the landscapes | `public/landscapes/`, made by `scripts/bake-landscapes.mjs` |
 | Icons (24 px path data) | `src/ui/icons.ts` |
 | Logo and wordmark | `src/branding/`, sources in [`branding/`](../../branding/pumpkin-launcher/README.md) |
@@ -80,7 +81,7 @@ One family, Pumpkin Sans (a subset of Mona Sans by GitHub), bundled as a variabl
 - **Four layers, four meanings.** From top to bottom: looks (resource packs and shaders), mods, loader, Minecraft. Inside an instance the model comes apart, and each layer opens its part of the setup. The labels beside the layers are the accessible controls; clicking the model is a shortcut.
 - **Light shows time.** The model is lit for day or night like the interface. A selected world lights it with the world's own time of day.
 - **State is visible.** While an instance is installed its model is built up block by block; after a crash it stands broken.
-- **Lists use images.** Only the main model is rendered live. Lists show the prepared previews from `public/landscapes/`. Run `node scripts/bake-landscapes.mjs` after changing a landscape. The website has its own pictures of them, see [its asset sources](../../website/README.md#asset-sources).
+- **Lists use images.** Only the main model is rendered live. Lists show the prepared previews from `public/landscapes/`. An instance from a modpack shows the picture of its pack instead (`InstanceThumb`), because that is what players know it by; where the landscape itself is the picture, as in the library's model view, the pack's picture stands small beside the name. Without a pack, or when the picture does not load, the landscape takes its place. Run `node scripts/bake-landscapes.mjs` after changing a landscape. The website has its own pictures of them, see [its asset sources](../../website/README.md#asset-sources).
 - **It must never cost frames.** The stage draws only when something changes and stops while a game runs and the launcher is in the background. Without WebGL the preview image takes its place.
 
 ## Words

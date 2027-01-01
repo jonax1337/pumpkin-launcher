@@ -29,11 +29,11 @@ const FROM_HOME: InstanceOrigin = { from: "home" };
 /** Oberkante des Namens; das Modell steht darüber und darf mit der vorderen Ecke etwas darunter reichen. */
 const NAME_ZONE = 250;
 
-/** Das Modell groß in der Mitte, über dem Namen. */
+/** Das Modell groß über dem Namen, etwas links der Mitte: Rechts braucht sein Schatten Platz vor der Liste. */
 function homeStage(instance: Instance, action: PlayAction, fault: StageSpec["fault"], open: () => void): StageSpec {
   const size = (w: number, h: number) => Math.min(w * 0.56, (h - NAME_ZONE - TOP) * 1.2);
   return {
-    model: landscapeFor(instance), x: (w) => w * 0.49, y: (w, h) => TOP + size(w, h) * 0.45, size,
+    model: landscapeFor(instance), x: (w) => w * 0.45, y: (w, h) => TOP + size(w, h) * 0.45, size,
     build: action.build, fault, onTap: (layer) => layer && open(),
   };
 }

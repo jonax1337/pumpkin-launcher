@@ -35,10 +35,11 @@
   /* Das Bild hat rundum ein Zehntel Rand; das Modell selbst steht bündig mit der Schrift. */
   .lib-model { position: relative; border-radius: var(--r); }
   .lib-model .lib-open { width: 100%; display: block; border-radius: var(--r); }
-  .lib-model img { width: var(--pic); margin: calc(var(--pic) * -.02) 0 calc(var(--pic) * -.053) calc(var(--pic) * -.1); display: block; aspect-ratio: 600 / 560; }
+  .lib-model img:not(.ico) { width: var(--pic); margin: calc(var(--pic) * -.02) 0 calc(var(--pic) * -.053) calc(var(--pic) * -.1); display: block; aspect-ratio: 600 / 560; }
   .lib-title { min-width: 0; display: flex; align-items: center; gap: 8px; }
   .lib-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lib-model .lib-title b { font-size: var(--t-l); font-weight: 700; letter-spacing: -.01em; line-height: 26px; }
+  .lib-title .ico { width: 20px; height: 20px; }
   .lib-kind { display: flex; flex-wrap: wrap; gap: 0 14px; }
   .lib-model small, .lib-model .flag { font-size: var(--t-m); line-height: 20px; }
   .lib-model small { color: var(--quiet); font-weight: 500; }
@@ -79,6 +80,7 @@
   .lib-line .lib-open > span, .lib-heads span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .lib-line .lib-open::after { content: ""; position: absolute; inset: 0; }
   .lib-line img { width: 52px; height: 46px; object-fit: contain; }
+  .lib-line .ico { width: 36px; height: 36px; margin: 0 8px; }
   .lib-line .lib-title b { color: var(--ink); font-weight: 650; }
   .lib-hours { text-align: right; }
   .lib-state { justify-self: end; }

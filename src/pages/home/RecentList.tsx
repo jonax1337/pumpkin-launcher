@@ -1,15 +1,14 @@
 import { Link } from "react-router";
 import { useInstanceMenu } from "@/components/instance";
+import { InstanceThumb } from "@/components/InstanceThumb";
 import { InstanceState } from "@/components/play/InstanceState";
 import { usePlayAction } from "@/components/play/usePlayAction";
-import { Thumb } from "@/components/Thumb";
 import { useBackgroundUpdates } from "@/hooks/useContent";
 import { useI18n } from "@/i18n";
 import { ContextMenu, Icon, IconButton, Trunc } from "@/ui";
 import { newInstanceUrl, type InstanceOrigin } from "@/lib/routes";
 import type { Instance } from "@/lib/types";
 import { chooseInstance } from "@/store/current";
-import { landscapeFor } from "@/store/look";
 import "./home.css";
 
 /** So viele Instanzen stehen auf dem Start; alle zeigt die Bibliothek. */
@@ -23,7 +22,7 @@ function RecentItem({ instance, current, onOpen }: { instance: Instance; current
     <ContextMenu items={menu}>
       <div className="mini" data-instance={instance.id}>
         <button type="button" aria-current={current || undefined} onClick={() => (current ? onOpen() : chooseInstance(instance.id))}>
-          <Thumb landscape={landscapeFor(instance)} />
+          <InstanceThumb instance={instance} />
           <span><Trunc as="b" text={instance.name} side="top" /><InstanceState instance={instance} /></span>
         </button>
         {!current && action.look === "idle" && (
@@ -50,7 +49,7 @@ export function RecentList({ instances, current, onOpen }: { instances: Instance
   return (
     <aside className="recent" aria-label={t("home.others")}>
       {shown.map((instance) => <RecentItem key={instance.id} instance={instance} current={instance === current} onOpen={onOpen} />)}
-      <div className="mini"><Link to={newInstanceUrl()} state={{ from: "home" } satisfies InstanceOrigin}><i><Icon name="plus" size={24} /></i><span><b>{t("components.newInstance.title")}</b></span></Link></div>
+      <div className="mini"><Link to={newInstanceUrl()} state={{ from: "home" } satisfies InstanceOrigin}><i className="ico blank"><Icon name="plus" size={24} /></i><span><b>{t("components.newInstance.title")}</b></span></Link></div>
     </aside>
   );
 }

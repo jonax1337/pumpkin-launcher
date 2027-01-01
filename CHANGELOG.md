@@ -1,6 +1,6 @@
 # Changelog
 
-Last updated: 2026-12-31.
+Last updated: 2027-01-01.
 
 For installation and a first game, start with the [launcher guide](README.md#download-and-install).
 
@@ -12,6 +12,7 @@ For installation and a first game, start with the [launcher guide](README.md#dow
 - Twelve landscapes to choose from: village, factory, islands, jungle, canyon, snow, coast, nether, end, cave, desert and mushroom. Each is a place of its own with patterned blocks, small details and lights that come on in the evening. Existing instances keep the matching landscape.
 - Day and night: the interface follows the system or stays light or dark, under **Settings → Appearance**.
 - Home, Library, Discover and Skins sit in the title bar, with announcements, search, settings and the account on the right.
+- Instances from a modpack show the pack's picture on Home, in lists, in search and beside their name in the library. Instances brought over from another launcher keep the picture they had there.
 - **New instance** is a page of its own: build one layer by layer, take a modpack, open a pack file, start from a template or bring setups over from another launcher.
 - **Discover** can search for one instance: it then shows only what fits and adds it with one click.
 - Deleting content and screenshots can be undone; `Ctrl+Z` does the same as **Undo**.
@@ -20,7 +21,7 @@ For installation and a first game, start with the [launcher guide](README.md#dow
 
 ### Removed
 
-- Own pictures and pixel icons for instances. An instance is recognized by its landscape; desktop shortcuts show it too.
+- Own pictures and pixel icons for instances. An instance is recognized by its landscape or the picture of its modpack; desktop shortcuts show the landscape.
 - The pixel size setting.
 
 ### Branding

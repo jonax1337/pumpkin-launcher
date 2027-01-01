@@ -20,6 +20,7 @@
   .aim-list .tick { width: 38px; flex: none; padding: 0 0 0 10px; }
   .aim-list .menu-item:last-child { flex: 1; min-width: 0; padding-left: 6px; }
   .aim-list img { width: 36px; height: 30px; flex: none; }
+  .aim-list .ico { width: 30px; margin: 0 3px; }
   /* „Neue Instanz“ und „Ohne Ziel“ beginnen in derselben Spalte wie die Namen: Haken (38 + 6) und Bildbreite. */
   .aim-menu > .menu-item { padding-left: 44px; }
   .aim-menu > .menu-item > .icon { width: 36px; }

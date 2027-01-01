@@ -52,6 +52,7 @@
   .row.settings-usage { width: 100%; min-height: 60px; padding-block: 10px; text-align: left; }
   button.settings-usage:hover { background: var(--tint); }
   .settings-usage > img { width: 44px; height: 38px; flex: none; }
+  .settings-usage > .ico { width: 36px; margin: 0 4px; }
   .settings-usage-icon { width: 44px; display: grid; place-items: center; flex: none; }
   .settings-usage .progress { display: block; margin-top: 7px; }
   .settings-size { width: 72px; flex: none; text-align: right; font-weight: 650; }

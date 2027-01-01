@@ -91,11 +91,11 @@ export const SheetScroll = ({ dense, className, ...props }: { dense?: boolean } 
 
 export const SheetFoot = ({ className, ...props }: ComponentProps<"div">) => <div className={cn("foot", className)} {...props} />;
 
-/** Hinweiszeile über dem Inhalt: was los ist und was hilft, Aktionen rechts. */
-export function Note({ tone, icon, className, children, actions, ...props }: { tone?: "warn" | "bad"; icon?: IconName; actions?: ReactNode } & ComponentProps<"div">) {
+/** Hinweiszeile über dem Inhalt: was los ist und was hilft, Aktionen rechts. `picture` steht anstelle des Symbols. */
+export function Note({ tone, icon, picture, className, children, actions, ...props }: { tone?: "warn" | "bad"; icon?: IconName; picture?: ReactNode; actions?: ReactNode } & ComponentProps<"div">) {
   return (
     <div className={cn("note", className)} data-tone={tone} {...props}>
-      <Icon name={icon ?? (tone === "bad" ? "error" : tone === "warn" ? "warn" : "info")} />
+      {picture ?? <Icon name={icon ?? (tone === "bad" ? "error" : tone === "warn" ? "warn" : "info")} />}
       <p>{children}</p>
       {actions}
     </div>
